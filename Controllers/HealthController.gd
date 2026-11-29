@@ -79,7 +79,7 @@ func on_base_damage(damage: int):
 
 			# ← Игрок видит свои деньги в UI
 			if main_scene.has_node("UI/HUD/InfoBar/H/Money"):
-				main_scene.get_node("UI/HUD/InfoBar/H/Money").text = str(int(GameSession.current_money_in_game_session))
+				main_scene.get_node("UI/HUD/InfoBar/H/Money").text = MathUtils.format_int(int(GameSession.current_money_in_game_session))
 
 			if GameSession.base_health <= 0:
 				print("[HealthController] ❌ Игрок проиграл!")

@@ -150,7 +150,7 @@ func _on_money_changed():
 	if not is_instance_valid(main_scene):
 		return
 	if main_scene.has_node("UI/HUD/InfoBar/H/Money"):
-		main_scene.get_node("UI/HUD/InfoBar/H/Money").text = str(int(GameSession.current_money_in_game_session))
+		main_scene.get_node("UI/HUD/InfoBar/H/Money").text = MathUtils.format_int(int(GameSession.current_money_in_game_session))
 
 	if is_player:
 		for i in range(list_activity_turret.size()):
@@ -176,7 +176,7 @@ func _on_money_changed():
 
 			if main_scene.has_node(cost_label_path):
 				var cost_lbl: Label = main_scene.get_node(cost_label_path)
-				cost_lbl.text = str(cost)
+				cost_lbl.text = MathUtils.format_int(int(round(cost))) if is_equal_approx(cost, round(cost)) else str(cost)
 				cost_lbl.add_theme_color_override(
 					"font_color",
 					Color(1.0, 0.90, 0.48, 1.0) if affordable else Color(1.0, 0.52, 0.52, 1.0)

@@ -131,6 +131,9 @@ func _run_suite() -> void:
 	await _test_ui_readability_desktop_and_mobile()
 	await _test_audit_mechanics_bugfixes()
 	await _test_all_25_spells_and_core_systems()
+	await _test_ui_format_guide_pvp_career_fixes()
+	await _test_skin_diamond_economy()
+	_test_tower_descriptions_quality()
 	# Let queued towers and short-lived shell/impact sprites finish before teardown.
 	await get_tree().create_timer(0.9).timeout
 	await get_tree().process_frame
@@ -3784,12 +3787,14 @@ func _test_ui_readability_desktop_and_mobile() -> void:
 
 	dvp_wrap.free()
 	mvp_wrap.free()
+	GameSession.session_gift_buffs.clear()
 	DataManager.tower_data = saved_towers
 	DataManager.spell_data = saved_spells
 	DataManager.data_money = saved_money
 
 
 func _test_audit_mechanics_bugfixes() -> void:
+	GameSession.session_gift_buffs.clear()
 	var saved_money: int = DataManager.data_money
 	var saved_towers: Dictionary = DataManager.tower_data.duplicate(true)
 	var saved_data_mastery: Variant = DataManager.data.get("Mastery", {}).duplicate(true) if (DataManager.data.get("Mastery") is Dictionary) else {}
@@ -4201,4 +4206,347 @@ func _test_all_25_spells_and_core_systems() -> void:
 	GameSession.current_money_in_game_session = saved_session_money
 	GameSession.current_wave = saved_wave
 	DataManager.write_file()
+
+
+func _test_ui_format_guide_pvp_career_fixes() -> void:
+	var saved_locale := TranslationServer.get_locale()
+	var saved_win_size := get_window().size
+	var saved_money := DataManager.data_money
+	var saved_diamond := DataManager.data_diamond
+	var saved_crit := DataManager.critical_damage
+	var saved_t20: Dictionary = DataManager.tower_data["Turret_20T1"].duplicate(true)
+	var saved_career_you: Array = TasksManager.daily_task_career_you.duplicate(true)
+	var saved_pvp_pid := PvPSession.player_id
+
+	# 1. MathUtils.format_int & TopBar number formatting
+	_check(MathUtils.format_int(0) == "0" and MathUtils.format_int(999) == "999" and MathUtils.format_int(1234567) == "1 234 567", "MathUtils.format_int formats thousands with space")
+	TranslationServer.set_locale("ru")
+	DataManager.data_money = 1234567
+	DataManager.data_diamond = 89012
+	DataManager.critical_damage = 1234
+
+	get_window().size = Vector2i(1600, 900)
+	var d_menu := load("res://Scenes/UI/Menu.tscn").instantiate() as Control
+	get_tree().root.add_child(d_menu)
+	await get_tree().process_frame
+	await get_tree().process_frame
+	_check((d_menu.get_node("%MoneyLabel") as Label).text == "1 234 567", "Desktop TopBar MoneyLabel formatted")
+	_check((d_menu.get_node("%DiamondLabel") as Label).text == "89 012", "Desktop TopBar DiamondLabel formatted")
+	_check((d_menu.get_node("%CritLabel") as Label).text == "1 234%", "Desktop TopBar CritLabel formatted + %")
+	d_menu.queue_free()
+	await get_tree().process_frame
+
+	get_window().size = Vector2i(1080, 1920)
+	var m_menu := load("res://Scenes/Mobile/Menu_mobile.tscn").instantiate() as Control
+	get_tree().root.add_child(m_menu)
+	await get_tree().process_frame
+	await get_tree().create_timer(0.55).timeout
+	_check((m_menu.get_node("%MoneyLabel") as Label).text == "1 234 567", "Mobile TopBar MoneyLabel formatted")
+	_check((m_menu.get_node("%DiamondLabel") as Label).text == "89 012", "Mobile TopBar DiamondLabel formatted")
+	_check((m_menu.get_node("%CritLabel") as Label).text == "1 234%", "Mobile TopBar CritLabel formatted + %")
+	m_menu.queue_free()
+	await get_tree().process_frame
+
+	# 2. Tower modal scroll gap <= 1.5px + number formatting (desktop & mobile)
+	var t20: Dictionary = DataManager.tower_data["Turret_20T1"].duplicate(true)
+	t20["have"] = true
+	t20["level"] = 6
+	t20["cards"] = 1234
+	t20["mastery_xp"] = 35000
+	t20["mastery_lvl"] = 6
+	DataManager.tower_data["Turret_20T1"] = t20
+
+	get_window().size = Vector2i(1600, 900)
+	var td_shop = load("res://Scenes/SupportScenes/turret_menu_shop.tscn").instantiate()
+	get_tree().root.add_child(td_shop)
+	td_shop.setup(t20, 19)
+	await get_tree().process_frame
+	await get_tree().process_frame
+	_check(td_shop.mastery_text.text.contains("35 000") and td_shop.mastery_text.text.contains("50 000"), "Desktop turret_menu_shop mastery XP formatted")
+	var sb_d: VScrollBar = td_shop.scroll.get_v_scroll_bar()
+	td_shop.scroll.scroll_vertical = int(sb_d.max_value)
+	await get_tree().process_frame
+	_check(absf(float(td_shop.scroll.scroll_vertical) + td_shop.scroll.size.y - sb_d.max_value) <= 1.5, "Desktop turret_menu_shop bottom scroll gap <= 1.5")
+	td_shop.queue_free()
+	await get_tree().process_frame
+
+	get_window().size = Vector2i(1080, 1920)
+	var tm_shop = load("res://Scenes/Mobile/turret_menu_shop_mobile.tscn").instantiate()
+	get_tree().root.add_child(tm_shop)
+	tm_shop.setup(t20, 19)
+	await get_tree().process_frame
+	await get_tree().process_frame
+	_check(tm_shop.mastery_text.text.contains("35 000") and tm_shop.mastery_text.text.contains("50 000"), "Mobile turret_menu_shop mastery XP formatted")
+	var sb_m: VScrollBar = tm_shop.scroll.get_v_scroll_bar()
+	tm_shop.scroll.scroll_vertical = int(sb_m.max_value)
+	await get_tree().process_frame
+	_check(absf(float(tm_shop.scroll.scroll_vertical) + tm_shop.scroll.size.y - sb_m.max_value) <= 1.5, "Mobile turret_menu_shop bottom scroll gap <= 1.5")
+	tm_shop.queue_free()
+	await get_tree().process_frame
+
+	# 3. Profile 5-column deck survival + equal square slots across mixed PNG resolutions (Echoarchive 384x384)
+	get_window().size = Vector2i(1600, 900)
+	var prof_d = load("res://Scenes/UI/ProfileScreen.tscn").instantiate()
+	get_tree().root.add_child(prof_d)
+	await get_tree().process_frame
+	prof_d._update_deck([1, 0, 10, 19])
+	get_window().size = Vector2i(1280, 720)
+	await get_tree().process_frame
+	await get_tree().process_frame
+	var d_slot1 := prof_d.deck_container.get_node_or_null("DeckSlot1") as Control
+	var d_slot4 := prof_d.deck_container.get_node_or_null("DeckSlot4") as Control
+	var d_slot5 := prof_d.deck_container.get_node_or_null("DeckSlot5") as Control
+	var d_img4 := d_slot4.get_node_or_null("Image") as TextureRect if is_instance_valid(d_slot4) else null
+	_check(prof_d.deck_container.columns == 5 and is_instance_valid(d_slot5) and is_instance_valid(d_slot1) and is_instance_valid(d_slot4) and is_instance_valid(d_img4) and d_img4.expand_mode == TextureRect.EXPAND_IGNORE_SIZE and absf(d_slot4.size.x - d_slot1.size.x) <= 1.0 and absf(d_slot4.size.y - d_slot1.size.y) <= 1.0 and absf(d_slot5.size.x - d_slot1.size.x) <= 1.0, "Desktop ProfileScreen keeps 5 equal square deck slots even with 384x384 Echoarchive")
+	prof_d.queue_free()
+	await get_tree().process_frame
+
+	get_window().size = Vector2i(1080, 1920)
+	var prof_m = load("res://Scenes/Mobile/ProfileScreen_mobile.tscn").instantiate()
+	get_tree().root.add_child(prof_m)
+	await get_tree().process_frame
+	prof_m._update_deck([1, 0, 10, 19])
+	get_window().size = Vector2i(720, 1280)
+	await get_tree().process_frame
+	await get_tree().process_frame
+	var slot5_m := prof_m.deck_container.get_node_or_null("DeckSlot5") as Control
+	var slot4_m := prof_m.deck_container.get_node_or_null("DeckSlot4") as Control
+	var slot1_m := prof_m.deck_container.get_node_or_null("DeckSlot1") as Control
+	_check(prof_m.deck_container.columns == 5 and is_instance_valid(slot5_m) and is_instance_valid(slot4_m) and is_instance_valid(slot1_m) and is_equal_approx(slot5_m.custom_minimum_size.x, slot1_m.custom_minimum_size.x) and absf(slot4_m.size.x - slot1_m.size.x) <= 1.0 and absf(slot4_m.size.y - slot1_m.size.y) <= 1.0, "Mobile ProfileScreen keeps 5 equal square deck slots even with 384x384 Echoarchive")
+	prof_m.queue_free()
+	await get_tree().process_frame
+
+	# 4. PvP finish handler resets time_scale & creates EndGameOverlay without crashing
+	get_window().size = Vector2i(1600, 900)
+	Engine.time_scale = 2.0
+	var pvp_d = load("res://Scenes/UI/pvp_game_scene.tscn").instantiate()
+	get_tree().root.add_child(pvp_d)
+	await get_tree().process_frame
+	PvPSession.player_id = "p1"
+	pvp_d._on_game_finished("p1")
+	await get_tree().process_frame
+	_check(is_equal_approx(Engine.time_scale, 1.0) and is_instance_valid(pvp_d.canvas_layer.get_node_or_null("EndGameOverlay")), "Desktop PvP finish resets time_scale and spawns EndGameOverlay")
+	get_tree().paused = false
+	pvp_d.queue_free()
+	await get_tree().process_frame
+
+	get_window().size = Vector2i(1080, 1920)
+	Engine.time_scale = 2.0
+	var pvp_m = load("res://Scenes/Mobile/pvp_game_scene_mobile.tscn").instantiate()
+	get_tree().root.add_child(pvp_m)
+	await get_tree().process_frame
+	PvPSession.player_id = "p1"
+	pvp_m._on_game_finished("p1")
+	await get_tree().process_frame
+	_check(is_equal_approx(Engine.time_scale, 1.0) and pvp_m.canvas_layer.get_child_count() > 1, "Mobile PvP finish resets time_scale and spawns EndGameOverlay")
+	get_tree().paused = false
+	pvp_m.queue_free()
+	await get_tree().process_frame
+
+	# 5. Career unclaimed chest badge + stage sync
+	for i in range(TasksManager.daily_task_career.size()):
+		if int(TasksManager.daily_task_career[i][0]) == 1:
+			TasksManager.daily_task_career_you[i][3] = 1
+			TasksManager.daily_task_career_you[i][4] = 1 if TasksManager.daily_task_career[i].size() >= 5 else 0
+		else:
+			TasksManager.daily_task_career_you[i][3] = 0
+			TasksManager.daily_task_career_you[i][4] = 0
+	_check(TasksManager.count_claimable_career_items() == 1, "Career badge counts unclaimed chest on completed stage")
+	var dt_d = load("res://Scenes/SupportScenes/daily_tasks.tscn").instantiate()
+	get_tree().root.add_child(dt_d)
+	await get_tree().process_frame
+	_check(dt_d.current_stage == 1 and dt_d.stage_preview == 1, "Desktop Career keeps stage on unclaimed chest")
+	dt_d.queue_free()
+	var dt_m = load("res://Scenes/Mobile/daily_tasks_mobile.tscn").instantiate()
+	get_tree().root.add_child(dt_m)
+	await get_tree().process_frame
+	_check(dt_m.current_stage == 1 and dt_m.stage_preview == 1, "Mobile Career keeps stage on unclaimed chest")
+	dt_m.queue_free()
+	TasksManager.daily_task_career_you = saved_career_you
+	await get_tree().process_frame
+
+	# 6. Resource Guide 17 sections + 20 towers + 25 spells + clean text in RU & EN
+	for loc in ["ru", "en"]:
+		TranslationServer.set_locale(loc)
+		get_window().size = Vector2i(1600, 900)
+		var gd = load("res://Scenes/SupportScenes/resource_guide.tscn").instantiate()
+		gd.prepare("towers", {"coins": "1 234 567", "diamonds": "89 012", "critical": "1 234%", "rating": "2 500"})
+		get_tree().root.add_child(gd)
+		await get_tree().process_frame
+		var tc_d: Node = gd.find_child("TowerCards", true, false)
+		var sc_d: Node = gd.find_child("SpellCards", true, false)
+		_check(gd.section_nodes.size() == 17 and tc_d != null and tc_d.get_child_count() == 20 and sc_d != null and sc_d.get_child_count() == 25, "Desktop ResourceGuide shows 17 sections, 20 towers, 25 spells in " + loc)
+		gd.queue_free()
+		await get_tree().process_frame
+
+		get_window().size = Vector2i(1080, 1920)
+		var gm = load("res://Scenes/Mobile/resource_guide_mobile.tscn").instantiate()
+		gm.prepare("spells", {"coins": "1 234 567", "diamonds": "89 012", "critical": "1 234%", "rating": "2 500"})
+		get_tree().root.add_child(gm)
+		await get_tree().process_frame
+		var tc_m: Node = gm.find_child("TowerCards", true, false)
+		var sc_m: Node = gm.find_child("SpellCards", true, false)
+		_check(gm.section_nodes.size() == 17 and tc_m != null and tc_m.get_child_count() == 20 and sc_m != null and sc_m.get_child_count() == 25, "Mobile ResourceGuide shows 17 sections, 20 towers, 25 spells in " + loc)
+		gm.queue_free()
+		await get_tree().process_frame
+
+	_check(tr("KEY_DECK_SPELLS_HEADER") != "KEY_DECK_SPELLS_HEADER", "KEY_DECK_SPELLS_HEADER translation resolved")
+
+	# Restore all mutated globals cleanly
+	PvPSession.player_id = saved_pvp_pid
+	DataManager.data_money = saved_money
+	DataManager.data_diamond = saved_diamond
+	DataManager.critical_damage = saved_crit
+	DataManager.tower_data["Turret_20T1"] = saved_t20
+	TranslationServer.set_locale(saved_locale)
+	get_window().size = saved_win_size
+	Engine.time_scale = 1.0
+	get_tree().paused = false
+	DataManager.write_file()
+
+
+func _test_skin_diamond_economy() -> void:
+	const SKIN_SVC = preload("res://Systems/SkinService.gd")
+	var saved_money: int = DataManager.data_money
+	var saved_diamond: int = DataManager.data_diamond
+	var saved_skins: Dictionary = (DataManager.data.get("Skins", {}) as Dictionary).duplicate(true)
+	var saved_locale: String = TranslationServer.get_locale()
+	var saved_win_size: Vector2i = get_window().size
+
+	# 1. All 20 towers use 100 / 250 / 500 diamond prices and 0 for mastery skins
+	var all_prices_ok := true
+	for n in range(1, GameConstants.DATA_TOWER.size() + 1):
+		var tid := "Turret_%dT1" % n
+		if int(SKIN_CATALOG.get_skin(tid, "skin_01").get("price", -1)) != 100:
+			all_prices_ok = false
+		if int(SKIN_CATALOG.get_skin(tid, "skin_02").get("price", -1)) != 250:
+			all_prices_ok = false
+		if int(SKIN_CATALOG.get_skin(tid, "skin_03").get("price", -1)) != 500:
+			all_prices_ok = false
+		if int(SKIN_CATALOG.get_skin(tid, "xp1").get("price", -1)) != 0 or int(SKIN_CATALOG.get_skin(tid, "xp2").get("price", -1)) != 0:
+			all_prices_ok = false
+	_check(all_prices_ok, "All 20 towers use 100/250/500 shop skin prices and 0 for mastery skins")
+
+	# 2. Purchasing a skin spends diamonds (not gold) and blocks when diamonds are insufficient
+	DataManager.data["Skins"] = {"owned": {}, "selected": {}}
+	DataManager.data_money = 50000
+	DataManager.data["Resources"]["money"] = 50000
+	DataManager.data_diamond = 99
+	DataManager.data["Resources"]["diamond"] = 99
+	DataManager.write_file()
+	_check(SKIN_SVC.purchase("Turret_1T1", "skin_01") == "KEY_SKIN_NO_MONEY", "Skin purchase rejects 99 diamonds even with 50000 coins")
+	_check(not SKIN_SVC.is_owned("Turret_1T1", "skin_01") and DataManager.data_diamond == 99 and DataManager.data_money == 50000, "Failed skin purchase leaves wallet and ownership intact")
+
+	DataManager.data_diamond = 400
+	DataManager.data["Resources"]["diamond"] = 400
+	DataManager.write_file()
+	_check(SKIN_SVC.purchase("Turret_1T1", "skin_02") == "KEY_SKIN_PURCHASED", "Skin_02 succeeds at 250 diamonds")
+	_check(SKIN_SVC.is_owned("Turret_1T1", "skin_02") and DataManager.data_diamond == 150 and DataManager.data_money == 50000, "Skin purchase deducts 250 diamonds and keeps coins unchanged")
+	_check(SKIN_SVC.select_skin("Turret_1T1", "skin_02") == "KEY_SKIN_SAVED" and DataManager.data_diamond == 150 and DataManager.data_money == 50000, "Equipping owned skin keeps both currencies unchanged")
+
+	# 3. Desktop & Mobile skin tabs show diamond picture icons (not "алм." / "◆") in RU & EN
+	var dia_tex: Texture2D = load("res://Assets/UI/diamond.png")
+	for loc in ["ru", "en"]:
+		TranslationServer.set_locale(loc)
+		get_window().size = Vector2i(1600, 900)
+		var sd = load("res://Scenes/SupportScenes/shop_skins_tab.gd").new()
+		get_tree().root.add_child(sd)
+		await get_tree().process_frame
+		sd._pick("skin_01")
+		await get_tree().process_frame
+		var sd_price_row: Node = sd.cards.find_child("PriceRow", true, false)
+		var sd_buy_row: Control = sd.action_button.get_node_or_null("BuyDiamondRow") as Control
+		var sd_has_alm := false
+		for lbl in sd.find_children("*", "Label", true, false):
+			if (lbl as Label).text.contains("алм."):
+				sd_has_alm = true
+		_check(sd.balance.text.contains("150") and is_instance_valid(sd.balance_diamond) and sd.balance_diamond.texture == dia_tex and not sd.balance.text.contains("50 000") and not sd.balance.text.contains("50000"), "Desktop skins tab displays diamond image & balance in " + loc)
+		_check(is_instance_valid(sd_price_row) and is_instance_valid(sd_buy_row) and sd_buy_row.visible and is_instance_valid(sd.detail_diamond) and sd.detail_diamond.visible and not sd_has_alm, "Desktop skins tab renders diamond picture instead of алм. on cards, detail, and buy button in " + loc)
+		sd.queue_free()
+		await get_tree().process_frame
+
+		get_window().size = Vector2i(1080, 1920)
+		var sm = load("res://Scenes/Mobile/shop_skins_tab_mobile.gd").new()
+		get_tree().root.add_child(sm)
+		await get_tree().process_frame
+		sm._pick("skin_01")
+		await get_tree().process_frame
+		var sm_price_row: Node = sm.cards.find_child("PriceRow", true, false)
+		var sm_buy_row: Control = sm.action_button.get_node_or_null("BuyDiamondRow") as Control
+		var sm_has_alm := false
+		for lbl in sm.find_children("*", "Label", true, false):
+			if (lbl as Label).text.contains("алм.") or (lbl as Label).text.contains("◆"):
+				sm_has_alm = true
+		_check(sm.balance.text.contains("150") and is_instance_valid(sm.balance_diamond) and sm.balance_diamond.texture == dia_tex and not sm.balance.text.contains("🪙"), "Mobile skins tab displays diamond image & balance in " + loc)
+		_check(is_instance_valid(sm_price_row) and is_instance_valid(sm_buy_row) and sm_buy_row.visible and is_instance_valid(sm.detail_diamond) and sm.detail_diamond.visible and not sm_has_alm, "Mobile skins tab renders diamond picture instead of алм./◆ on cards, detail, and buy button in " + loc)
+		sm.queue_free()
+		await get_tree().process_frame
+
+	# 4. Link Tower and ALL 20 towers' Mastery skin names are unique, localized, and clean
+	for loc in ["ru", "en"]:
+		TranslationServer.set_locale(loc)
+		var names_ok := true
+		for n in range(1, GameConstants.DATA_TOWER.size() + 1):
+			var tid := "Turret_%dT1" % n
+			for sk in ["xp1", "xp2"]:
+				var k := str(SKIN_CATALOG.get_skin(tid, sk).get("name", ""))
+				var txt := tr(k)
+				var low := txt.to_lower()
+				if k.is_empty() or txt == k or low.contains("награда мастерства") or low.contains("mastery reward") or low.contains("механизм") or low.contains("mechanism"):
+					names_ok = false
+		for sk12 in ["skin_01", "skin_02", "skin_03"]:
+			var k12 := str(SKIN_CATALOG.get_skin("Turret_12T1", sk12).get("name", ""))
+			var txt12 := tr(k12).to_lower()
+			if k12.is_empty() or tr(k12) == k12 or txt12.contains("механизм") or txt12.contains("mechanism"):
+				names_ok = false
+		_check(names_ok, "All 20 towers mastery skins & Link Tower skins have distinct non-generic names in " + loc)
+		var im_d = load("res://Scenes/SupportScenes/info_mastery.tscn").instantiate()
+		get_tree().root.add_child(im_d)
+		im_d.setup(DataManager.tower_data["Turret_12T1"], 12)
+		im_d._show_skin_preview("xp1")
+		var xp1_title_d: String = ""
+		if is_instance_valid(im_d.preview_page):
+			for lbl in im_d.preview_page.find_children("*", "Label", true, false):
+				if (lbl as Label).text == tr("KEY_SKIN_T12_XP1"):
+					xp1_title_d = (lbl as Label).text
+		_check(xp1_title_d == tr("KEY_SKIN_T12_XP1"), "Desktop info_mastery shows actual Link Tower mastery skin name in " + loc)
+		im_d.queue_free()
+		await get_tree().process_frame
+
+	# Restore clean wallet & skin state
+	DataManager.data_money = saved_money
+	DataManager.data["Resources"]["money"] = saved_money
+	DataManager.data_diamond = saved_diamond
+	DataManager.data["Resources"]["diamond"] = saved_diamond
+	DataManager.data["Skins"] = saved_skins
+	TranslationServer.set_locale(saved_locale)
+	get_window().size = saved_win_size
+	DataManager.write_file()
+
+
+func _test_tower_descriptions_quality() -> void:
+	var saved_locale: String = TranslationServer.get_locale()
+	var bb_re := RegEx.create_from_string("\\[/?[^\\]]+\\]")
+	for loc in ["ru", "en"]:
+		TranslationServer.set_locale(loc)
+		for idx in range(1, GameConstants.DATA_TOWER.size() + 1):
+			var nkey := "KEY_NAME_TURRET_%d" % idx
+			var dkey := "KEY_TURRET%d_DESC" % idx
+			var name_txt := tr(nkey)
+			var raw_desc := tr(dkey)
+			var plain_desc := bb_re.sub(raw_desc, "", true).strip_edges()
+			_check(name_txt != nkey and not name_txt.is_empty(), "%s resolves in %s" % [nkey, loc])
+			_check(raw_desc != dkey and plain_desc.length() >= 80, "%s is substantive (>=80 chars) in %s" % [dkey, loc])
+			_check(not raw_desc.contains("[color='red']"), "%s avoids dark/red color tag in %s" % [dkey, loc])
+		var rocket_desc := tr("KEY_TURRET2_DESC").to_lower()
+		_check(not rocket_desc.contains("пушка") and not rocket_desc.contains("cannon"), "Rocket description never mislabels itself as cannon in " + loc)
+		_check(rocket_desc.contains("1.05–0.70") and rocket_desc.contains("245–290"), "Rocket description states reload & range in " + loc)
+		var xbow_desc := tr("KEY_TURRET3_DESC")
+		_check(xbow_desc.contains("2-й фазе") or xbow_desc.contains("Phase 2"), "Crossbow description accurately assigns speed surge to Phase 2 in " + loc)
+		_check(not tr("KEY_TURRET1_UP0_DESC").contains("[color='red']") and not tr("KEY_TURRET1_UP0_DESC").to_lower().contains("пулемёт"), "Gun L3 ability fixes red tag and cannon wording in " + loc)
+	TranslationServer.set_locale("en")
+	_check(tr("KEY_NAME_TURRET_5") == "Chronoloop", "EN Turret 5 name fixed to Chronoloop")
+	TranslationServer.set_locale(saved_locale)
+
+
 

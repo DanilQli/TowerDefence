@@ -90,7 +90,7 @@ KEY_NAME_TURRET_1,Пушка,Gun
 KEY_NAME_TURRET_2,Ракета,Rocket
 KEY_NAME_TURRET_3,Арбалет,Crossbow
 KEY_NAME_TURRET_4,Замедление,Slowing
-KEY_NAME_TURRET_5,Хронопетля,Chronopetl
+KEY_NAME_TURRET_5,Хронопетля,Chronoloop
 KEY_NAME_TURRET_6,Доход,Income
 KEY_NAME_TURRET_7,Отравитель,Poisoner
 KEY_NAME_TURRET_8,Минотавр,Minotaur
@@ -238,34 +238,34 @@ KEY_ENEMY_BOSS_10,"Гонец. При смерти появляются [color='
 KEY_ENEMY_BOSS_11,Медик. Появляется со 'свитой'. Каждые [color='blue']3[/color] секунды излечивает 'свиту' на [color='blue']3%[/color] от их текущего здоровья,The medic. Appears with a 'retinue'. Every [color='blue']3[/color] seconds heals a 'retinue' by [color='blue']3%[/color] of their current health
 KEY_ENEMY_BOSS_12,"Поглотитель всплесков. Попадание сплеш-зарядов на [color='blue']75%[/color] менее эффективно. Любое замедление ускоряет поглотителя, максимум [color='blue']250%[/color] от начальной скорости","A splash absorber. Splash charges hitting [color='blue']75%[/color] are less effective. Any deceleration accelerates the absorber, a maximum of [color='blue']250%[/color] of the initial velocity"
 KEY_ENEMY_BOSS_13,"Дракон. Поджигает башни, с вероятностью [color='blue']20%[/color] уменьшая их уровень на [color='blue']1[/color]; башни [color='blue']1[/color] уровня в безопасности",The dragon. Sets towers on fire with a [color='blue']20%[/color] chance to reduce their level by [color='blue']1[/color]; level [color='blue']1[/color] towers are safe
-KEY_TURRET1_DESC,Пушка наносит [color='blue']случайный[/color] дополнительный урон цели,The cannon deals random additional damage to the target
-KEY_TURRET1_UP0_DESC,С шансом[color='blue'] 50%[/color] пулемёт наносит по цели два последовательных удара.,"With a [color='red']50%[/color] chance, the machine gun hits its target twice in succession."
+KEY_TURRET1_DESC,"Скорострельная башня одиночного огня для стабильного урона по передовой цели. Каждые [color='blue']1.00–0.50 с[/color] наносит базовый урон ([color='blue']30–166.8[/color]) и случайный дополнительный разброс от [color='blue']0[/color] до [color='blue']40–222.4[/color] ед. (усиливается при крите), дистанция [color='blue']245–290[/color].",Rapid single-target tower built for steady frontline DPS. Every [color='blue']1.00–0.50 s[/color] it deals base damage ([color='blue']30–166.8[/color]) plus random bonus scatter from [color='blue']0[/color] to [color='blue']40–222.4[/color] (scaled by crits) at [color='blue']245–290[/color] range.
+KEY_TURRET1_UP0_DESC,С шансом [color='blue']50%[/color] пушка наносит по цели два последовательных удара.,"With a [color='blue']50%[/color] chance, the cannon hits its target twice in succession."
 KEY_TURRET1_UP1_DESC,Добавляет от [color='blue']0%[/color] до [color='blue']40%[/color] к критическому урону.,Adds [color='blue']0%[/color] to [color='blue']40%[/color] critical damage.
-KEY_TURRET2_DESC,"Пушка атакует [color='blue']первые несколько целей[/color] в зависимости от ранга: одна цель на первом, две на третьем, три на пятом...пять на девятом","The cannon attacks [color='blue'] the first few targets[/color] depending on the rank: one target on the first, two on the third, three on the fifth...five on the ninth"
+KEY_TURRET2_DESC,"Многоцелевая ракетная установка. Раз в [color='blue']1.05–0.70 с[/color] запускает залп по нескольким передовым врагам в радиусе [color='blue']245–290[/color], нанося каждой цели [color='blue']120–209.7[/color] урона. Число ракет в залпе растёт с боевым уровнем: [color='blue']1[/color] на 1–2 ур., [color='blue']2[/color] на 3–4 ур., [color='blue']3[/color] на 5–6 ур., [color='blue']4[/color] на 7–8 ур. и [color='blue']5[/color] на 9–10 ур.","Multi-target missile launcher. Every [color='blue']1.05–0.70 s[/color] it fires a salvo at multiple leading enemies within [color='blue']245–290[/color] range, dealing [color='blue']120–209.7[/color] damage per target. Rocket count scales with battle level: [color='blue']1[/color] at Lv. 1–2, [color='blue']2[/color] at Lv. 3–4, [color='blue']3[/color] at Lv. 5–6, [color='blue']4[/color] at Lv. 7–8, and [color='blue']5[/color] at Lv. 9–10."
 KEY_TURRET2_UP0_DESC,"Смерть босса помечает [color='blue']случайную ракету[/color], давая [color='blue']+3%[/color] урона за метку.","Boss death marks [color='blue']a random rocket[/color], adding [color='blue']+3%[/color] damage per mark."
 KEY_TURRET2_UP1_DESC,Шанс критического удара ракет по боссам увеличен на [color='blue']5%[/color].,Rocket critical hit chance against bosses increased by [color='blue']5%[/color].
-KEY_TURRET3_DESC,Арбалет периодически меняет фазу стрельбы. В первой фазе значительно увеличивает свою [color='blue']скорость стрельбы[/color]. Длительность фаз и интервал их переключения зависят от [color='blue']уровня[/color],"The crossbow periodically changes the firing phase. In the first phase, it significantly increases its [color='blue']firing rate[/color]. The duration of the phases and their switching interval depend on the [color='blue']level[/color]"
+KEY_TURRET3_DESC,"Арбалет с чередованием фаз стрельбы (дистанция [color='blue']230–266[/color]). В 1-й фазе ([color='blue']2.5–6.1 с[/color]) стреляет с базовой скоростью ([color='blue']1.00–0.70 с[/color]), а во 2-й фазе ([color='blue']1.1–2.9 с[/color]) ускоряет огонь до [color='blue']500%–555%[/color]. Длительность фаз и бонус скорости растут с уровнем карты и башни.",Dual-phase crossbow tower ([color='blue']230–266[/color] range). In Phase 1 ([color='blue']2.5–6.1 s[/color]) it fires at base reload ([color='blue']1.00–0.70 s[/color]); in Phase 2 ([color='blue']1.1–2.9 s[/color]) it surges to [color='blue']500%–555%[/color] attack speed. Phase durations and speed bonus scale with card and battle level.
 KEY_TURRET3_UP0_DESC,С шансом[color='blue'] 10%[/color] башня может перейти в первую стадию повторно,There is a [color='blue']10%[/color] chance the tower will return to its first phase.
 KEY_TURRET3_UP1_DESC,Каждый третий переход арбалета во вторую фазу увеличит его урон на [color='blue']200%[/color] до конца фазы,Every third transition of the crossbow to the second phase will increase its damage by [color='blue']200%[/color] until the end of the phase
-KEY_TURRET4_DESC,Замедляет врагов в радиусе действия,Slows down enemies in range
+KEY_TURRET4_DESC,"Импульсная башня контроля без прямого урона. Каждые [color='blue']1.50–1.20 с[/color] накрывает крио-волной всех врагов в широком радиусе [color='blue']340–430[/color], замедляя их на [color='blue']5%–27.8%[/color] на [color='blue']1.00–1.18 с[/color] (работает и на боссов).","Pulse control tower with no direct damage. Every [color='blue']1.50–1.20 s[/color] it emits a frost wave across a wide [color='blue']340–430[/color] range, slowing all enemies inside by [color='blue']5%–27.8%[/color] for [color='blue']1.00–1.18 s[/color] (works on bosses too)."
 KEY_TURRET4_UP0_DESC,При старте замедления враги в радиусе получают урон [color='blue']1%[/color] от текущего здоровья.,"When slow starts, enemies in range take [color='blue']1%[/color] of current HP as damage."
 KEY_TURRET4_UP1_DESC,Урон по боссам увеличен до[color='blue'] 5%[/color],Boss damage increased to [color='blue'] 5%[/color]
-KEY_TURRET5_DESC,Отбрасывает врагов назад.,Knocks enemies back.
+KEY_TURRET5_DESC,Пространственная башня контроля без прямого урона. Раз в [color='blue']4.00–2.52 с[/color] телепортирует передового врага в радиусе [color='blue']245–290[/color] назад по маршруту на [color='blue']5.5%–23.64%[/color] длины пути (действует и на боссов).,Spatial control tower with no direct damage. Every [color='blue']4.00–2.52 s[/color] it teleports the leading enemy within [color='blue']245–290[/color] range backward by [color='blue']5.5%–23.64%[/color] of the path length (affects bosses too).
 KEY_TURRET5_UP0_DESC,С шансом[color='blue'] 10%[/color] отбросит врага на начало пути.,There is a [color='blue']10%[/color] chance to send an enemy back to the start of the path.
 KEY_TURRET5_UP1_DESC,Добивает обычных врагов при здоровье ниже [color='blue']10%[/color]. Не действует на боссов.,Executes regular enemies below [color='blue']10%[/color] HP. Does not affect bosses.
-KEY_TURRET6_DESC,Майнит золото,Mining gold
+KEY_TURRET6_DESC,"Экономическая башня поддержки, не атакует врагов. Пока на дороге идут живые противники, каждые [color='blue']3.00–1.89 с[/color] приносит в бой [color='blue']2.50–9.15[/color] золота (усиливается способностями и рунами).","Economic support tower that does not attack enemies. While active enemies are on the path, every [color='blue']3.00–1.89 s[/color] it generates [color='blue']2.50–9.15[/color] battle gold (scales with abilities and runes)."
 KEY_TURRET6_UP0_DESC,Увеличивает количество золота добываемое с убийства врага на[color='blue'] 1[/color] единицу,Increases the amount of gold extracted from enemies by[color='blue'] 1[/color] unit
 KEY_TURRET6_UP1_DESC,Доход от башни увеличивается на[color='blue'] 1%[/color] от каждой башни на поле,Tower revenue increases by[color='blue'] 1%[/color] from each tower on the field
-KEY_TURRET7_DESC,Отравляет первого врага на пути. Отравление действует[color='blue'] 4[/color] секунды и периодически наносит урон врагу.,Poisons the first enemy on the way. Poisoning lasts for[color='blue'] 4[/color] seconds and periodically deals damage to the enemy.
+KEY_TURRET7_DESC,Башня периодического ядовитого урона. Каждые [color='blue']1.00–0.70 с[/color] поражает ядом передовую цель в радиусе [color='blue']245–290[/color] на [color='blue']4.0 с[/color]; токсин наносит [color='blue']30–129.0[/color] урона каждые [color='blue']1.10–0.58 с[/color] и обновляется при попадании.,"Damage-over-time poison tower. Every [color='blue']1.00–0.70 s[/color] it infects the leading enemy within [color='blue']245–290[/color] range for [color='blue']4.0 s[/color], dealing [color='blue']30–129.0[/color] poison damage every [color='blue']1.10–0.58 s[/color] and refreshing on hit."
 KEY_TURRET7_UP0_DESC,Отравленные враги передвигаются на[color='blue'] 5%[/color] медленнее,Poisoned enemies move[color='blue'] 5%[/color] slower
 KEY_TURRET7_UP1_DESC,С шансом[color='blue'] 5%[/color] отравитель может заразить[color='blue'] 2 [/color]врагов одновременно,There is a [color='blue']5%[/color] chance to poison [color='blue']2[/color] enemies at once.
-KEY_TURRET8_DESC,"Минотавр атакует [color='blue']первую цель[/color] на дороге. Периодически вызывается в случайной области [color='blue']землетрясение[/color], в радиусе которого монстры замедляются и получают урон","The Minotaur attacks the [color='blue']first target[/color] on the path. An [color='blue']earthquake[/color] periodically strikes a random area, slowing enemies and damaging them."
+KEY_TURRET8_DESC,Тяжёлый боец с ловушками на дороге. Каждые [color='blue']3.00–2.50 с[/color] бьёт передовую цель в радиусе [color='blue']245–290[/color] ([color='blue']50–414.8[/color] урона) и раз в [color='blue']4.00–2.53 с[/color] ставит на свободный участок пути землетрясение на [color='blue']3 с[/color]: замедление на [color='blue']30%[/color] и [color='blue']200–1308.7[/color] урона.,"Heavy brawler with road traps. Every [color='blue']3.00–2.50 s[/color] it strikes the leading target within [color='blue']245–290[/color] range ([color='blue']50–414.8[/color] damage), and every [color='blue']4.00–2.53 s[/color] spawns a [color='blue']3 s[/color] earthquake trap on a free road tile: [color='blue']30%[/color] slow and [color='blue']200–1308.7[/color] damage."
 KEY_TURRET8_UP0_DESC,Апгрейд или появление Минотавра даёт берсерк на [color='blue']10 с[/color]: землетрясения [color='blue']+50%[/color] и +1% за заряд.,Upgrade or Minotaur spawn grants [color='blue']10s[/color] Berserk: earthquakes [color='blue']+50%[/color] plus +1% per charge.
 KEY_TURRET8_UP1_DESC,Каждый заряд ярости увеличивает действия режима [color='blue']берсерка[/color] на [color='blue']1[/color] секунду. Максимум [color='blue']30[/color] секунд,Each rage charge increases the effects of the [color='blue']Berserker mode[/color] by [color='blue']1[/color] second. Maximum [color='blue']30[/color] seconds
-KEY_TURRET9_DESC,"Если здоровье врага меньше определенно уровня Палач добивает его, не действует на боссов","If the enemy's health is less than a certain level, the Executioner finishes him off, does not affect bosses."
+KEY_TURRET9_DESC,"Добиватель ослабленных врагов. Раз в [color='blue']1.00–0.70 с[/color] атакует цель в радиусе [color='blue']245–290[/color] ([color='blue']120–405.6[/color] урона); если здоровье обычного врага падает ниже [color='blue']9%–21.58%[/color] от максимума, Палач мгновенно казнит его (боссов добивает только со способностью 7 ур.).","Low-HP finisher. Every [color='blue']1.00–0.70 s[/color] it shoots targets within [color='blue']245–290[/color] range ([color='blue']120–405.6[/color] damage); if a regular enemy drops below [color='blue']9%–21.58%[/color] max HP, Executioner instantly executes it (bosses require the Lv. 7 ability)."
 KEY_TURRET9_UP0_DESC,После добивания врага следующий выстрел нанесёт урон на [color='blue']300%[/color] больше,"After finishing off the enemy, the next shot will cause damage by [color='blue']300%[/color] more"
 KEY_TURRET9_UP1_DESC,Открывает возможность добивать боссов,Opens up the opportunity to finish off bosses
-KEY_TURRET10_DESC,"При наличии на поле более [color='blue']5[/color] врагов с вероятностью [color='blue']15%[/color] может прийти в состояние [color='blue']ярости[/color], получая бонус к [color='blue']скорости атаки, урону[/color]. Всегда в [color='blue']ярости[/color] в битве с боссами. После завершения [color='blue']ярости[/color] не может атаковать и повторно применять ярость в течении [color='blue']3[/color]с.","If there are more than [color='blue']5[/color] enemies on the field, with a probability of [color='blue']15%[/color] can enter a state of [color='blue']rage[/color], receiving a bonus to [color='blue']attack speed, damage[/color]. Always in [color='blue']rage[/color] in boss battles. After completing [color='blue']rage, [/color] cannot attack and reapply rage for [color='blue']3[/color]seconds."
+KEY_TURRET10_DESC,"Берсерк ближнего боя (дистанция [color='blue']245–290[/color]). Если на карте больше [color='blue']5[/color] врагов, с шансом [color='blue']15%[/color] при атаке впадает в [color='blue']ярость[/color] на [color='blue']10 с[/color] ([color='blue']+60%–111.3%[/color] к урону и [color='blue']+70%–154.3%[/color] к скорости атаки); против боссов входит в ярость всегда. После окончания ярости оглушён и не атакует [color='blue']3 с[/color].","Close-range berserker ([color='blue']245–290[/color] range). When over [color='blue']5[/color] enemies are on the field, attacks have a [color='blue']15%[/color] chance to trigger [color='blue']Rage[/color] for [color='blue']10 s[/color] ([color='blue']+60%–111.3%[/color] damage and [color='blue']+70%–154.3%[/color] attack speed); always enrages against bosses. After Rage ends, it rests for [color='blue']3 s[/color] unable to attack."
 KEY_TURRET10_UP0_DESC,С шансом [color='blue']5%[/color] Задира может совершить усиленный удар при атаке босса. Такой удар наносит [color='blue']1000%[/color] урона от атаки Задиры,"There is a [color='blue']5%[/color] chance to land an enhanced strike on a boss, dealing [color='blue']1000%[/color] of the tower's attack damage."
 KEY_TURRET10_UP1_DESC,Урон Задиры увеличивается на [color='blue']10%[/color] за каждого монстра на дороге. Максимальный бонус - [color='blue']100%[/color],Bully's damage increases by [color='blue']10%[/color] for each monster on the road. The maximum bonus is [color='blue']100%[/color]
 KEY_TURRET11_DESC,"Каждые [color='blue']20[/color] секунд выпускает двух автономных дронов: 'Разведчика', атакующего самого [color='blue']дальнего[/color] врага, и 'Перехватчика', атакующего самого [color='blue']близкого[/color] к базе. Дроны живут [color='blue']15[/color] секунд. За каждого убитого врага дрон копит жетон и приносит его на базу: при следующем вылете накопленные жетоны увеличивают урон [color='blue']нового поколения[/color] дронов на [color='blue']1%[/color] за каждый жетон и сбрасываются в [color='blue']0[/color].","Every [color='blue']20[/color] seconds, launches two autonomous drones: a 'Scout' that attacks the [color='blue']farthest[/color] enemy, and an 'Interceptor' that attacks the [color='blue']closest[/color] to the base. Drones live for [color='blue']15[/color] seconds. Each kill earns a token delivered back to base: on the next launch, stored tokens boost the [color='blue']new generation's[/color] damage by [color='blue']1%[/color] per token and reset to [color='blue']0[/color]."
@@ -278,11 +278,11 @@ KEY_SKINS_TITLE,Скины башен,Tower skins
 KEY_SKIN_DEFAULT,Стандартный,Default
 KEY_SKIN_CHOSEN,Выбран,Selected
 KEY_SKIN_CHOOSE,Выбрать,Select
-KEY_SKIN_BUY,Купить за %d монет,Buy for %d coins
-KEY_SKIN_BALANCE,Монеты: %d,Coins: %d
-KEY_SKIN_CONFIRM,Купить «%s» за %d монет?,Buy “%s” for %d coins?
+KEY_SKIN_BUY,Купить за %d алм.,Buy for %d diamonds
+KEY_SKIN_BALANCE,Алмазы: %d,Diamonds: %d
+KEY_SKIN_CONFIRM,Купить «%s» за %d алм.?,Buy “%s” for %d diamonds?
 KEY_SKIN_CANCEL,Отмена,Cancel
-KEY_SKIN_NO_MONEY,Недостаточно монет,Not enough coins
+KEY_SKIN_NO_MONEY,Недостаточно алмазов,Not enough diamonds
 KEY_SKIN_SAVE_ERROR,Не удалось сохранить данные. Покупка не выполнена.,Could not save data. Purchase was not completed.
 KEY_SKIN_UNKNOWN,Скин недоступен,Skin unavailable
 KEY_SKIN_SAVED,Выбор сохранён,Selection saved
@@ -321,14 +321,14 @@ KEY_SKIN_T10_03,Солнечная кузница,Sun Forge
 KEY_SKIN_T11_01,Алый сигнал,Crimson Signal
 KEY_SKIN_T11_02,Звёздный сигнал,Stellar Signal
 KEY_SKIN_T11_03,Глубинный сигнал,Deep Signal
-KEY_SKIN_T12_01,Лазурный механизм,Azure Mechanism
-KEY_SKIN_T12_02,Лесной механизм,Forest Mechanism
-KEY_SKIN_T12_03,Астральный механизм,Astral Mechanism
+KEY_SKIN_T12_01,Лазурный узел,Azure Node
+KEY_SKIN_T12_02,Изумрудное звено,Emerald Link
+KEY_SKIN_T12_03,Астральный контур,Astral Conduit
 KEY_SKIN_CONFIRM_BUTTON,Купить,Buy
 KEY_SKIN_TOWER,Башня,Tower
 KEY_SKIN_PICK_HINT,"Нажмите на скин, чтобы посмотреть и купить или выбрать его","Select a skin to inspect, buy or equip it"
 KEY_SKIN_OWNED,Куплен,Owned
-KEY_SKIN_PRICE,%d монет,%d coins
+KEY_SKIN_PRICE,%d алм.,%d diamonds
 KEY_PAUSE_TITLE,Пауза,Paused
 KEY_PAUSE_RESUME,Продолжить,Resume
 KEY_PAUSE_MAP,Выйти на карту,Exit to map
@@ -733,9 +733,9 @@ KEY_GUIDE_CRITICAL_TITLE,Критический урон,Critical damage
 KEY_GUIDE_CRITICAL_INTRO,Этот показатель усиливает критическое попадание; это не вероятность критического удара.,This stat increases critical-hit damage; it is not critical-hit chance.
 KEY_GUIDE_CRITICAL_EXAMPLE,"Для обычной формулы: урон крита = урон × (1 + показатель / 100). Например, при 100% бонуса 100 урона превращаются в 200 до дополнительных эффектов.","For the standard formula: critical damage = damage × (1 + stat / 100). For example, a 100% bonus turns 100 damage into 200 before extra effects."
 KEY_GUIDE_CRITICAL_CHANCE,Базовый шанс крита — 5%; мастерство и отдельные способности могут влиять на шанс или урон. Формулы некоторых башен имеют особенности.,The base critical chance is 5%; mastery and individual abilities may affect chance or damage. Some towers have special formulas.
-KEY_GUIDE_CRITICAL_EARN,Награды общего уровня достижений дают от 15 до 45 единиц критического урона. Заберите награду на экране уровней достижений.,"Achievement-level rewards grant 15 to 45 critical damage points. Claim them on the achievement-level rewards screen."
+KEY_GUIDE_CRITICAL_EARN,Награды общего уровня достижений дают от 15 до 45 единиц критического урона. Заберите награду на экране уровней достижений.,Achievement-level rewards grant 15 to 45 critical damage points. Claim them on the achievement-level rewards screen.
 KEY_GUIDE_COINS_SEPARATE,Боевой запас и монеты профиля не взаимозаменяемы: остаток боевых монет не переносится в профиль напрямую.,Battle coins and profile coins are separate: remaining battle coins are not directly transferred to the profile.
-KEY_GUIDE_COINS_SKINS,"В магазине монеты также тратятся на платные скины. Скины, получаемые за мастерство, бесплатны.",Coins also buy paid skins in the shop. Mastery reward skins are free.
+KEY_GUIDE_COINS_SKINS,"В магазине алмазы также тратятся на платные скины башен (100 / 250 / 500 алмазов). Скины, получаемые за мастерство, бесплатны.",Diamonds also buy paid tower skins in the shop (100 / 250 / 500 diamonds). Mastery reward skins are free.
 KEY_GUIDE_CRITICAL_SHOP,Открытие башни и повышение уровня её карточки дают по 1 единице критического урона. Покупка способности сама по себе этот показатель не повышает.,Unlocking a tower and upgrading its card each grant 1 critical damage point. Buying an ability does not itself increase this stat.
 KEY_GUIDE_CRITICAL_DETAILS,"Показатель применяется при критическом попадании, а не прибавляется ко всем ударам. Бонусы мастерства, тип цели и особенности башни могут менять итоговый расчёт.","The stat applies to critical hits, not every hit. Mastery bonuses, target type and tower-specific rules can change the final calculation."
 KEY_GUIDE_COINS_SCORE,"В песочнице за завершённый бой начисляется целая часть очков, делённых на 20 (монеты = очки / 20). В кампании награда за уровень, очки и звёзды выдаётся только за первое победное прохождение уровня.","In sandbox mode, a completed battle awards the whole-number part of score divided by 20 (coins = score / 20). In campaign, level rewards, score coins, and star bonuses are granted only on the first victorious completion of a level."
@@ -923,7 +923,33 @@ KEY_AVATAR_NAME_48,Лесная дриада,Forest Dryad
 KEY_AVATAR_NAME_49,Ёж-путешественник,Hedgehog Explorer
 KEY_AVATAR_NAME_50,Облачный джинн,Cloud Djinn
 
-KEY_SKIN_T12_XP1,Золотой механизм · награда мастерства I,Golden Mechanism · Mastery Reward I
+KEY_SKIN_T12_XP1,Золотой контур,Golden Conduit
+KEY_SKIN_T12_XP2,Солнечный нексус,Solar Nexus
+KEY_SKIN_T01_XP1,Лазурная батарея,Azure Battery
+KEY_SKIN_T01_XP2,Вулканический калибр,Molten Caliber
+KEY_SKIN_T02_XP1,Полярный залп,Polar Salvo
+KEY_SKIN_T02_XP2,Багровая боеголовка,Crimson Warhead
+KEY_SKIN_T03_XP1,Изумрудный арбалет,Emerald Arbalest
+KEY_SKIN_T03_XP2,Аметистовый шторм,Amethyst Volley
+KEY_SKIN_T04_XP1,Бирюзовый маяк,Turquoise Beacon
+KEY_SKIN_T04_XP2,Абсолютный ноль,Absolute Zero
+KEY_SKIN_T05_XP1,Золотой хронометр,Golden Chronometer
+KEY_SKIN_T05_XP2,Пески вечности,Sands of Eternity
+KEY_SKIN_T06_XP1,Имперская казна,Imperial Treasury
+KEY_SKIN_T06_XP2,Аметистовая звезда,Amethyst Star
+KEY_SKIN_T07_XP1,Золотая отрава,Gilded Venom
+KEY_SKIN_T07_XP2,Фиолетовый некроз,Violet Blight
+KEY_SKIN_T08_XP1,Янтарный титан,Amber Titan
+KEY_SKIN_T08_XP2,Ледяной колосс,Frost Colossus
+KEY_SKIN_T09_XP1,Огненный приговор,Ember Verdict
+KEY_SKIN_T09_XP2,Имперский приговор,Imperial Verdict
+KEY_SKIN_T10_XP1,Нефритовая ярость,Jade Fury
+KEY_SKIN_T10_XP2,Аметистовая ярость,Amethyst Fury
+KEY_SKIN_T11_XP1,Бирюзовый флагман,Turquoise Flagship
+KEY_SKIN_T11_XP2,Солнечный рой,Solar Swarm
+KEY_SKIN_BUY_SHORT,Купить за %s,Buy for %s
+KEY_SKIN_CONFIRM_TITLE,Купить «%s»?,Buy “%s”?
+KEY_SKIN_PRICE_LABEL,Цена: %s,Price: %s
 KEY_NAV_DECK,Колода,Deck
 KEY_SEARCHING,Поиск соперника...,Searching opponent...
 KEY_REWARDS,Награды,Rewards
@@ -1197,7 +1223,7 @@ KEY_SPELL_ROLE_25,Глобальный штурмовой разгон и защ
 KEY_SPELL_DESC_25,"Объявляет всеобщую боевую тревогу на всей карте (6.5–8.3 сек): мгновенно очищает все построенные башни от проклятий и окаменения, даёт им +30% к скорости атаки, +20% к шансу крита (1-й выстрел — 100% крит) и полный иммунитет к контролю Боссов.","Declares a map-wide assault offensive (6.5–8.3s): instantly cleanses all built allied towers, granting +30% attack speed, +20% crit chance (guaranteed 1st crit), and complete immunity to Boss crowd control."
 KEY_CHAKRAM_CHAIN,Цепочка:,Chain:
 KEY_NAME_TURRET_14,Чакрам,Chakram
-KEY_TURRET14_DESC,"Бросает чакрам, который рикошетит между врагами и задевает цели на обратном пути.",Throws a chakram that ricochets between enemies and hits targets on its return.
+KEY_TURRET14_DESC,"Рикошетящая дисковая башня. Раз в [color='blue']1.18–0.84 с[/color] бросает чакрам (дальность [color='blue']250–300[/color], урон [color='blue']28–155.2[/color]): диск отскакивает до [color='blue']4–6[/color] раз в радиусе [color='blue']150[/color] (теряя [color='blue']10%[/color] урона за отскок, минимум [color='blue']20%[/color]), а затем возвращается к башне, задевая врагов на пути за [color='blue']50%[/color] урона.","Ricocheting disc tower. Every [color='blue']1.18–0.84 s[/color] it throws a chakram ([color='blue']250–300[/color] range, [color='blue']28–155.2[/color] damage) that bounces up to [color='blue']4–6[/color] times within [color='blue']150[/color] range (losing [color='blue']10%[/color] damage per hop, min [color='blue']20%[/color]), then slices back through enemies along its return path for [color='blue']50%[/color] damage."
 KEY_TURRET14_UP0_DESC,Зазубренные грани: попадание вызывает кровотечение на [color='red']3 с[/color] по [color='blue']15%[/color] базового урона/с.,Razor Edges: Hits inflict a [color='red']3s[/color] bleed for [color='blue']15%[/color] base throw damage/s.
 KEY_TURRET14_UP1_DESC,"Дуэльный резонанс: на одиночной цели чакрам держится [color='blue']1,2 с[/color] с общим уроном до [color='blue']×2,2[/color].","Duel Resonance: Against a lone target, spins inside it for [color='blue']1.2s[/color] for up to [color='blue']×2.2[/color] total damage."
 KEY_SKIN_T14_01,Алый полумесяц,Crimson Bloodmoon
@@ -1216,7 +1242,7 @@ KEY_PROMOTION_NAME_39,Вихрь лезвий,Whirlwind of Blades
 KEY_PROMOTION_DESC_39,Рикошетов и рассечений «Чакрама»:,Chakram ricochets & slashes:
 KEY_MIMIC_EFFICIENCY,Сила слепка:,Copy Power:
 KEY_NAME_TURRET_15,Мимик,Mimic
-KEY_TURRET15_DESC,Копирует самую ценную соседнюю башню; без соседа сражается как Кристалл Мимика.,"Copies the highest-value adjacent tower; without a neighbor, fights as a Mimic Crystal."
+KEY_TURRET15_DESC,"Адаптивная башня-трансформер. Копирует самую дорогую соседнюю башню по вертикали или горизонтали с эффективностью [color='blue']85%–100%[/color] (зависит от уровня карты), перенимая её роль и тип атаки. Без соседа сражается самостоятельно как Кристалл Мимика (урон [color='blue']14–74.4[/color], перезарядка [color='blue']1.35–0.94 с[/color], дальность [color='blue']245–295[/color]).","Adaptive morphing tower. Copies the highest-cost orthogonally adjacent tower at [color='blue']85%–100%[/color] efficiency (scales with card level), inheriting its role and attack mechanics. Without a neighbor, it fights on its own as a Mimic Crystal ([color='blue']14–74.4[/color] damage, [color='blue']1.35–0.94 s[/color] reload, [color='blue']245–295[/color] range)."
 KEY_TURRET15_UP0_DESC,Идеальный слепок: при трансформации Мимик получает [color='blue']+1[/color] бесплатный боевой уровень.,"Perfect Cast: On morph, Mimic gains [color='blue']+1[/color] free battle upgrade level."
 KEY_TURRET15_UP1_DESC,Адаптивная связь: соседние копия и оригинал получают взаимно [color='blue']+12%[/color] скорости атаки.,Adaptive Link: Adjacent copy and original mutually gain [color='blue']+12%[/color] attack speed.
 KEY_SKIN_T15_01,Зеркальная ртуть,Quicksilver Mirror
@@ -1235,7 +1261,7 @@ KEY_PROMOTION_NAME_40,Мастер иллюзий,Master of Illusions
 KEY_PROMOTION_DESC_40,Трансформаций и атак «Мимика»:,Mimic morphs & disguised hits:
 KEY_FLAME_BURN,Горение (0.5с):,Burn (0.5s):
 KEY_NAME_TURRET_16,Огнемёт,Flamethrower
-KEY_TURRET16_DESC,Обдаёт конусом пламени всех врагов перед собой и поджигает их.,Sweeps a cone of fire across enemies in front of it and ignites them.
+KEY_TURRET16_DESC,"Ближняя конусная башня массового урона. Непрерывно выпускает струю пламени углом [color='blue']50°[/color] на дистанцию [color='blue']175–215[/color], нанося каждые [color='blue']0.10 с[/color] по [color='blue']4.6–27.4[/color] урона всем врагам в секторе и поджигая их на [color='blue']2.5 с[/color] ([color='blue']3.5–20.9[/color] урона от горения каждые [color='blue']0.5 с[/color]).","Short-range cone AoE tower. Continuously sweeps a [color='blue']50°[/color] jet of fire out to [color='blue']175–215[/color] range, hitting all enemies inside every [color='blue']0.10 s[/color] for [color='blue']4.6–27.4[/color] damage and igniting them for [color='blue']2.5 s[/color] ([color='blue']3.5–20.9[/color] burn damage every [color='blue']0.5 s[/color])."
 KEY_TURRET16_UP0_DESC,Термитная смесь: горящая цель получает [color='blue']+10%[/color] урона и [color='blue']-40%[/color] регенерации.,Thermite Mix: Burning targets take [color='blue']+10%[/color] damage and have [color='blue']-40%[/color] regeneration.
 KEY_TURRET16_UP1_DESC,"Широкое сопло: угол струи расширен с [color='blue']50°[/color] до [color='blue']68°[/color], ближняя половина даёт [color='blue']+20%[/color] прямого урона.",Wide Nozzle: Cone widens from [color='blue']50°[/color] to [color='blue']68°[/color]; near half deals [color='blue']+20%[/color] direct damage.
 KEY_SKIN_T16_01,Плазменный резак,Plasma Torch
@@ -1254,7 +1280,7 @@ KEY_PROMOTION_NAME_41,Выжженная земля,Scorched Earth
 KEY_PROMOTION_DESC_41,Импульсов пламени и горения «Огнемёта»:,Flamethrower scorch & burn ticks:
 
 KEY_NAME_TURRET_17,Снайпер,Sniper
-KEY_TURRET17_DESC,Дальнобойная винтовка для точечных выстрелов. У Снайпера есть собственный бонус +15% к шансу критического удара; на дальней дистанции урон растёт ещё до +20%.,A long-range rifle for precision shots. The Sniper has an innate +15% critical chance; damage rises by up to another +20% at long range.
+KEY_TURRET17_DESC,"Сверхдальняя винтовка для точечного устранения целей. Раз в [color='blue']2.20–1.65 с[/color] стреляет на дистанцию [color='blue']456–552[/color] ([color='blue']68–347.8[/color] урона), имеет врождённый бонус [color='blue']+15%[/color] к шансу крита и на дальней половине радиуса усиливает урон ещё до [color='blue']+20%[/color].","Ultra-long-range precision rifle. Every [color='blue']2.20–1.65 s[/color] it fires across [color='blue']456–552[/color] range ([color='blue']68–347.8[/color] damage), carries an innate [color='blue']+15%[/color] critical chance, and deals up to [color='blue']+20%[/color] extra damage in the outer half of its range."
 KEY_TURRET17_UP0_DESC,"Бронебойный патрон: накладывает Пробитие на [color='blue']3,5 с[/color] с бонусом [color='blue']+12%[/color] урона от союзников.","Armor-Piercing Round: Applies Breach for [color='blue']3.5s[/color], causing [color='blue']+12%[/color] damage from allies."
 KEY_TURRET17_UP1_DESC,Сквозной калибр: пробивает ещё [color='blue']1[/color] врага на [color='blue']60%[/color] урона; убийство ускоряет перезарядку на [color='blue']30%[/color].,Piercing Caliber: Pierces [color='blue']1[/color] extra enemy for [color='blue']60%[/color] damage; kill cuts reload by [color='blue']30%[/color].
 KEY_SKIN_T17_01,Гаусс-перехватчик,Gauss Interceptor
@@ -1272,7 +1298,7 @@ KEY_MASTERY_DESC_T17,"«Снайпер» накапливает опыт мас�
 KEY_PROMOTION_NAME_42,Меткий выстрел,Deadeye
 KEY_PROMOTION_DESC_42,Выстрелов «Снайпера»:,Sniper shots fired:
 KEY_NAME_TURRET_18,Мортира,Mortar
-KEY_TURRET18_DESC,Обстреливает врагов снарядом по области: полный урон в центре и 60% у края взрыва.,Bombards enemies with an area shell: full damage at the center and 60% at the blast edge.
+KEY_TURRET18_DESC,Артиллерийская башня обстрела по области. Раз в [color='blue']2.10–1.60 с[/color] на дистанции [color='blue']270–330[/color] сбрасывает снаряд радиусом взрыва [color='blue']95–120[/color] ([color='blue']148–442.3[/color] урона): полный урон в центре и [color='blue']60%[/color] у края зоны поражения.,Artillery splash tower. Every [color='blue']2.10–1.60 s[/color] within [color='blue']270–330[/color] range it lobs a shell with a [color='blue']95–120[/color] blast radius ([color='blue']148–442.3[/color] damage): full damage at the center and [color='blue']60%[/color] toward the edge.
 KEY_MORTAR_RADIUS,Радиус взрыва: ,Blast radius: 
 KEY_TURRET18_UP0_DESC,"Шоковый взрыватель: центр оглушает врагов на 0,35 с; боссы замедляются на 20% на 0,8 с.",Concussive Fuse: Inner blast stuns enemies for 0.35s; slows bosses 20% for 0.8s.
 KEY_TURRET18_UP1_DESC,Кассетный заряд: после взрыва 3 осколка наносят по 25% урона в небольшой области.,"Cluster Charge: 3 fragments burst after impact, dealing 25% area damage each."
@@ -1430,7 +1456,7 @@ KEY_ABILITY_PLANNED,В планах,Planned
 KEY_ABILITY_EVOLUTION_HAS_BASE,Активна база Напалма: узел усилит эффект.,Base Napalm active: node will empower it.
 KEY_ABILITY_EVOLUTION_GRANTS_BASE,Включает базовый Напалм и его усиление.,Grants base Napalm plus its upgrade.
 KEY_CHOICE_T1_L3_O1_NAME,Двойной выстрел,Double Shot
-KEY_CHOICE_T1_L3_O1_DESC,С шансом 50% пулемёт наносит по цели два последовательных удара.,50% chance to fire two consecutive hits at the target.
+KEY_CHOICE_T1_L3_O1_DESC,С шансом 50% пушка наносит по цели два последовательных удара.,50% chance for the cannon to fire two consecutive hits at the target.
 KEY_CHOICE_T1_L7_O1_NAME,Критический потенциал,Critical Potential
 KEY_CHOICE_T1_L7_O1_DESC,Случайный бонус +0–40% к критическому урону выстрела.,Adds a random +0–40% critical damage bonus per shot.
 KEY_CHOICE_T1_L7_O2_NAME,Ритмичная очередь,Rhythmic Burst
@@ -1581,3 +1607,28 @@ KEY_MIMIC_SWITCH_WAITING,Смена в след. цикле: %s,Switching next c
 KEY_MIMIC_SWITCH_USED,Гибкая форма: использовано в волне,Flexible Form: used this wave
 KEY_MIMIC_SWITCH_NONE,Нет другого соседа рядом,No other adjacent tower
 KEY_MIMIC_SWITCH_TO,↻ %s (%s %d),↻ %s (%s %d)
+KEY_DECK_SPELLS_HEADER,Заклинание,Spell
+KEY_GUIDE_TAB_TOWERS,Башни и колода,Towers & Deck
+KEY_GUIDE_TOWERS_TITLE,Башни и сборка колоды,Towers & Deck Building
+KEY_GUIDE_TOWERS_INTRO,"В игре 20 уникальных башен четырёх уровней редкости (Обычная, Редкая, Эпическая, Легендарная). Перед боем вы формируете колоду из 4 башен и 1 активного заклинания.","The game features 20 unique towers across four rarities (Common, Rare, Epic, Legendary). Before battle, you assemble a combat deck of 4 towers and 1 active spell."
+KEY_GUIDE_TOWERS_RARITIES,Улучшение карт (1 → 10 ур.): для повышения уровня башни нужны дубликаты её карт из сундуков и золото. Каждая покупка или улучшение карты также даёт +1% к критическому урону.,Card Upgrades (Lv 1 → 10): leveling up a tower requires duplicate cards from chests and gold. Every tower unlock or upgrade also grants +1% Critical Damage.
+KEY_GUIDE_TOWERS_ABILITIES,"Способности на 3, 7 и 10 ур.: на 3-м и 7-м уровнях карты открываются тактические ветки выбора способности, а на 10-м уровне — ультимативное улучшение башни.","Abilities at Lv 3, 7 & 10: card levels 3 and 7 unlock branching tactical ability choices, and level 10 unlocks the tower's ultimate upgrade."
+KEY_GUIDE_TOWERS_BATTLE,"В бою: постройка и повышение уровня башни на карте оплачиваются боевым золотом, а цвет рамки в Магазине и Колоде показывает редкость каждой башни.","In Battle: building and upgrading towers on the map spend in-match battle gold, while card frames in Shop and Deck indicate each tower's rarity."
+KEY_GUIDE_TAB_MODES,Режимы,Modes
+KEY_GUIDE_MODES_TITLE,Режимы игры,Game Modes
+KEY_GUIDE_MODES_INTRO,"В игре доступны одиночные и соревновательные режимы с разными правилами базы, волн и наград.","Play solo or competitive modes with distinct rules for base health, wave pacing, and rewards."
+KEY_GUIDE_MODES_CAMPAIGN,"Кампания (50 уровней): 6 глав, 18 босс-уровней, 10 ОЗ базы и 1–3 звезды за прохождение (3★ при 9–10 ОЗ, 2★ при 6–8, 1★ при 1–5). Первая победа даёт золото, алмазы и сундук, а рунные плиты расставлены под каждый уровень.","Campaign (50 Levels): 6 chapters, 18 boss levels, 10 base HP, and 1–3 star ratings (3★ at 9–10 HP, 2★ at 6–8, 1★ at 1–5). First clear awards gold, diamonds, and a chest; rune plates are hand-placed per level."
+KEY_GUIDE_MODES_SANDBOX,"Песочница: бесконечные волны (10 ОЗ базы, старт с 500 боевого золота, без рун). Приносит золото (очки / 20), сундуки по пройденным волнам и +2 к рейтингу за каждую новую рекордную волну.","Sandbox: endless survival waves (10 base HP, 500 starting gold, no runes). Grants gold (score / 20), wave-tiered chests, and +2 rating per new personal-best wave."
+KEY_GUIDE_MODES_PVP,"Сетевое PvP (Обычное и Зеркальное): матчи 1 на 1 (100 ОЗ базы, 2–3 симметричные руны). В Зеркальном PvP оба игрока сражаются полностью одинаковыми колодами. Победа даёт +25…+32 рейтинга, поражение −15.","Online PvP (Classic & Mirror): 1v1 duels (100 base HP, 2–3 symmetric runes). In Mirror PvP, both players fight with the exact same mirrored deck. Winning awards +25 to +32 rating; losing deducts 15."
+KEY_GUIDE_MODES_AI,"Бой с ИИ: тренировочный поединок 1 на 1 против командира ИИ (100 ОЗ базы, без рун). Приносит золото, очки Пути славы, карты и +5…+9 рейтинга за победу (−4 за поражение).","PvP vs AI: 1v1 match against an AI commander (100 base HP, no runes). Grants gold, Path of Glory XP, cards, and +5 to +9 rating on victory (−4 on defeat)."
+KEY_GUIDE_TAB_MODIFIERS,Усиления волн,Wave Chests
+KEY_GUIDE_MODIFIERS_TITLE,Сундуки модификаторов (каждые 10 волн),Modifier Chests (Every 10 Waves)
+KEY_GUIDE_MODIFIERS_INTRO,"Каждые 10 пройденных волн (10, 20, 30…) в Кампании и Песочнице игра ставится на паузу и предлагает на выбор 3 сундука усиления для ваших башен.","Every 10 cleared waves (10, 20, 30…) in Campaign and Sandbox, battle pauses and presents 3 mystery modifier chests tied to your towers."
+KEY_GUIDE_MODIFIERS_PICK,"Привязка к колоде: сундуки подбираются преимущественно под боевые башни из вашей текущей колоды (служебные башни вроде Банка, Связи и Мимика в выборку не попадают).","Deck Priority: chests primarily target combat towers in your active deck (support towers such as Bank, Link, and Mimic are excluded from rolls)."
+KEY_GUIDE_MODIFIERS_BONUS,"Постоянный боевой бонус: открытый сундук навсегда усиливает все башни выбранного типа до конца боя — +1% к урону, −1% к времени перезарядки, +1% к дальности или +1% к дистанции действия — и действует даже на башни, построенные позже.","Permanent Match Buff: the chosen chest permanently boosts every tower of that type for the rest of the match — +1% damage, −1% reload time, +1% range, or +1% effect distance — including newly built ones."
+KEY_GUIDE_TAB_FRIENDS,Друзья,Friends
+KEY_GUIDE_FRIENDS_TITLE,Друзья и таблица лидеров,Friends & Leaderboard
+KEY_GUIDE_FRIENDS_INTRO,"Добавляйте игроков по коду дружбы из профиля, сравнивайте прогресс и обменивайтесь подарками.","Add players using the friend code from your Profile, compare stats, and exchange gifts."
+KEY_GUIDE_FRIENDS_PROFILE,"Заявки и просмотр профиля: отправляйте и принимайте заявки в друзья, отслеживайте статус в сети и изучайте боевую колоду и статистику любого друга.","Requests & Profiles: send and accept friend requests, see online status, and inspect any friend's combat deck and stats."
+KEY_GUIDE_FRIENDS_GIFTS,Дружеские подарки: вы можете отправить другу подарок на +50 золота 1 раз в 7 дней для каждого друга. Входящие подарки собираются во вкладке «Подарки».,Friend Gifts: you can send +50 Gold to each friend once every 7 days. Claim incoming gifts in the Gifts tab.
+KEY_GUIDE_FRIENDS_LEADERBOARD,"Таблица лидеров: соревнуйтесь с друзьями и лучшими игроками по рейтингу, победам в PvP, рекорду волн в Песочнице и общему урону.","Leaderboard: compete with friends and top players across Rating, PvP wins, Sandbox best wave, and total damage."
