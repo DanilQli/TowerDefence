@@ -487,6 +487,7 @@ func _build_tower(tower_id: int, grid_x: int, grid_y: int) -> void:
 		turret.set_meta("bound_excl_cell", cell)
 		tilemap.set_cell(cell, 0, Vector2i(0, 4))
 		turret.tree_exited.connect(turret._on_turret_tree_exited.bind(tilemap, cell))
+	TowerSynthesis.apply_pedestal_bonus_on_build(container.map_node, cell, turret)
 
 	container.set_meta("ai_money", maxf(0.0, current_money - cost))
 	print("[AI Player] Башня построена: ", tower_name, " (card_lvl=", card_lvl + 1, ") на (", grid_x, ",", grid_y, ") | денег: ", current_money - cost)

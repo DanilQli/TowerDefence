@@ -111,6 +111,7 @@ func _add_button(parent: Control, text: String, callback: Callable) -> void:
 	parent.add_child(button)
 
 func _open() -> void:
+	TowerSynthesis.cancel_pending_selection(game_scene, true)
 	var build_controller = game_scene.get("build_controller")
 	if is_instance_valid(build_controller) and "build_mode" in build_controller and build_controller.build_mode:
 		build_controller.cancel_build_mode()

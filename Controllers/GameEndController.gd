@@ -76,6 +76,7 @@ func _apply_end_theme_and_anim(modal: Control, is_win: bool, star_count: int = -
 func end_game_company():
 	if game_ended:
 		return
+	TowerSynthesis.cancel_pending_selection(main_scene, true)
 	game_ended = true
 	get_tree().paused = true
 
@@ -202,6 +203,7 @@ func end_game():
 		return
 	if game_ended:
 		return
+	TowerSynthesis.cancel_pending_selection(main_scene, true)
 	game_ended = true
 	tasks()
 	get_tree().paused = true

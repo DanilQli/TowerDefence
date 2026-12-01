@@ -14,6 +14,7 @@ func initialize(scene):
 	main_scene = scene
 
 func initiate_build_mode(tower_type: String, tower_index: int) -> bool:
+	TowerSynthesis.cancel_pending_selection(main_scene, true)
 	if is_instance_valid(main_scene) and "spell_controller" in main_scene and is_instance_valid(main_scene.spell_controller) and bool(main_scene.spell_controller.is_aiming):
 		main_scene.spell_controller.cancel_aiming()
 	while UiManager.list_open_menu_turrets.size() > 0:
@@ -169,6 +170,7 @@ func verify_and_build():
 
 		# Чистим клетку, когда башня удаляется (без лямбд)
 		turret.tree_exited.connect(turret._on_turret_tree_exited.bind(main_scene.map_node.get_node("TowerExlusion"), build_tile))
+		TowerSynthesis.apply_pedestal_bonus_on_build(main_scene.map_node, build_tile, turret)
 		turret.ui_system.update_menu()
 		turret.ui_system.update_menu_upgrade()
 		GameSession.spend_money(required_cost)
@@ -213,11 +215,41 @@ func _sync_preview_rune_feedback(cell: Vector2i) -> void:
 	if not is_instance_valid(preview) or not is_instance_valid(main_scene.map_node):
 		return
 	var rtile: RuneTile = RuneSystem.get_rune_tile_at_cell(main_scene.map_node, cell)
+	var has_pedestal: bool = TowerSynthesis.has_crystal_pedestal(main_scene.map_node, cell) and build_valid
 	var sprite: Sprite2D = preview.get_node_or_null("Sprite") as Sprite2D
 	if is_instance_valid(sprite) and sprite.has_meta("base_scale"):
 		var bscale: float = float(sprite.get_meta("base_scale"))
 		var rmult: float = 1.28 if (rtile != null and rtile.rune_id == "SNIPER_NEST") else 1.0
 		sprite.scale = Vector2(bscale * rmult, bscale * rmult)
+	var ped_hint: PanelContainer = preview.get_node_or_null("PedestalHint") as PanelContainer
+	if has_pedestal:
+		if not is_instance_valid(ped_hint):
+			ped_hint = PanelContainer.new()
+			ped_hint.name = "PedestalHint"
+			ped_hint.mouse_filter = Control.MOUSE_FILTER_IGNORE
+			var psb := StyleBoxFlat.new()
+			psb.bg_color = Color(0.04, 0.11, 0.16, 0.95)
+			psb.border_color = Color(0.32, 0.94, 1.0, 0.95)
+			psb.set_border_width_all(1)
+			psb.set_corner_radius_all(8)
+			psb.content_margin_left = 8.0
+			psb.content_margin_right = 8.0
+			psb.content_margin_top = 4.0
+			psb.content_margin_bottom = 4.0
+			ped_hint.add_theme_stylebox_override("panel", psb)
+			var plbl := Label.new()
+			plbl.name = "Lbl"
+			plbl.mouse_filter = Control.MOUSE_FILTER_IGNORE
+			plbl.add_theme_font_size_override("font_size", Typography.D_CAPTION)
+			plbl.add_theme_color_override("font_color", Color(0.78, 0.98, 1.0, 1.0))
+			ped_hint.add_child(plbl)
+			preview.add_child(ped_hint)
+		var p_txt: Label = ped_hint.get_node("Lbl") as Label
+		p_txt.text = main_scene.tr("KEY_SYNTH_PEDESTAL_HINT")
+		ped_hint.visible = true
+		ped_hint.position = Vector2(-110.0, -104.0 if (rtile != null) else -68.0)
+	elif is_instance_valid(ped_hint):
+		ped_hint.visible = false
 	var hint: PanelContainer = preview.get_node_or_null("RuneHint") as PanelContainer
 	if rtile == null or not build_valid:
 		if is_instance_valid(hint):

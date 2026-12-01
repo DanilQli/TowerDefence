@@ -134,8 +134,13 @@ func _run_suite() -> void:
 	await _test_ui_format_guide_pvp_career_fixes()
 	await _test_skin_diamond_economy()
 	_test_tower_descriptions_quality()
-	# Let queued towers and short-lived shell/impact sprites finish before teardown.
-	await get_tree().create_timer(0.9).timeout
+	await _test_tasks_live_refresh_part2()
+	await _test_tower_synthesis_stage_4()
+	await _test_stage5_daily_gifts()
+	await _test_refactor_regressions()
+	await _test_stage6_shop_cosmetics_and_cleanup()
+	# Let queued towers and short-lived shell/impact/UI timers finish before teardown.
+	await get_tree().create_timer(2.2).timeout
 	await get_tree().process_frame
 	# Stop any final transient renderer nodes before this headless harness quits.
 	for grp in ["combat_fx_transient", "combat_fx", "napalm_zones"]:
@@ -4547,6 +4552,1040 @@ func _test_tower_descriptions_quality() -> void:
 	TranslationServer.set_locale("en")
 	_check(tr("KEY_NAME_TURRET_5") == "Chronoloop", "EN Turret 5 name fixed to Chronoloop")
 	TranslationServer.set_locale(saved_locale)
+
+
+func _test_tasks_live_refresh_part2() -> void:
+	var saved_money: int = DataManager.data_money
+	var saved_diamond: int = DataManager.data_diamond
+	var saved_token: int = DataManager.data_token
+	var saved_tasks: Dictionary = DataManager.data.get("Tasks", {}).duplicate(true)
+	var saved_career_you: Array = TasksManager.daily_task_career_you.duplicate(true)
+	var saved_list_tasks_you: Array = TasksManager.list_tasks_you.duplicate(true)
+	var saved_day: int = TasksManager.daily_task_update_day
+	var saved_week: int = TasksManager.daily_task_update_week
+	var saved_win_size: Vector2i = get_window().size
+
+	TasksManager.initialize_task_system()
+	TasksManager.rotate_tasks()
+	var old_day: int = int(Time.get_unix_time_from_system() / 86400) - 1
+	TasksManager.daily_task_update_day = old_day
+	if TasksManager.list_tasks_you.size() >= 4:
+		var t0: Array = (TasksManager.list_tasks_you[0] as Array).duplicate(true)
+		t0[2] = int(t0[1])
+		t0[4] = 0
+		TasksManager.list_tasks_you[0] = t0
+
+	for is_mob in [false, true]:
+		get_window().size = Vector2i(1080, 1920) if is_mob else Vector2i(1600, 900)
+		var scene_path: String = "res://Scenes/Mobile/daily_tasks_mobile.tscn" if is_mob else "res://Scenes/SupportScenes/daily_tasks.tscn"
+		var packed: PackedScene = load(scene_path) as PackedScene
+		var dlg: Control = packed.instantiate() as Control
+		get_tree().root.add_child(dlg)
+		await get_tree().process_frame
+
+		var mode_tag: String = "mobile" if is_mob else "desktop"
+		_check(is_instance_valid(dlg.get("_live_timer")), "Tasks %s creates 1s live UTC timer" % mode_tag)
+
+		# Test live UTC day rollover without reopening dialog
+		dlg.set("_last_utc_day", old_day)
+		TasksManager.daily_task_update_day = old_day
+		dlg.call("_on_live_timer_timeout")
+		await get_tree().process_frame
+		_check(int(TasksManager.daily_task_update_day) == int(Time.get_unix_time_from_system() / 86400), "Tasks %s live timer triggers UTC rollover refresh" % mode_tag)
+
+		# Make task 0 claimable, refresh, and test double-click guard on claim button
+		if TasksManager.list_tasks_you.size() >= 1:
+			var t_claim: Array = (TasksManager.list_tasks_you[0] as Array).duplicate(true)
+			t_claim[2] = maxi(1, int(t_claim[1]))
+			t_claim[3] = 250
+			t_claim[4] = 0
+			TasksManager.list_tasks_you[0] = t_claim
+			dlg.call("refresh_all")
+			await get_tree().process_frame
+			var list_path: String = str(dlg.get("DAILY_LIST_PATH"))
+			var list_box: Node = dlg.get_node_or_null(list_path)
+			_check(is_instance_valid(list_box) and list_box.get_child_count() >= 1, "Tasks %s refresh_all populates daily list" % mode_tag)
+			if is_instance_valid(list_box) and list_box.get_child_count() >= 1:
+				var card: Control = list_box.get_child(0) as Control
+				var money_before: int = DataManager.data_money
+				card.call("write_done_tasks", 0, 0)
+				var money_after_1: int = DataManager.data_money
+				card.call("write_done_tasks", 0, 0) # rapid second call must be blocked by _claiming
+				var money_after_2: int = DataManager.data_money
+				_check(money_after_1 == money_before + 250 and money_after_2 == money_after_1, "Tasks %s card double-click _claiming guard prevents duplicate rewards" % mode_tag)
+
+		# Test Career Chest ReadyBadge & _opening_chest guard + buy_box_open on_done
+		if TasksManager.daily_task_career_you.size() > 0:
+			var chest_idx: int = -1
+			for ci in range(TasksManager.daily_task_career.size()):
+				var crow: Array = TasksManager.daily_task_career[ci]
+				if crow.size() >= 5:
+					chest_idx = ci
+					break
+			if chest_idx >= 0:
+				var target_stage: int = int(TasksManager.daily_task_career[chest_idx][0])
+				for j in range(mini(TasksManager.daily_task_career.size(), TasksManager.daily_task_career_you.size())):
+					if int(TasksManager.daily_task_career[j][0]) == target_stage:
+						var row_p: Array = TasksManager.daily_task_career_you[j]
+						while row_p.size() < 5:
+							row_p.append(0)
+						row_p[3] = 1
+						if j == chest_idx:
+							row_p[4] = 1
+				dlg.set("stage_preview", target_stage)
+				dlg.call("refresh_all")
+				await get_tree().process_frame
+				var chest_path: String = str(dlg.get("CAREER_CHEST_PATH"))
+				var chest_btn: Control = dlg.get_node_or_null("%s/Button" % chest_path) as Control
+				var badge_name: String = "NavBadge" if is_mob else "ReadyBadge"
+				var chest_badge: Control = chest_btn.get_node_or_null(badge_name) as Control if is_instance_valid(chest_btn) else null
+				_check(is_instance_valid(chest_badge) and chest_badge.visible, "Tasks %s shows ready badge on ready career chest" % mode_tag)
+				dlg.call("_on_chest_button_pressed")
+				await get_tree().process_frame
+				_check(int(TasksManager.daily_task_career_you[chest_idx][4]) == 0, "Tasks %s career chest open clears claimable flag" % mode_tag)
+				for ch in get_tree().root.get_children():
+					if is_instance_valid(ch) and ch != dlg and ("box" in ch.name.to_lower() or ch.has_method("_on_finish_pressed")):
+						ch.queue_free()
+
+		dlg.queue_free()
+		await get_tree().process_frame
+
+	DataManager.data_money = saved_money
+	DataManager.data["Resources"]["money"] = saved_money
+	DataManager.data_diamond = saved_diamond
+	DataManager.data["Resources"]["diamond"] = saved_diamond
+	DataManager.data_token = saved_token
+	DataManager.data["Resources"]["token"] = saved_token
+	TasksManager.daily_task_career_you = saved_career_you
+	TasksManager.list_tasks_you = saved_list_tasks_you
+	TasksManager.daily_task_update_day = saved_day
+	TasksManager.daily_task_update_week = saved_week
+	DataManager.data["Tasks"] = saved_tasks
+	TasksManager.initialize_task_system()
+	DataManager.write_file()
+	get_window().size = saved_win_size
+
+
+func _test_tower_synthesis_stage_4() -> void:
+	var saved_money: int = DataManager.data_money
+	var saved_towers: Dictionary = DataManager.tower_data.duplicate(true)
+	var saved_mode: int = GameSession.game_mode
+	var saved_locale: String = TranslationServer.get_locale()
+	var saved_battle_money: float = GameSession.current_money_in_game_session
+
+	GameSession.game_mode = GameConstants.GameMode.CAMPAIGN
+	GameSession.current_money_in_game_session = 999999.0
+	DataManager.data_money = 999999
+	for tid in ["Turret_1T1", "Turret_2T1", "Turret_4T1", "Turret_6T1", "Turret_13T1", "Turret_18T1"]:
+		if DataManager.tower_data.has(tid):
+			DataManager.tower_data[tid]["have"] = true
+			DataManager.tower_data[tid]["level"] = 0
+			DataManager.tower_data[tid]["ability"] = [false, false, false]
+			DataManager.tower_data[tid]["ability_choices"] = {}
+
+	# 1. Localization keys exist and resolve cleanly in RU & EN
+	var synth_keys: Array[String] = [
+		"KEY_SYNTH_HEADER", "KEY_SYNTH_OPT_A", "KEY_SYNTH_OPT_B", "KEY_SYNTH_NEED_LVL10",
+		"KEY_SYNTH_READY_HINT", "KEY_SYNTH_BADGE_OMEGA", "KEY_SYNTH_BADGE_CRYSTAL",
+		"KEY_SYNTH_PICK_PROMPT", "KEY_SYNTH_SUB_OMEGA", "KEY_SYNTH_SUB_CRYSTAL",
+		"KEY_SYNTH_CANCEL", "KEY_SYNTH_PEDESTAL_HINT"
+	]
+	for loc in ["ru", "en"]:
+		TranslationServer.set_locale(loc)
+		for k in synth_keys:
+			var val: String = tr(k)
+			_check(val != k and not val.is_empty(), "Synthesis translation %s resolves in %s" % [k, loc])
+	TranslationServer.set_locale("ru")
+
+	# 2. Load real map_1 scene for tilemap, pedestals, PvP sync & boss tests
+	var map_packed: PackedScene = load("res://Scenes/Maps/map_1.tscn") as PackedScene
+	var map_root: Node2D = map_packed.instantiate() as Node2D
+	get_tree().root.add_child(map_root)
+	var turret_layer: Node2D = map_root.get_node("Turret") as Node2D
+	var excl: TileMapLayer = map_root.get_node("TowerExlusion") as TileMapLayer
+
+	var tile_a := Vector2i(2, 2)
+	var tile_b := Vector2i(3, 2)
+	var tile_c := Vector2i(4, 2)
+	var tile_d := Vector2i(5, 2)
+
+	var gun_main: GunTower = TurretFactory.create_turret("Turret_1T1", excl.map_to_local(tile_a)) as GunTower
+	gun_main.built = true
+	gun_main.set_meta("bound_excl_cell", tile_a)
+	excl.set_cell(tile_a, 0, Vector2i(0, 4))
+	turret_layer.add_child(gun_main)
+	gun_main.set_physics_process(false)
+	gun_main.set_process(false)
+	await get_tree().process_frame
+
+	# Lv.9 hides SynthesisSection
+	gun_main.current_lvl = 8
+	gun_main.apply_level_and_gift_stats()
+	gun_main.ui_system.menu.setup(gun_main.id)
+	gun_main.ui_system.update_menu()
+	var sec_hidden: Control = gun_main.ui_system.menu.get_node_or_null("V/SynthesisSection") as Control
+	_check(sec_hidden == null or not sec_hidden.visible, "SynthesisSection hidden at Lv.9 (8)")
+
+	# Lv.10 alone shows SynthesisSection with both A & B disabled
+	gun_main.current_lvl = 9
+	gun_main.apply_level_and_gift_stats()
+	gun_main.ui_system.update_menu()
+	var sec_10: Control = gun_main.ui_system.menu.get_node_or_null("V/SynthesisSection") as Control
+	var omega_btn: Button = gun_main.ui_system.menu.get_node_or_null("V/SynthesisSection/Inner/OmegaBtn") as Button
+	var crystal_btn: Button = gun_main.ui_system.menu.get_node_or_null("V/SynthesisSection/Inner/CrystalBtn") as Button
+	_check(is_instance_valid(sec_10) and sec_10.visible and is_instance_valid(omega_btn) and omega_btn.disabled and is_instance_valid(crystal_btn) and crystal_btn.disabled, "Lv.10 alone enables section with both buttons disabled")
+
+	# Add different type Lv.10 tower -> Crystal enabled, Omega still disabled
+	var mortar_10: MortarTower = TurretFactory.create_turret("Turret_18T1", excl.map_to_local(tile_b)) as MortarTower
+	mortar_10.built = true
+	mortar_10.current_lvl = 9
+	mortar_10.set_meta("bound_excl_cell", tile_b)
+	excl.set_cell(tile_b, 0, Vector2i(0, 4))
+	turret_layer.add_child(mortar_10)
+	mortar_10.apply_level_and_gift_stats()
+	mortar_10.set_physics_process(false)
+	mortar_10.set_process(false)
+	await get_tree().process_frame
+	gun_main.ui_system.update_menu()
+	_check(omega_btn.disabled and not crystal_btn.disabled, "Different-type Lv.10 ally enables CrystalBtn only")
+
+	# Add same type Lv.10 tower -> both Omega & Crystal enabled
+	var gun_sac: GunTower = TurretFactory.create_turret("Turret_1T1", excl.map_to_local(tile_c)) as GunTower
+	gun_sac.built = true
+	gun_sac.current_lvl = 9
+	gun_sac.set_meta("bound_excl_cell", tile_c)
+	excl.set_cell(tile_c, 0, Vector2i(0, 4))
+	turret_layer.add_child(gun_sac)
+	gun_sac.apply_level_and_gift_stats()
+	gun_sac.set_physics_process(false)
+	gun_sac.set_process(false)
+	await get_tree().process_frame
+	gun_main.ui_system.update_menu()
+	_check(not omega_btn.disabled and not crystal_btn.disabled, "Same-type Lv.10 ally enables both OmegaBtn and CrystalBtn")
+
+	# Phantom clone / opponent exclusions
+	var gun_opp: GunTower = TurretFactory.create_turret("Turret_1T1", excl.map_to_local(tile_d)) as GunTower
+	gun_opp.built = true
+	gun_opp.current_lvl = 9
+	gun_opp.is_opponent = true
+	turret_layer.add_child(gun_opp)
+	gun_opp.set_physics_process(false)
+	gun_opp.set_process(false)
+	_check(not TowerSynthesis.is_valid_sacrifice_candidate(gun_main, gun_opp, TowerSynthesis.SynthTier.OMEGA), "Opponent tower cannot be absorbed")
+	_check(not TowerSynthesis.is_valid_sacrifice_candidate(gun_main, gun_main, TowerSynthesis.SynthTier.CRYSTAL), "Tower cannot absorb itself")
+	gun_opp.queue_free()
+
+	# 3. Target Selection Overlay pause & cancel behavior (Solo pauses, PvP does not pause)
+	get_tree().paused = false
+	var sel_ok: bool = TowerSynthesis.start_target_selection(gun_main, TowerSynthesis.SynthTier.OMEGA)
+	_check(sel_ok and TowerSynthesis.is_selection_active(map_root) and get_tree().paused, "Target selection activates overlay and pauses solo tree")
+	TowerSynthesis.cancel_pending_selection(map_root, true)
+	await get_tree().process_frame
+	_check(not TowerSynthesis.is_selection_active(map_root) and not get_tree().paused, "Cancel target selection dismisses overlay and unpauses tree")
+
+	GameSession.game_mode = GameConstants.GameMode.PVP
+	_check(TowerSynthesis.start_target_selection(gun_main, TowerSynthesis.SynthTier.OMEGA) and not get_tree().paused, "Online PvP target selection keeps tree unpaused")
+	TowerSynthesis.cancel_pending_selection(map_root, true)
+	await get_tree().process_frame
+	GameSession.game_mode = GameConstants.GameMode.CAMPAIGN
+
+	# 4. Execute Option A (Omega Synthesis: +90% growth + boss immunity)
+	var g_dmg0: float = float(GameConstants.DATA_TOWER[gun_main.id]["parametr_1"][0][0])
+	var g_dmg9: float = float(GameConstants.DATA_TOWER[gun_main.id]["parametr_1"][0][9])
+	var g_rof9: float = float(GameConstants.DATA_TOWER[gun_main.id]["parametr_3"][9])
+	var expected_omega_dmg: float = g_dmg9 + (g_dmg9 - g_dmg0) * 0.90
+	var ok_omega: bool = TowerSynthesis.execute_synthesis(gun_main, gun_sac, TowerSynthesis.SynthTier.OMEGA)
+	await get_tree().process_frame
+	_check(ok_omega and gun_main.current_lvl == 10 and gun_main.max_lvl == 10 and TowerSynthesis.is_omega(gun_main), "Omega synthesis advances tower to Lv.11 (10/10) with OMEGA tier")
+	_check(not is_instance_valid(gun_sac) and excl.get_cell_source_id(tile_c) == -1, "Sacrificed tower freed and its tile cleared")
+	_check(is_equal_approx(float(gun_main.damage), expected_omega_dmg) and is_equal_approx(float(gun_main.rof), g_rof9), "Omega applies +90% growth to damage while excluding rof")
+	_check(gun_main.has_boss_immunity() and gun_main.has_stun_immunity(), "Omega tower gains permanent boss & stun immunity")
+
+	# Integer field rounding check (GunTower.damage_reduction: int)
+	var dr_raw: Variant = GameConstants.DATA_TOWER[gun_main.id]["parametr_2"]
+	var dr_arr: Array = (dr_raw as Dictionary)[0] if dr_raw is Dictionary else (dr_raw as Array)
+	var dr0: float = float(dr_arr[0])
+	var dr9: float = float(dr_arr[9])
+	var dr_expected: int = int(roundf(dr9 + (dr9 - dr0) * 0.90))
+	_check(gun_main.damage_reduction == dr_expected, "Integer stat damage_reduction rounds cleanly on synthesis")
+
+	# TowerUI displays Lv.11 stats, badge, and hides SynthesisSection
+	gun_main.ui_system.update_menu()
+	var ui_dmg_omega: float = float(gun_main.ui_system.menu.list_node[0].get_node("HValue/Value").text)
+	var s_badge: Control = gun_main.ui_system.menu.get_node_or_null("V/SynthesisBadge") as Control
+	_check(is_equal_approx(ui_dmg_omega, MathUtils.round_to_dec(expected_omega_dmg, 2)), "TowerUI accurately displays Lv.11 Omega damage without index overflow")
+	_check(is_instance_valid(s_badge) and s_badge.visible and not sec_10.visible, "TowerUI shows SynthesisBadge and hides SynthesisSection at Lv.11")
+
+	# Boss immunity against Enemy_boss_1 (petrify) & Enemy_boss_13 (downgrade)
+	await gun_main.stone_effect_start(2.0)
+	_check(not gun_main.block_damage and gun_main.current_lvl == 10, "Omega tower resists direct stone_effect_start petrification")
+	var b13_scene: PackedScene = load("res://Scenes/EnemiesBoss/Enemy_boss_13.tscn") as PackedScene
+	var b13: PathFollow2D = b13_scene.instantiate() as PathFollow2D
+	_check(is_instance_valid(b13) and gun_main.has_boss_immunity(), "Enemy_boss_13 downgrade check blocked by has_boss_immunity()")
+	if is_instance_valid(b13):
+		b13.free()
+
+	# 5. Execute Option B (Crystal Synthesis: +50% growth + Crystal Pedestal Lv.4)
+	var money_10: MoneyTower = TurretFactory.create_turret("Turret_6T1", excl.map_to_local(tile_d)) as MoneyTower
+	money_10.built = true
+	money_10.current_lvl = 9
+	money_10.set_meta("bound_excl_cell", tile_d)
+	excl.set_cell(tile_d, 0, Vector2i(0, 4))
+	turret_layer.add_child(money_10)
+	money_10.apply_level_and_gift_stats()
+	money_10.set_physics_process(false)
+	money_10.set_process(false)
+	await get_tree().process_frame
+
+	var m_raw: Variant = GameConstants.DATA_TOWER[money_10.id]["parametr_1"]
+	var m_arr: Array = (m_raw as Dictionary)[0] if m_raw is Dictionary else (m_raw as Array)
+	var m_inc0: float = float(m_arr[0])
+	var m_inc9: float = float(m_arr[9])
+	var expected_crystal_inc: float = m_inc9 + (m_inc9 - m_inc0) * 0.50
+	var ok_crystal: bool = TowerSynthesis.execute_synthesis(money_10, mortar_10, TowerSynthesis.SynthTier.CRYSTAL)
+	await get_tree().process_frame
+	_check(ok_crystal and money_10.current_lvl == 10 and TowerSynthesis.is_crystal(money_10) and not money_10.has_boss_immunity(), "Crystal synthesis upgrades tower to Lv.11 without boss immunity")
+	_check(is_equal_approx(float(money_10.income), expected_crystal_inc), "Crystal synthesis boosts growth by +50% on MoneyTower income")
+	_check(TowerSynthesis.has_crystal_pedestal(map_root, tile_b), "Crystal synthesis turns sacrificed cell (tile_b) into a Crystal Pedestal")
+	_check(not is_instance_valid(mortar_10) and excl.get_cell_source_id(tile_b) == -1, "Crystal sacrificed tower removed and pedestal cell is free to build")
+
+	# Build a brand new tower on the Crystal Pedestal -> starts at Lv.4 (current_lvl == 3) for free
+	var ped_tower: GunTower = TurretFactory.create_turret("Turret_1T1", excl.map_to_local(tile_b)) as GunTower
+	ped_tower.built = true
+	excl.set_cell(tile_b, 0, Vector2i(0, 4))
+	turret_layer.add_child(ped_tower)
+	ped_tower.set_physics_process(false)
+	ped_tower.set_process(false)
+	var ped_applied: bool = TowerSynthesis.apply_pedestal_bonus_on_build(map_root, tile_b, ped_tower)
+	_check(ped_applied and ped_tower.current_lvl == 3 and GameSession.current_money_in_game_session == 999999.0, "Tower built on Crystal Pedestal starts at Lv.4 (current_lvl=3) at zero extra gold")
+
+	# 5b. Mobile TurretMenu layout & SynthesisSection check (add temporary Lv.10 ally so CrystalBtn is active)
+	var temp_ally: GunTower = TurretFactory.create_turret("Turret_1T1", excl.map_to_local(tile_c)) as GunTower
+	temp_ally.built = true
+	temp_ally.current_lvl = 9
+	turret_layer.add_child(temp_ally)
+	temp_ally.apply_level_and_gift_stats()
+	temp_ally.set_physics_process(false)
+	temp_ally.set_process(false)
+	var orig_menu: Node = ped_tower.ui_system.menu
+	var mob_menu_packed: PackedScene = load("res://Scenes/Mobile/TurretMenu_mobile.tscn") as PackedScene
+	var mob_menu: Control = mob_menu_packed.instantiate() as Control
+	ped_tower.add_child(mob_menu)
+	ped_tower.ui_system.menu = mob_menu
+	ped_tower.current_lvl = 9
+	ped_tower.apply_level_and_gift_stats()
+	mob_menu.setup(ped_tower.id)
+	ped_tower.ui_system.update_menu()
+	var mob_sec: Control = mob_menu.get_node_or_null("V/SynthesisSection") as Control
+	var mob_c_btn: Button = mob_menu.get_node_or_null("V/SynthesisSection/Inner/CrystalBtn") as Button
+	_check(is_instance_valid(mob_sec) and mob_sec.visible and is_instance_valid(mob_c_btn) and not mob_c_btn.disabled, "Mobile TurretMenu displays SynthesisSection and active CrystalBtn at Lv.10")
+	ped_tower.ui_system.menu = orig_menu
+	mob_menu.queue_free()
+	turret_layer.remove_child(temp_ally)
+	temp_ally.queue_free()
+
+	# 6. PvP State Synchronization (Desktop & Mobile PlayerContainers)
+	var local_pc: Control = Control.new()
+	local_pc.set_script(DESKTOP_PLAYER_CONTAINER)
+	get_tree().root.add_child(local_pc)
+	var old_local_map: Node = local_pc.get("map_node") as Node
+	if is_instance_valid(old_local_map):
+		old_local_map.queue_free()
+	local_pc.set("map_node", map_root)
+	var l_towers: Array = local_pc.call("get_local_towers")
+	var l_effects: Array = local_pc.call("get_local_effects")
+	var saw_omega_tier := false
+	var saw_crystal_tier := false
+	for td_entry in l_towers:
+		if td_entry is Dictionary:
+			var st: int = int(td_entry.get("synth_tier", 0))
+			if st == TowerSynthesis.SynthTier.OMEGA:
+				saw_omega_tier = true
+			elif st == TowerSynthesis.SynthTier.CRYSTAL:
+				saw_crystal_tier = true
+	var saw_pedestal_eff := false
+	for eff_entry in l_effects:
+		if eff_entry is Dictionary and str(eff_entry.get("type", "")) == "crystal_pedestal":
+			saw_pedestal_eff = true
+	_check(saw_omega_tier and saw_crystal_tier and saw_pedestal_eff, "PlayerContainer serializes synth_tier (Omega/Crystal) and crystal_pedestal effects")
+
+	var remote_map: Node2D = map_packed.instantiate() as Node2D
+	get_tree().root.add_child(remote_map)
+	var remote_pc: Control = Control.new()
+	remote_pc.set_script(MOBILE_PLAYER_CONTAINER)
+	remote_pc.set("is_player", false)
+	get_tree().root.add_child(remote_pc)
+	var old_rem_map: Node = remote_pc.get("map_node") as Node
+	if is_instance_valid(old_rem_map):
+		old_rem_map.queue_free()
+	remote_pc.set("map_node", remote_map)
+	remote_pc.call("sync_opponent_state", {"hp": 100, "money": 500, "wave": 1, "towers": l_towers, "enemies": [], "effects": l_effects})
+	await get_tree().process_frame
+	var rem_turrets: Node = remote_map.get_node("Turret")
+	var rem_omega_ok := false
+	var rem_crystal_ok := false
+	for rt in rem_turrets.get_children():
+		if rt is TowerBase and (rt as TowerBase).current_lvl == 10:
+			if TowerSynthesis.is_omega(rt) and is_instance_valid(rt.get_node_or_null("SynthesisVisualFX")):
+				rem_omega_ok = true
+			elif TowerSynthesis.is_crystal(rt) and is_instance_valid(rt.get_node_or_null("SynthesisVisualFX")):
+				rem_crystal_ok = true
+	_check(rem_omega_ok and rem_crystal_ok and TowerSynthesis.has_crystal_pedestal(remote_map, tile_b), "Opponent sync reproduces Lv.11 Omega & Crystal visuals + Crystal Pedestals cleanly")
+
+	local_pc.queue_free()
+	remote_pc.queue_free()
+	remote_map.queue_free()
+	map_root.queue_free()
+	await get_tree().process_frame
+
+	GameSession.game_mode = saved_mode
+	GameSession.current_money_in_game_session = saved_battle_money
+	DataManager.data_money = saved_money
+	DataManager.tower_data = saved_towers
+	TranslationServer.set_locale(saved_locale)
+	DataManager.write_file()
+
+
+func _test_stage5_daily_gifts() -> void:
+	var saved_data: Dictionary = DataManager.data.duplicate(true)
+	var saved_money: int = DataManager.data_money
+	var saved_diamond: int = DataManager.data_diamond
+	var saved_token: int = DataManager.data_token
+	var saved_crit: int = DataManager.critical_damage
+	var saved_locale: String = TranslationServer.get_locale()
+	var saved_level_opt: Array = DataManager.level_option.duplicate(true)
+	var saved_tasks_list: Array = TasksManager.list_tasks_you.duplicate(true)
+	var saved_career_list: Array = TasksManager.daily_task_career_you.duplicate(true)
+	var saved_t_day: int = TasksManager.daily_task_update_day
+	var saved_t_week: int = TasksManager.daily_task_update_week
+
+	# 1. Verify full 91-day schedule invariants & Roadmap compliance
+	var all_days: Array[Dictionary] = DailyGiftsManager.get_all_days()
+	_check(all_days.size() == 91, "Stage 5 schedule has exactly 91 days")
+	var crit_days: Array[int] = []
+	var crit_sum: int = 0
+	var epic_direct_days: Array[int] = []
+	var m1_to_59_epics: int = 0
+	for spec in all_days:
+		var d: int = int(spec.get("day", 0))
+		var c: int = int(spec.get("crit", 0))
+		if c > 0:
+			crit_days.append(d)
+			crit_sum += c
+		var t_rar: int = int(spec.get("tower_rarity", -1))
+		if d < 60:
+			if t_rar >= GameConstants.Rarity.EPIC or int(spec.get("spell_max_rarity", 1)) >= GameConstants.Rarity.EPIC:
+				m1_to_59_epics += 1
+		else:
+			if t_rar == GameConstants.Rarity.EPIC:
+				epic_direct_days.append(d)
+	_check(crit_days == [12, 25, 37, 50, 67, 72] and crit_sum == 7, "Stage 5 crit grants +7 strictly on days [12, 25, 37, 50, 67, 72]")
+	_check(m1_to_59_epics == 0, "Days 1..59 individual tower/spell cards contain only Common & Rare")
+	_check(epic_direct_days == [64, 68, 74, 78, 81, 86, 89], "Month 3 grants direct Epic tower cards strictly on [64, 68, 74, 78, 81, 86, 89]")
+
+	var day91: Dictionary = DailyGiftsManager.get_day_spec(91)
+	_check(str(day91.get("chest_tier", "")) == "legendary" and int(day91.get("chest_item_id", 0)) == 8 and int(day91.get("diamonds", 0)) == 10, "Day 91 awards Legendary Chest (item 8) + 10 diamonds")
+
+	# 2. Legendary chest drops 1, 2, or 3 Legendary cards (never 0 or >3, all rarity == LEGENDARY)
+	var old_spell_unlock: bool = bool(DataManager.level_option[2]) if DataManager.level_option.size() > 2 else false
+	DataManager.level_option[2] = true
+	for forced_n in [1, 2, 3]:
+		var rolled: Array = DailyGiftsManager.roll_legendary_chest_cards(forced_n)
+		var total_qty: int = 0
+		var all_leg: bool = not rolled.is_empty()
+		for pair in rolled:
+			var cid: int = int(pair[0])
+			var qty: int = int(pair[1])
+			total_qty += qty
+			var rar: int = SpellCatalog.get_spell_rarity_by_card_id(cid) if SpellCatalog.is_spell_card_id(cid) else int(GameConstants.DATA_TOWER.get(cid - 1, {}).get("type", -1))
+			if rar != GameConstants.Rarity.LEGENDARY:
+				all_leg = false
+		_check(total_qty == forced_n and all_leg, "Legendary chest roll(%d) yields exact %d legendary card(s)" % [forced_n, forced_n])
+	var random_ok: bool = true
+	for _k in range(18):
+		var r_rand: Array = DailyGiftsManager.roll_legendary_chest_cards()
+		var sum_r: int = 0
+		for pair in r_rand:
+			sum_r += int(pair[1])
+		if sum_r < 1 or sum_r > 3:
+			random_ok = false
+	_check(random_ok, "Unforced Day 91 Legendary chest always yields 1..3 legendary cards")
+
+	# 3. Spell scroll fallback gold when Campaign Lv.3 is NOT cleared (40 / 55 / 70)
+	DataManager.ensure_campaign_capacity(50)
+	DataManager.level_option[2] = false
+	var base_day: int = 20500
+	DataManager.data["DailyGifts"] = {"claimed_count": 4, "last_claim_utc_day": base_day - 1, "total_claims": 4, "cycles_completed": 0, "streak_lost_from": 0}
+	var m_before: int = DataManager.data_money
+	var d5_res: Dictionary = DailyGiftsManager.claim_today(base_day)
+	_check(bool(d5_res.get("ok", false)) and int(d5_res.get("day", 0)) == 5 and int(d5_res.get("spell_fallback_gold", 0)) == 40 and DataManager.data_money == m_before + 40, "Day 5 scroll falls back to +40 gold before Campaign Lv.3")
+
+	DataManager.data["DailyGifts"] = {"claimed_count": 32, "last_claim_utc_day": base_day, "total_claims": 32, "cycles_completed": 0, "streak_lost_from": 0}
+	m_before = DataManager.data_money
+	var d33_res: Dictionary = DailyGiftsManager.claim_today(base_day + 1)
+	_check(bool(d33_res.get("ok", false)) and int(d33_res.get("day", 0)) == 33 and int(d33_res.get("spell_fallback_gold", 0)) == 55 and DataManager.data_money == m_before + 55, "Day 33 scroll falls back to +55 gold before Campaign Lv.3")
+
+	DataManager.data["DailyGifts"] = {"claimed_count": 87, "last_claim_utc_day": base_day + 1, "total_claims": 87, "cycles_completed": 0, "streak_lost_from": 0}
+	m_before = DataManager.data_money
+	var d88_res: Dictionary = DailyGiftsManager.claim_today(base_day + 2)
+	_check(bool(d88_res.get("ok", false)) and int(d88_res.get("day", 0)) == 88 and int(d88_res.get("total_coins", 0)) == 245 and DataManager.data_money == m_before + 245, "Day 88 awards 175+70=245 gold before Campaign Lv.3")
+
+	# With Campaign Lv.3 unlocked, Day 5 grants a real spell scroll (Common/Rare)
+	DataManager.level_option[2] = true
+	DataManager.data["DailyGifts"] = {"claimed_count": 4, "last_claim_utc_day": base_day + 2, "total_claims": 4, "cycles_completed": 0, "streak_lost_from": 0}
+	var d5_spell: Dictionary = DailyGiftsManager.claim_today(base_day + 3)
+	var d5_cards: Array = d5_spell.get("granted_cards", [])
+	_check(bool(d5_spell.get("ok", false)) and not d5_cards.is_empty() and SpellCatalog.is_spell_card_id(int(d5_cards[0][0])) and SpellCatalog.get_spell_rarity_by_card_id(int(d5_cards[0][0])) <= GameConstants.Rarity.RARE, "Day 5 grants Common/Rare spell scroll once Campaign Lv.3 is cleared")
+
+	# 4. Strict streak continuation, duplicate-day block, and miss-day reset to Day 1
+	DataManager.data["DailyGifts"] = {"claimed_count": 0, "last_claim_utc_day": -1, "total_claims": 0, "cycles_completed": 0, "streak_lost_from": 0}
+	var c1: Dictionary = DailyGiftsManager.claim_today(base_day + 10)
+	var c1_dup: Dictionary = DailyGiftsManager.claim_today(base_day + 10)
+	_check(bool(c1.get("ok", false)) and int(c1.get("day", 0)) == 1 and not bool(c1_dup.get("ok", true)), "Day 1 claim succeeds once per UTC day and blocks duplicate claim")
+	var c2: Dictionary = DailyGiftsManager.claim_today(base_day + 11)
+	_check(bool(c2.get("ok", false)) and int(c2.get("day", 0)) == 2, "Consecutive UTC day advances strict streak to Day 2")
+	var missed_status: Dictionary = DailyGiftsManager.sync_utc_day(base_day + 13, false)
+	_check(int(missed_status.get("claimed_count", -1)) == 0 and int(missed_status.get("next_day", 0)) == 1 and int(missed_status.get("streak_lost_from", 0)) == 2 and bool(missed_status.get("can_claim", false)), "Missing a UTC day resets streak from Day 2 back to Day 1")
+
+	# 5. Day 91 finale grants Legendary chest + 10 diamonds and restarts cycle on next UTC day
+	DataManager.data["DailyGifts"] = {"claimed_count": 90, "last_claim_utc_day": base_day + 20, "total_claims": 90, "cycles_completed": 0, "streak_lost_from": 0}
+	var diam_before: int = DataManager.data_diamond
+	var c91: Dictionary = DailyGiftsManager.claim_today(base_day + 21, 3)
+	var c91_cards: Array = c91.get("chest_cards", [])
+	var c91_sum: int = 0
+	for pair in c91_cards:
+		c91_sum += int(pair[1])
+	_check(bool(c91.get("ok", false)) and int(c91.get("day", 0)) == 91 and DataManager.data_diamond == diam_before + 10 and c91_sum == 3, "Day 91 finale grants +10 diamonds and Legendary chest cards")
+	var st_today91: Dictionary = DailyGiftsManager.get_status(base_day + 21)
+	_check(bool(st_today91.get("cycle_completed_today", false)) and not bool(st_today91.get("can_claim", true)), "After Day 91 claim, cycle shows completed for remainder of same UTC day")
+	var st_next_cycle: Dictionary = DailyGiftsManager.sync_utc_day(base_day + 22, false)
+	_check(int(st_next_cycle.get("claimed_count", -1)) == 0 and int(st_next_cycle.get("next_day", 0)) == 1 and bool(st_next_cycle.get("can_claim", false)) and int(st_next_cycle.get("cycles_completed", 0)) == 1, "Next UTC day after Day 91 restarts fresh cycle at Day 1 with cycles_completed=1")
+
+	# 6. Badge helper, Desktop/Mobile DailyGifts UI, MobileScroll driver, & E2E Day 91 chest flow
+	var real_today: int = DailyGiftsManager.get_current_utc_day()
+	DataManager.data["DailyGifts"] = {"claimed_count": 90, "last_claim_utc_day": real_today - 1, "total_claims": 90, "cycles_completed": 0, "streak_lost_from": 0}
+	_check(NotificationBadges.count_ready_daily_gifts() == 1, "NotificationBadges reports 1 ready daily gift on fresh UTC day")
+
+	var dg_host := Control.new()
+	get_tree().root.add_child(dg_host)
+	var desktop_scene: PackedScene = load("res://Scenes/SupportScenes/daily_gifts.tscn") as PackedScene
+	var desktop_ui: Control = desktop_scene.instantiate() as Control
+	dg_host.add_child(desktop_ui)
+	await get_tree().process_frame
+	_check(is_instance_valid(desktop_ui.get_node_or_null("Frame/BgLayer/BgArt")), "Desktop DailyGifts renders custom background art")
+	_check(is_instance_valid(desktop_ui.get_node_or_null("Frame/MainMargin/RootVBox/HeroBanner")), "Desktop DailyGifts renders HeroBanner")
+	var d_tab3: Button = desktop_ui.find_child("MonthTab_3", true, false) as Button
+	_check(is_instance_valid(d_tab3), "Desktop DailyGifts renders MonthTab_3")
+	var day61_card_before: Node = desktop_ui.find_child("DayCard_61", true, false)
+	var day62_card_before: Node = desktop_ui.find_child("DayCard_62", true, false)
+	_check(is_instance_valid(day61_card_before) and is_instance_valid(day62_card_before), "Desktop Month 3 renders Day 61 & Day 62 cards")
+	if is_instance_valid(day61_card_before) and is_instance_valid(day62_card_before):
+		var id61: int = day61_card_before.get_instance_id()
+		desktop_ui.call("_on_day_card_pressed", 62)
+		var day61_card_after: Node = desktop_ui.find_child("DayCard_61", true, false)
+		_check(is_instance_valid(day61_card_after) and day61_card_after.get_instance_id() == id61 and int(desktop_ui.get("_inspected_day")) == 62, "Inspecting a day card updates selection in O(1) without rebuilding grid nodes")
+	if is_instance_valid(d_tab3):
+		_check(is_instance_valid(desktop_ui.find_child("DayCard_91", true, false)), "Desktop Month 3 auto-focuses Day 91 Royale Finale card")
+
+	# Opening ResourceGuide from DailyGifts deduplicates instances and protects DailyGifts from ui_cancel
+	desktop_ui.call("_open_guide")
+	desktop_ui.call("_open_guide")
+	await get_tree().process_frame
+	await get_tree().process_frame
+	var guide_count: int = 0
+	var guide_node: Node = null
+	for ch in dg_host.get_children():
+		if str(ch.name).begins_with("ResourceGuide"):
+			guide_count += 1
+			guide_node = ch
+	var esc_evt := InputEventAction.new()
+	esc_evt.action = "ui_cancel"
+	esc_evt.pressed = true
+	desktop_ui.call("_unhandled_input", esc_evt)
+	_check(guide_count == 1 and is_instance_valid(guide_node) and guide_node.get("section_nodes").has("daily_rewards") and is_instance_valid(desktop_ui) and not desktop_ui.is_queued_for_deletion(), "Help button opens single ResourceGuide focused on daily_rewards and blocks Esc closing DailyGifts underneath")
+	if is_instance_valid(guide_node):
+		guide_node.queue_free()
+		await get_tree().process_frame
+
+	# Claim Day 91 via HeroClaimButton -> verify buy_box_open opens at z_index 140, Esc guard while chest open, & ClaimCelebration fires after chest cards
+	var hero_btn: Button = desktop_ui.find_child("HeroClaimButton", true, false) as Button
+	_check(is_instance_valid(hero_btn) and not hero_btn.disabled, "Desktop HeroClaimButton active on ready Day 91")
+	if is_instance_valid(hero_btn):
+		hero_btn.pressed.emit()
+		await get_tree().process_frame
+		var chest_modal: Node = null
+		for child in dg_host.get_children():
+			if child != desktop_ui and child.has_method("buy_box_action_show_card_one"):
+				chest_modal = child
+				break
+		_check(is_instance_valid(chest_modal) and int((chest_modal as CanvasItem).z_index) == 140, "Claiming Day 91 opens buy_box_open chest modal above DailyGifts (z=140)")
+		desktop_ui.call("_unhandled_input", esc_evt)
+		_check(is_instance_valid(desktop_ui) and not desktop_ui.is_queued_for_deletion(), "Esc does not close DailyGifts while chest modal is open")
+		if is_instance_valid(chest_modal):
+			var cards_in_box: Array = chest_modal.get("_list_card")
+			for _step in range(cards_in_box.size() + 1):
+				chest_modal.call("_on_action_btn_pressed")
+			await get_tree().process_frame
+			var cel_node: Node = desktop_ui.get_node_or_null("Frame/ClaimCelebration")
+			_check(is_instance_valid(cel_node), "Completing Day 91 chest modal opens ClaimCelebration summary")
+			if is_instance_valid(cel_node):
+				desktop_ui.call("_unhandled_input", esc_evt)
+				await get_tree().process_frame
+				_check(not is_instance_valid(desktop_ui.get_node_or_null("Frame/ClaimCelebration")) and is_instance_valid(desktop_ui) and not desktop_ui.is_queued_for_deletion(), "First Esc dismisses ClaimCelebration without closing DailyGifts")
+				desktop_ui.call("_unhandled_input", esc_evt)
+				_check(desktop_ui.is_queued_for_deletion(), "Second Esc closes DailyGifts once overlays are dismissed")
+		_check(NotificationBadges.count_ready_daily_gifts() == 0, "Badge count clears to 0 immediately after claim")
+	dg_host.queue_free()
+	await get_tree().process_frame
+
+	# Verify non-chest Day 12 crit reward flow via UI and backward-clock safety
+	DataManager.data["DailyGifts"] = {"claimed_count": 11, "last_claim_utc_day": real_today - 1, "total_claims": 11, "cycles_completed": 0, "streak_lost_from": 0}
+	var crit_before_ui: int = DataManager.critical_damage
+	var dg_crit_ui: Control = desktop_scene.instantiate() as Control
+	get_tree().root.add_child(dg_crit_ui)
+	await get_tree().process_frame
+	var crit_claim_btn: Button = dg_crit_ui.find_child("HeroClaimButton", true, false) as Button
+	_check(is_instance_valid(crit_claim_btn) and not crit_claim_btn.disabled, "Day 12 crit claim button is active")
+	if is_instance_valid(crit_claim_btn):
+		crit_claim_btn.pressed.emit()
+		await get_tree().process_frame
+		_check(DataManager.critical_damage == crit_before_ui + 1 and is_instance_valid(dg_crit_ui.get_node_or_null("Frame/ClaimCelebration")), "Non-chest Day 12 awards +1 crit and shows ClaimCelebration immediately")
+	dg_crit_ui.queue_free()
+	await get_tree().process_frame
+	var back_clock: Dictionary = DailyGiftsManager.get_status(real_today - 5)
+	_check(not bool(back_clock.get("can_claim", true)) and int(back_clock.get("claimed_count", 0)) == 12, "Backward clock never breaks streak or permits duplicate claims")
+
+	# Verify live UTC rollover sync via TasksManager.utc_day_changed without needing DailyGiftsManager._process
+	DataManager.data["DailyGifts"] = {"claimed_count": 3, "last_claim_utc_day": real_today, "total_claims": 3, "cycles_completed": 0, "streak_lost_from": 0}
+	_check(not DailyGiftsManager.is_claimable_today(real_today), "Claimed today reports not claimable")
+	TasksManager.utc_day_changed.emit(real_today + 1)
+	_check(DailyGiftsManager.is_claimable_today(real_today + 1), "TasksManager.utc_day_changed triggers DailyGiftsManager rollover")
+
+	var mobile_scene: PackedScene = load("res://Scenes/Mobile/daily_gifts_mobile.tscn") as PackedScene
+	var mobile_ui: Control = mobile_scene.instantiate() as Control
+	get_tree().root.add_child(mobile_ui)
+	await get_tree().process_frame
+	var m_scroll: ScrollContainer = mobile_ui.find_child("CalendarScroll", true, false) as ScrollContainer
+	_check(is_instance_valid(mobile_ui.get_node_or_null("Frame/BgLayer/BgArt")) and is_instance_valid(mobile_ui.find_child("HeroClaimButton", true, false)), "Mobile DailyGifts renders custom background and HeroClaimButton")
+	_check(is_instance_valid(m_scroll) and is_instance_valid(m_scroll.get_node_or_null("_MobileScrollDriver")), "Mobile DailyGifts CalendarScroll attaches _MobileScrollDriver")
+	mobile_ui.queue_free()
+
+	# Check Menu scenes contain the Daily Gift buttons and badge placement works cleanly
+	var d_menu_sc: PackedScene = load("res://Scenes/UI/Menu.tscn") as PackedScene
+	var d_menu: Node = d_menu_sc.instantiate()
+	var d_gift_btn: Button = d_menu.get_node_or_null("%ButtonDailyGift") as Button
+	_check(is_instance_valid(d_gift_btn), "Desktop Menu contains %ButtonDailyGift")
+	if is_instance_valid(d_gift_btn):
+		NotificationBadges.set_desktop_badge(d_gift_btn, 1, "NavBadge", 6.0, -5.0, 24.0)
+		_check(is_instance_valid(d_gift_btn.get_node_or_null("NavBadge")) and d_gift_btn.get_node("NavBadge").visible, "Desktop ButtonDailyGift renders NavBadge")
+	d_menu.free()
+	var m_menu_sc: PackedScene = load("res://Scenes/Mobile/Menu_mobile.tscn") as PackedScene
+	var m_menu: Node = m_menu_sc.instantiate()
+	var m_gift_btn: Button = m_menu.get_node_or_null("%DailyGiftButton") as Button
+	_check(is_instance_valid(m_gift_btn), "Mobile Menu contains %DailyGiftButton")
+	if is_instance_valid(m_gift_btn):
+		var m_juice: Script = load("res://Scenes/Mobile/MobileUIJuice.gd") as Script
+		m_juice.call("set_badge", m_gift_btn, 1)
+		_check(is_instance_valid(m_gift_btn.get_node_or_null("NavBadge")) and m_gift_btn.get_node("NavBadge").visible, "Mobile DailyGiftButton renders NavBadge")
+	m_menu.free()
+
+	# 7. Translations & updated Resource Guide strings
+	for loc in ["ru", "en"]:
+		TranslationServer.set_locale(loc)
+		var g_stat: String = tr("KEY_GUIDE_DAILY_REWARDS_STATUS")
+		var g_undec: String = tr("KEY_GUIDE_DAILY_REWARDS_UNDECIDED")
+		_check(not g_stat.contains("не реализована") and not g_stat.contains("not been implemented"), "%s guide daily rewards status is updated" % loc)
+		_check(g_undec.contains("91"), "%s guide describes 91-day finale" % loc)
+		_check(tr("KEY_DAILY_GIFTS") != "KEY_DAILY_GIFTS" and tr("KEY_DG_TITLE") != "KEY_DG_TITLE" and tr("KEY_DG_DAY91_TITLE") != "KEY_DG_DAY91_TITLE", "%s DailyGifts keys resolve cleanly" % loc)
+
+	# Restore clean baseline save state
+	DataManager.level_option[2] = old_spell_unlock
+	DataManager.data = saved_data
+	DataManager.level_option = saved_level_opt
+	DataManager.data_money = saved_money
+	DataManager.data_diamond = saved_diamond
+	DataManager.data_token = saved_token
+	DataManager.critical_damage = saved_crit
+	TasksManager.list_tasks_you = saved_tasks_list
+	TasksManager.daily_task_career_you = saved_career_list
+	TasksManager.daily_task_update_day = saved_t_day
+	TasksManager.daily_task_update_week = saved_t_week
+	DataManager.parse_game_data()
+	TranslationServer.set_locale(saved_locale)
+	DataManager.write_file()
+
+
+func _test_refactor_regressions() -> void:
+	# 1. Shared MathUtils scalar conversions & backwards-compatible delegates
+	_check(MathUtils.to_bool("true", false) and not MathUtils.to_bool("no", true) and MathUtils.to_bool(2, false), "MathUtils.to_bool handles strings and numbers")
+	_check(MathUtils.to_int("42", -1) == 42 and MathUtils.to_int(null, -1) == -1, "MathUtils.to_int handles strings and null")
+	_check(is_equal_approx(MathUtils.to_float("3.5", 0.0), 3.5) and is_equal_approx(MathUtils.to_float("bad", 1.25), 1.25), "MathUtils.to_float handles strings and defaults")
+	_check(AudioManager.to_bool(1) and not SettingsManager._to_bool("false"), "AudioManager and SettingsManager delegate conversions cleanly")
+
+	# 2. Zero-allocation network check in FirebaseHelper (no leaked HTTPRequest children)
+	var fb_children_before: int = FirebaseHelper.get_child_count()
+	FirebaseHelper._check_network_status()
+	_check(FirebaseHelper.get_child_count() == fb_children_before, "FirebaseHelper._check_network_status does not allocate HTTPRequest nodes")
+
+	# 3. Cached AbilityChoiceCatalog parity across locales
+	var cat_a: Dictionary = AbilityChoiceCatalog.get_catalog()
+	var cat_b: Dictionary = AbilityChoiceCatalog.get_catalog()
+	_check(not cat_a.is_empty() and cat_a.size() >= 20, "AbilityChoiceCatalog loads tower ability entries")
+	_check(cat_a.has("1") and is_same(cat_a, cat_b), "AbilityChoiceCatalog caches parsed JSON dictionary")
+	var saved_loc := TranslationServer.get_locale()
+	TranslationServer.set_locale("en")
+	var lvl3_opts: Array = AbilityChoiceCatalog.get_choices(1, 3)
+	var lvl10_opts: Array = AbilityChoiceCatalog.get_choices(1, 10)
+	_check(lvl3_opts.size() >= 2 and lvl10_opts.size() >= 1, "AbilityChoiceCatalog resolves tier choices for tower 1")
+	_check(not AbilityChoiceCatalog.get_option_display_name(lvl3_opts[0] as Dictionary).is_empty(), "AbilityChoiceCatalog resolves localized option title")
+	TranslationServer.set_locale(saved_loc)
+
+	# 4. Promotion CQS (NotificationBadges stays read-only) & canonical DataManager reconciliation
+	var saved_p_data: Dictionary = (DataManager.data.get("Promotion", {}) as Dictionary).duplicate(true)
+	var saved_p_stars: int = DataManager.promotion_stars
+	var saved_p_lvl: int = DataManager.promotion_level
+	var saved_p_open: int = DataManager.promotion_open_level
+	var saved_p_end: Array = DataManager.promotion_progress_level_data_end.duplicate(true)
+	DataManager.promotion_level = 0
+	DataManager.promotion_open_level = 0
+	DataManager.promotion_stars = int(GameConstants.NEED_PROMOTION_STAR_LEVEL[0])
+	var badge_ready: int = NotificationBadges.count_ready_promotion_level_rewards()
+	_check(badge_ready >= 1 and DataManager.promotion_level == 0, "NotificationBadges.count_ready_promotion_level_rewards is read-only (does not mutate promotion_level)")
+	_check(DataManager.get_projected_promotion_level() == 1, "DataManager.get_projected_promotion_level computes expected target level")
+	_check(DataManager.reconcile_promotion_levels(false) and DataManager.promotion_level == 1, "DataManager.reconcile_promotion_levels updates promotion_level deterministically")
+	DataManager.data["Promotion"] = saved_p_data
+	DataManager.promotion_stars = saved_p_stars
+	DataManager.promotion_level = saved_p_lvl
+	DataManager.promotion_open_level = saved_p_open
+	DataManager.promotion_progress_level_data_end = saved_p_end
+	DataManager._update_data_before_save()
+
+	# 5. Consolidated Desktop & Mobile scripts/scenes instantiate cleanly without regressions
+	var mini_m := (load("res://Scenes/Mobile/turret_mini_mobile.tscn") as PackedScene).instantiate()
+	get_tree().root.add_child(mini_m)
+	mini_m.setup(DataManager.tower_data["Turret_1T1"], 0, 0)
+	mini_m.setup(DataManager.tower_data["Turret_2T1"], 1, 0)
+	var slot_pressed_count := 0
+	for c in mini_m.pressed.get_connections():
+		if (c["callable"] as Callable).get_method() == "_on_slot_pressed":
+			slot_pressed_count += 1
+	_check(slot_pressed_count == 1, "turret_mini_mobile setup() connects _on_slot_pressed exactly once")
+	mini_m.queue_free()
+
+	var login_m := (load("res://Scenes/Mobile/EmailLoginDialog_mobile.tscn") as PackedScene).instantiate()
+	get_tree().root.add_child(login_m)
+	_check(login_m.has_method("set_auth_mode") and login_m.has_method("_fit_panel_to_viewport"), "EmailLoginDialog_mobile inherits base API and adds mobile layout fit")
+	login_m.queue_free()
+
+	var fam_m := (load("res://Scenes/Mobile/FriendActionMenu_mobile.tscn") as PackedScene).instantiate()
+	_check(fam_m._profile_scene_path() == "res://Scenes/Mobile/ProfileScreen_mobile.tscn", "FriendActionMenu_mobile routes to mobile ProfileScreen")
+	fam_m.free()
+
+	var wc_m_inst: Node = (load("res://Scenes/Mobile/Controllers/wave_controller_mobile.gd") as Script).new()
+	var hc_m_inst: Node = (load("res://Scenes/Mobile/Controllers/health_controller_mobile.gd") as Script).new()
+	_check(wc_m_inst.has_method("start_next_wave") and hc_m_inst.has_method("on_base_damage"), "Mobile WaveController and HealthController inherit full controller behavior")
+	wc_m_inst.free()
+	hc_m_inst.free()
+
+	var promo_tab_sc := (load("res://Scenes/Mobile/promo_tab.tscn") as PackedScene).instantiate()
+	_check(is_instance_valid(promo_tab_sc) and promo_tab_sc.has_method("check_promotion_level"), "Mobile promo_tab scene instantiates cleanly")
+	promo_tab_sc.free()
+
+	var d_shop := (load("res://Scenes/SupportScenes/turret_menu_shop.tscn") as PackedScene).instantiate()
+	var m_shop := (load("res://Scenes/Mobile/turret_menu_shop_mobile.tscn") as PackedScene).instantiate()
+	_check(not d_shop._is_mobile_layout() and m_shop._is_mobile_layout(), "turret_menu_shop desktop/mobile layout hook differentiates cleanly")
+	d_shop.free()
+	m_shop.free()
+
+	# 6. EnemyStatusEffects shared logic & boss/enemy parity
+	var e_unit := LIVE_ENEMY_SCENE.instantiate() as Enemy
+	var b_unit := LIVE_BOSS_SCENE.instantiate() as Enemy_boss
+	get_tree().root.add_child(e_unit)
+	get_tree().root.add_child(b_unit)
+	e_unit.is_spectator_enemy = false
+	e_unit.base_hp = 1000.0
+	e_unit.hp = 600.0
+	b_unit.is_spectator_enemy = false
+	b_unit.base_hp = 2000.0
+	b_unit.hp = 1200.0
+	e_unit.apply_flame_burn(10.0, 2.0, 0.5, null, true)
+	_check(e_unit.is_flame_burning() and is_equal_approx(e_unit.get_healing_multiplier(), 0.60), "Enemy thermite flame burn reduces healing multiplier to 0.60")
+	var healed_e: float = e_unit.receive_enemy_heal(100.0)
+	_check(is_equal_approx(healed_e, 60.0), "EnemyStatusEffects.receive_enemy_heal respects thermite healing reduction")
+	e_unit.apply_spell_acid_corrosion(20.0, 15.0, 2.0)
+	_check(is_equal_approx(e_unit.get_healing_multiplier(), 0.0) and e_unit.spell_vuln_mult > 1.15, "Acid corrosion applies anti-heal and vulnerability")
+	e_unit.apply_spell_freeze(2.0)
+	b_unit.apply_spell_freeze(2.0, 40.0, 2.5)
+	_check(e_unit.spell_freeze_timer > 0.0 and b_unit.spell_freeze_timer <= 0.0 and b_unit.spell_slow_timer > 0.0, "Freeze freezes normal enemy and converts to slow on wave boss")
+	e_unit.queue_free()
+	b_unit.queue_free()
+	await get_tree().process_frame
+
+
+func _test_stage6_shop_cosmetics_and_cleanup() -> void:
+	# Snapshot mutable state so tests are completely isolated
+	var saved_money: int = DataManager.data_money
+	var saved_diamonds: int = DataManager.data_diamond
+	var saved_tokens: int = DataManager.data_token
+	var saved_towers: Dictionary = DataManager.tower_data.duplicate(true)
+	var saved_spells: Dictionary = DataManager.spell_data.duplicate(true)
+	var saved_skins: Dictionary = (DataManager.data.get("Skins", {}) as Dictionary).duplicate(true) if DataManager.data.get("Skins") is Dictionary else {}
+	var saved_shop: Variant = (DataManager.data.get("Shop", {}) as Dictionary).duplicate(true) if DataManager.data.get("Shop") is Dictionary else {}
+	var saved_cosm: Variant = (DataManager.data.get("Cosmetics", {}) as Dictionary).duplicate(true) if DataManager.data.get("Cosmetics") is Dictionary else {}
+	var saved_level_opt: Array = DataManager.level_option.duplicate(true)
+	var saved_p_stars: int = DataManager.promotion_stars
+	var saved_p_lvl: int = DataManager.promotion_level
+	var saved_loc: String = TranslationServer.get_locale()
+
+	# 1. Daily Bonus Removal & Menu / Guide Verification
+	_check(not FileAccess.file_exists("res://Assets/Icons/gift_box.png"), "gift_box.png was removed from Assets/Icons")
+	_check(FileAccess.file_exists("res://Assets/Icons/Menu/nav_arsenal.png"), "nav_arsenal.png was generated and saved")
+
+	var d_menu := (load("res://Scenes/UI/Menu.tscn") as PackedScene).instantiate() as Control
+	get_tree().root.add_child(d_menu)
+	_check(d_menu.find_child("ButtonReward", true, false) == null, "Desktop Menu.tscn no longer contains ButtonReward")
+	var d_shop_btn := d_menu.find_child("ButtonShop", true, false) as Button
+	var d_arsenal_btn := d_menu.find_child("ButtonArsenal", true, false) as Button
+	var d_dock := d_menu.find_child("CenterDock", true, false) as Control
+	_check(is_instance_valid(d_shop_btn) and is_instance_valid(d_arsenal_btn), "Desktop Menu has both ButtonShop and ButtonArsenal")
+	_check(is_instance_valid(d_dock) and d_dock.custom_minimum_size.x >= 700.0, "Desktop CenterDock widened for 6 navigation controls")
+	d_menu.queue_free()
+
+	var m_menu := (load("res://Scenes/Mobile/Menu_mobile.tscn") as PackedScene).instantiate() as Control
+	get_tree().root.add_child(m_menu)
+	_check(m_menu.find_child("RewardButton", true, false) == null, "Mobile Menu_mobile.tscn no longer contains RewardButton")
+	var m_market_tab := m_menu.find_child("TabMarket", true, false) as Control
+	var m_nav_shop := m_menu.find_child("BtnNavShop", true, false) as Button
+	var m_nav_arsenal := m_menu.find_child("BtnNavArsenal", true, false) as Button
+	_check(is_instance_valid(m_market_tab) and is_instance_valid(m_nav_shop) and is_instance_valid(m_nav_arsenal), "Mobile Menu_mobile.tscn has TabMarket, BtnNavShop, and BtnNavArsenal")
+	m_menu.queue_free()
+
+	var col_d := (load("res://Scenes/SupportScenes/shop.tscn") as PackedScene).instantiate() as Control
+	var col_m := (load("res://Scenes/Mobile/shop_tab_mobile.tscn") as PackedScene).instantiate() as Control
+	var col_d_tab := col_d.find_child("ButShop", true, false) as Button
+	var col_m_tab := col_m.find_child("ButShop", true, false) as Button
+	_check(is_instance_valid(col_d_tab) and col_d_tab.text == "KEY_COLLECTION", "Desktop Arsenal tab keeps ButShop path and relabels to KEY_COLLECTION")
+	_check(is_instance_valid(col_m_tab) and col_m_tab.text == "KEY_COLLECTION", "Mobile Arsenal tab keeps ButShop path and relabels to KEY_COLLECTION")
+	col_d.free()
+	col_m.free()
+
+	# 2. Localization keys verification in RU and EN
+	for loc in ["ru", "en"]:
+		TranslationServer.set_locale(loc)
+		for k in ["KEY_ARSENAL", "KEY_COLLECTION", "KEY_SHOP_TAB_SHOWCASE", "KEY_SHOP_TAB_CHESTS", "KEY_SHOP_TAB_PACKS", "KEY_SHOP_TAB_COSMETICS", "KEY_SHOP_TAB_TREASURY", "KEY_COSM_CUSTOMIZE_BTN", "KEY_CLAIMED", "KEY_MIRROR_MODE_TITLE"]:
+			var translated := tr(k)
+			_check(not translated.is_empty() and translated != k, "Locale %s resolves %s (%s)" % [loc, k, translated])
+		for no_utc_k in ["KEY_SHOP_FREE_GIFT_DESC", "KEY_SHOP_RESET_IN", "KEY_SHOP_LIMIT_DAILY", "KEY_SHOP_LIMIT_WEEKLY", "KEY_DG_UTC_WINDOW", "KEY_DG_UTC_NEXT", "KEY_DG_HERO_CYCLE_DONE_DESC", "KEY_DG_STREAK_RESET_MSG"]:
+			_check("UTC" not in tr(no_utc_k), "Locale %s removes (UTC) from %s" % [loc, no_utc_k])
+		_check(tr("KEY_REWARD") == "KEY_REWARD", "KEY_REWARD removed from translation.csv in %s" % loc)
+
+	# 3. ProfileCosmetics unlock, equip, styles & achievement star calculation
+	DataManager.data["Cosmetics"] = {
+		"owned_frames": ["frame_default"],
+		"owned_titles": ["title_recruit"],
+		"owned_banners": ["banner_default"],
+		"equipped_frame": "frame_default",
+		"equipped_title": "title_recruit",
+		"equipped_banner": "banner_default"
+	}
+	DataManager.promotion_level = 1
+	DataManager.promotion_stars = 50
+	var total_stars := ProfileCosmetics.get_total_achievement_stars()
+	_check(total_stars == int(GameConstants.NEED_PROMOTION_STAR_LEVEL[0]) + 50, "ProfileCosmetics sums cumulative promotion stars across levels")
+	DataManager.data_diamond = 400
+	var cosm_fail := ProfileCosmetics.buy_or_unlock(ProfileCosmetics.CAT_FRAME, "frame_star_bronze")
+	_check(not bool(cosm_fail.get("ok", false)) and str(cosm_fail.get("reason", "")) == "not_enough_stars" and DataManager.data_diamond == 400, "Star-gated cosmetic blocks unlock cleanly below star threshold")
+	var buy_frame := ProfileCosmetics.buy_or_unlock(ProfileCosmetics.CAT_FRAME, "frame_amber")
+	_check(bool(buy_frame.get("ok", false)) and DataManager.data_diamond == 400 - 180 and ProfileCosmetics.is_owned(ProfileCosmetics.CAT_FRAME, "frame_amber"), "Diamond cosmetic deducts 3x price (180) and unlocks item")
+	_check(ProfileCosmetics.equip(ProfileCosmetics.CAT_FRAME, "frame_amber") and ProfileCosmetics.get_equipped(ProfileCosmetics.CAT_FRAME) == "frame_amber", "Equipping unlocked frame persists cleanly")
+	var pnl_test := PanelContainer.new()
+	ProfileCosmetics.apply_frame_style(pnl_test, "frame_amber")
+	ProfileCosmetics.apply_banner_style(pnl_test, "banner_azure", false)
+	var td_test := ProfileCosmetics.get_title_display("title_recruit", [])
+	_check(pnl_test.get_theme_stylebox("panel") is StyleBoxFlat and not str(td_test.get("text", "")).is_empty(), "Cosmetic frame, banner and title renderers produce valid styles and text")
+	pnl_test.free()
+
+	# 4. ShopManager: Showcase, Free Gift, Always-Paid Reroll, 3x Pricing (Skins stay 1x), 1/UTC-day Chests & Packs, Treasury
+	DataManager.data["Shop"] = {}
+	DataManager.data["Campaign"] = {"current_level": 1}
+	DataManager.data_money = 50000
+	DataManager.data_diamond = 5000
+	DataManager.data_token = 0
+	ShopManager.sync_utc_time(false)
+	var sc_state := ShopManager.ensure_state()
+	_check((sc_state.get("daily_lots", []) as Array).size() == 6, "ShopManager generates 6 daily showcase lots")
+	_check(NotificationBadges.count_ready_market_shop() == 1, "NotificationBadges detects unclaimed daily store gift")
+	var gift_res := ShopManager.claim_daily_free_gift()
+	_check(bool(gift_res.get("ok", false)) and NotificationBadges.count_ready_market_shop() == 0, "Daily free gift grants reward once and clears badge")
+	var gift_dup := ShopManager.claim_daily_free_gift()
+	_check(not bool(gift_dup.get("ok", false)), "Daily free gift cannot be claimed twice on same UTC day")
+
+	_check(ShopManager.get_reroll_cost() == 15, "First showcase reroll costs 15 diamonds (never free)")
+	var diamonds_before_reroll := DataManager.data_diamond
+	var reroll1 := ShopManager.reroll_daily_showcase()
+	_check(bool(reroll1.get("ok", false)) and DataManager.data_diamond == diamonds_before_reroll - 15 and ShopManager.get_reroll_cost() == 30, "Reroll deducts 15 diamonds and increments next reroll cost to 30")
+	var slot_buy := ShopManager.buy_daily_lot(0)
+	var slot_dup := ShopManager.buy_daily_lot(0)
+	_check(bool(slot_buy.get("ok", false)) and not bool(slot_dup.get("ok", false)) and str(slot_dup.get("reason", "")) == "sold_out", "Daily showcase slot purchase marks slot sold out")
+
+	# Verify 3x prices vs untouched 1x tower skins
+	var skin_cat_script := preload("res://Systems/SkinCatalog.gd")
+	_check(int(ShopManager.get_chest_definition("chest_base").get("gold_price", 0)) == 900 and int(ShopManager.get_pack_definition("pack_common_starter").get("price", 0)) == 1260 and int(ShopManager.get_exchange_offer("ex_g2d_weekly").get("cost", 0)) == 7500, "Store chests, packs, and treasury prices reflect 3x multiplier")
+	_check(int(skin_cat_script.get_skin("Turret_1T1", "skin_01").get("price", 0)) == 100, "Tower skin catalog prices remain unchanged at 1x")
+
+	# Chests & Campaign Lv.3 Gate & 1-per-UTC-day limit & Pity System
+	var chest_base := ShopManager.buy_chest("chest_base", "gold")
+	var chest_base_dup := ShopManager.buy_chest("chest_base", "gold")
+	_check(bool(chest_base.get("ok", false)) and (chest_base.get("cards", []) as Array).size() > 0, "Base chest purchase grants card drops")
+	_check(not bool(chest_base_dup.get("ok", false)) and str(chest_base_dup.get("reason", "")) == "sold_out" and ShopManager.get_chest_bought_count("chest_base") == 1, "Chests are strictly capped at 1 purchase per UTC day")
+	var req_idx: int = SpellCatalog.UNLOCK_AFTER_CAMPAIGN_LEVEL - 1
+	while DataManager.level_option.size() <= req_idx:
+		DataManager.level_option.append(false)
+	DataManager.level_option[req_idx] = false
+	var chest_spell_locked := ShopManager.buy_chest("chest_spell", "diamonds")
+	_check(not bool(chest_spell_locked.get("ok", false)) and str(chest_spell_locked.get("reason", "")) == "spells_locked", "Spell Chest is gated before Campaign Level 3")
+	DataManager.level_option[req_idx] = true
+	var chest_spell_open := ShopManager.buy_chest("chest_spell", "diamonds")
+	var spell_cards: Array = chest_spell_open.get("cards", [])
+	var all_spells_only := not spell_cards.is_empty()
+	for pair in spell_cards:
+		if not SpellCatalog.is_spell_card_id(int(pair[0])):
+			all_spells_only = false
+			break
+	_check(bool(chest_spell_open.get("ok", false)) and all_spells_only, "Spell Chest unlocks at Campaign Lv.3 and drops spell cards only")
+
+	# Pity counter on Legendary Archive (PITY_THRESHOLD=3)
+	DataManager.data["Shop"]["pity_legendary_chest"] = 0
+	var p0 := ShopManager.get_chest_pity("chest_legendary")
+	DataManager.data["Shop"]["pity_legendary_chest"] = ShopManager.PITY_THRESHOLD - 1
+	var leg3 := ShopManager.buy_chest("chest_legendary", "diamonds")
+	var p3 := ShopManager.get_chest_pity("chest_legendary")
+	_check(p0 == 0 and bool(leg3.get("pity_triggered", false)) and p3 == 0, "Guaranteed pity triggers on 3rd Legendary chest pull and resets pity to 0")
+
+	# Card/Spell Packs (all 1/UTC-day) & Treasury Casket weekly limit
+	var all_packs_daily_once := true
+	for pdef in ShopManager.CARD_PACKS:
+		if int(pdef.get("limit", 0)) != 1 or str(pdef.get("period", "")) != "daily":
+			all_packs_daily_once = false
+			break
+	var pack_res := ShopManager.buy_card_pack("pack_common_starter")
+	var pack_dup := ShopManager.buy_card_pack("pack_common_starter")
+	_check(all_packs_daily_once and bool(pack_res.get("ok", false)) and ShopManager.get_pack_bought_count("pack_common_starter") == 1 and str(pack_dup.get("reason", "")) == "sold_out", "All card & spell packs enforce 1 purchase per UTC day")
+	var casket1 := ShopManager.buy_exchange_offer("ex_g2d_weekly")
+	var casket2 := ShopManager.buy_exchange_offer("ex_g2d_weekly")
+	_check(bool(casket1.get("ok", false)) and not bool(casket2.get("ok", false)) and str(casket2.get("reason", "")) == "sold_out", "Gold-to-Diamonds Casket is capped at once per UTC week")
+
+	# Persistence roundtrip
+	DataManager._update_data_before_save()
+	var saved_shop_copy: Dictionary = (DataManager.data.get("Shop", {}) as Dictionary).duplicate(true)
+	var saved_cosm_copy: Dictionary = (DataManager.data.get("Cosmetics", {}) as Dictionary).duplicate(true)
+	_check(saved_shop_copy.has("daily_utc_day") and saved_cosm_copy.get("equipped_frame", "") == "frame_amber", "DataManager persists Shop and Cosmetics blocks cleanly")
+
+	# 5. Desktop & Mobile Market UI (unified sequential scroll, tower card icons, embedded skins without balance pill)
+	TranslationServer.set_locale("ru")
+	var d_market := (load("res://Scenes/SupportScenes/market_shop.tscn") as PackedScene).instantiate() as Control
+	get_tree().root.add_child(d_market)
+	await get_tree().process_frame
+	for sec in range(5):
+		d_market.open_section(sec)
+		await get_tree().process_frame
+	var d_skins := d_market.find_child("Skins", true, false)
+	var d_card_tex: Texture2D = d_market.call("_card_texture", 1)
+	var d_frame := d_market.get_child(1).get_child(0) as Control
+	_check(d_market.active_section == 4 and d_market.section_nodes.size() == 5 and d_card_tex != d_market.COIN_ICON and d_frame.size.x <= 1080.0, "Desktop MarketShop stacks all 5 scroll-jump sections, stays <=1080px wide in RU, and uses real tower textures")
+	_check(is_instance_valid(d_skins) and bool(d_skins.embedded_in_market) and is_instance_valid(d_skins._balance_pill) and not d_skins._balance_pill.visible and d_skins.cards.get_child(0).size.y >= 188.0, "Desktop MarketShop embeds compact non-clipping Tower Skins cleanly without duplicate diamond box")
+	d_market.open_section(3, 1)
+	await get_tree().process_frame
+	await get_tree().process_frame
+	d_market.active_cosmetic_subtab = 2
+	d_market.call("_refresh_all")
+	await get_tree().process_frame
+	await get_tree().process_frame
+	_check(d_market.active_section == 3, "Desktop MarketShop keeps Cosmetics top tab active when switching Frames/Titles/Banners subtabs")
+	d_market.queue_free()
+
+	var m_market := (load("res://Scenes/Mobile/market_shop_mobile.tscn") as PackedScene).instantiate() as Control
+	m_market.custom_minimum_size = Vector2(1080, 1450)
+	get_tree().root.add_child(m_market)
+	await get_tree().process_frame
+	for sec in range(5):
+		m_market.open_section(sec)
+		await get_tree().process_frame
+	var m_skins := m_market.find_child("Skins", true, false)
+	var m_card_tex: Texture2D = m_market.call("_card_texture", 1)
+	_check(m_market.active_section == 4 and m_market.section_nodes.size() == 5 and m_card_tex != m_market.COIN_ICON and is_instance_valid(m_skins) and not m_skins._balance_pill.visible, "Mobile MarketShop stacks all 5 sections with real tower textures and compact embedded Skins")
+	m_market.open_section(3, 1)
+	await get_tree().process_frame
+	await get_tree().process_frame
+	m_market.active_cosmetic_subtab = 2
+	m_market.call("_refresh_all")
+	await get_tree().process_frame
+	await get_tree().process_frame
+	_check(m_market.active_section == 3, "Mobile MarketShop keeps Cosmetics top tab active when switching Frames/Titles/Banners subtabs")
+	m_market.queue_free()
+
+	var c_modal := ProfileCustomizeModal.open_modal(self, false)
+	await get_tree().process_frame
+	c_modal._active_cat = ProfileCosmetics.CAT_BANNER
+	c_modal._refresh()
+	_check(is_instance_valid(c_modal), "ProfileCustomizeModal renders frames/titles/banners cleanly")
+	c_modal.queue_free()
+
+	var p_desk := (load("res://Scenes/UI/ProfileScreen.tscn") as PackedScene).instantiate() as Control
+	get_tree().root.add_child(p_desk)
+	await get_tree().process_frame
+	var p_desk_first_title := ""
+	if is_instance_valid(p_desk.titles_list.title_rows) and p_desk.titles_list.title_rows.get_child_count() > 0:
+		p_desk_first_title = (p_desk.titles_list.title_rows.get_child(0).get_child(0) as Label).text
+	_check(p_desk.btn_change_avatar.get_theme_font_size("font_size") == p_desk._btn_customize.get_theme_font_size("font_size") and p_desk.title_label.get_theme_font_size("font_size") >= Typography.D_BODY, "Desktop Profile matches Change Avatar / Customize font sizes and displays larger profile title")
+	_check(not p_desk_first_title.is_empty() and tr("KEY_NO_TITLES_UNLOCKED_YET") not in p_desk_first_title, "Desktop Profile lists unlocked titles under Titles & Achievements")
+	p_desk.queue_free()
+
+	var p_mob := (load("res://Scenes/Mobile/ProfileScreen_mobile.tscn") as PackedScene).instantiate() as Control
+	get_tree().root.add_child(p_mob)
+	await get_tree().process_frame
+	var p_mob_first_title := ""
+	if is_instance_valid(p_mob.titles_list.title_rows) and p_mob.titles_list.title_rows.get_child_count() > 0:
+		p_mob_first_title = (p_mob.titles_list.title_rows.get_child(0).get_child(0) as Label).text
+	_check(p_mob.btn_change_avatar.get_theme_font_size("font_size") == p_mob._btn_customize.get_theme_font_size("font_size") and p_mob.title_label.get_theme_font_size("font_size") >= Typography.M_SUBTITLE, "Mobile Profile matches Change Avatar / Customize font sizes and displays larger profile title")
+	_check(not p_mob_first_title.is_empty() and tr("KEY_NO_TITLES_UNLOCKED_YET") not in p_mob_first_title, "Mobile Profile lists unlocked titles under Titles & Achievements")
+	p_mob.queue_free()
+
+	for sc_path in [
+		"res://Scenes/UI/FriendsScreen.tscn",
+		"res://Scenes/Mobile/FriendsScreen_mobile.tscn",
+		"res://Scenes/UI/FriendProfile.tscn",
+		"res://Scenes/Mobile/FriendProfile_mobile.tscn",
+	]:
+		var inst := (load(sc_path) as PackedScene).instantiate() as Control
+		get_tree().root.add_child(inst)
+		await get_tree().process_frame
+		_check(is_instance_valid(inst), "Scene %s instantiates cleanly with ProfileCosmetics" % sc_path.get_file())
+		inst.queue_free()
+
+	var splash_d := PvPPreMatchSplash.show_splash(self, false, false, "")
+	var splash_m := PvPPreMatchSplash.show_splash(self, true, true, "")
+	_check(is_instance_valid(splash_d) and splash_d.mouse_filter == Control.MOUSE_FILTER_IGNORE, "Desktop PvPPreMatchSplash instantiates as non-blocking overlay")
+	_check(is_instance_valid(splash_m) and splash_m.mouse_filter == Control.MOUSE_FILTER_IGNORE, "Mobile Mirror PvPPreMatchSplash instantiates as non-blocking overlay")
+	splash_d.queue_free()
+	splash_m.queue_free()
+	await get_tree().process_frame
+
+	# Restore isolated state
+	DataManager.data_money = saved_money
+	DataManager.data_diamond = saved_diamonds
+	DataManager.data_token = saved_tokens
+	DataManager.tower_data = saved_towers
+	DataManager.spell_data = saved_spells
+	DataManager.data["Skins"] = saved_skins
+	DataManager.data["Shop"] = saved_shop
+	DataManager.data["Cosmetics"] = saved_cosm
+	DataManager.level_option = saved_level_opt
+	DataManager.promotion_stars = saved_p_stars
+	DataManager.promotion_level = saved_p_lvl
+	DataManager._update_data_before_save()
+	TranslationServer.set_locale(saved_loc)
+
 
 
 

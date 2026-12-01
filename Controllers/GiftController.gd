@@ -2,7 +2,7 @@ extends Node
 
 const DESKTOP_BUF_SCENE: PackedScene = preload("res://Scenes/SupportScenes/buf.tscn")
 const MOBILE_BUF_SCENE: PackedScene = preload("res://Scenes/Mobile/buf_mobile.tscn")
-const MYSTERY_REWARD_ICON: Texture2D = preload("res://Assets/Icons/gift_box.png")
+const MYSTERY_REWARD_ICON: Texture2D = preload("res://Assets/Icons/box_4.png")
 const CHEST_POOL: Array[int] = [1, 3, 4, 5, 6, 7]
 const MODIFIER_ICONS: Dictionary = {
 	0: preload("res://Assets/Icons/damage.png"),

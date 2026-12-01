@@ -72,7 +72,6 @@ KEY_PROFILE_1,👤 Профиль,👤 Profile
 KEY_DELETE_FRIENDS,❌ Удалить из друзей,❌ Delete from friends
 KEY_ADD_FRIEND,+ Добавить друга,+ Add a friend
 KEY_COPY,Копировать,Copy
-KEY_REWARD,Ежедневный бонус,Reward
 KEY_TASKS,Ежедневные задачи,Tasks
 KEY_GAME_MODE,Режим боя,Game mode
 KEY_PLOT,Сюжет,Plot
@@ -767,7 +766,7 @@ KEY_GUIDE_MASTERY_SELECT,Получение скина не меняет выб�
 KEY_GUIDE_MASTERY_PREVIEW,"В магазине и окне мастерства можно посмотреть, как вид выглядит на уровнях башни; предварительный просмотр доступен и до открытия награды.",The shop and mastery panel preview the tower’s appearance across its levels; reward skins can be previewed before unlocking.
 KEY_GUIDE_TASKS_TITLE,Задания и карьерные главы,Tasks and career chapters
 KEY_GUIDE_TASKS_INTRO,"В заданиях есть ежедневные, еженедельные и карьерные цели. Награды указываются на карточке задания.","Tasks include daily, weekly and career objectives. Each task card shows its reward."
-KEY_GUIDE_TASKS_PERIOD,Есть четыре ежедневных и семь еженедельных заданий. Ежедневные обновляются при смене дня UTC; еженедельные — через семь дней после начала своего периода.,There are four daily and seven weekly tasks. Daily tasks reset at the UTC day boundary; weekly tasks reset seven days after their period starts.
+KEY_GUIDE_TASKS_PERIOD,Есть четыре ежедневных и семь еженедельных заданий. Ежедневные обновляются каждые сутки; еженедельные — через семь дней после начала своего периода.,There are four daily and seven weekly tasks. Daily tasks reset every day; weekly tasks reset seven days after their period starts.
 KEY_GUIDE_TASKS_CLAIM,"После выполнения заберите награду кнопкой на карточке: ежедневные задания дают монеты, еженедельные — жетоны; карьерные задания могут давать монеты или сундук.","Claim completed tasks using the button on the card: daily tasks give coins, weekly tasks give tokens, and career tasks can give coins or a chest."
 KEY_GUIDE_TASKS_DIAMONDS,"За выполнение всех ежедневных заданий периода выдаётся 1 алмаз, всех еженедельных — 3; каждый бонус можно получить один раз за период.","Completing all daily tasks awards 1 diamond, and completing all weekly tasks awards 3; each bonus is granted once per period."
 KEY_GUIDE_TASKS_CAREER,В карьере 30 этапов по 15 разных заданий. Засчитывается прогресс только открытой главы; закрытые главы его не накапливают.,Career has 30 stages of 15 distinct tasks each. Only the active chapter progresses; locked chapters do not accumulate progress.
@@ -797,12 +796,12 @@ KEY_PROMOTION_NAME_36,Успешное возвращение,Successful Return
 KEY_PROMOTION_DESC_36,Возвратов дронов с жетонами:,Drone returns with tokens:
 KEY_PROMOTION_NAME_37,Крепкие связи,Strong Connections
 KEY_PROMOTION_DESC_37,Создано связей «Связующей башней»:,Tower links created:
-KEY_GUIDE_TAB_DAILY_REWARDS,Ежедневные награды,Daily rewards
-KEY_GUIDE_DAILY_REWARDS_TITLE,Ежедневные награды,Daily rewards
-KEY_GUIDE_DAILY_REWARDS_INTRO,Раздел для будущей системы ежедневных наград.,A reference section for a future daily rewards system.
-KEY_GUIDE_DAILY_REWARDS_STATUS,Отдельная система ежедневных наград пока не реализована; получить награду за вход сейчас нельзя.,A separate daily rewards system has not been implemented; login rewards cannot currently be claimed.
-KEY_GUIDE_DAILY_REWARDS_DISTINCTION,Не путайте их с ежедневными заданиями: задания и бонус за их выполнение уже работают отдельно.,These are not the daily tasks: tasks and their completion bonus already work separately.
-KEY_GUIDE_DAILY_REWARDS_UNDECIDED,"Состав наград, расписание и правила получения будут определены при реализации системы.","Reward contents, schedule and claim rules will be determined when the system is implemented."
+KEY_GUIDE_TAB_DAILY_REWARDS,Ежедневные подарки,Daily Gifts
+KEY_GUIDE_DAILY_REWARDS_TITLE,Ежедневные подарки (91 день),Daily Gifts (91 Days)
+KEY_GUIDE_DAILY_REWARDS_INTRO,"Календарь наград за регулярный вход на 91 день (3 месяца), обновляемый каждые сутки.",A 91-day (3-month) daily login reward calendar updated every day.
+KEY_GUIDE_DAILY_REWARDS_STATUS,Каждый новый день кнопка «Подарки» отмечает доступную награду красным значком. Пропуск дня сбрасывает серию на 1-й день.,"Each new day, the Gifts button marks a ready reward with a badge. Missing a day resets your streak back to Day 1."
+KEY_GUIDE_DAILY_REWARDS_DISTINCTION,"В календаре встречаются золото, жетоны Славы, карты башен (эпические появляются с 3-го месяца), свитки заклинаний (или 40/55/70 золота до 3-го ур. Кампании) и +7% крит. урона за цикл в 6 особых днях.","Rewards include gold, Glory tokens, tower cards (Epics starting in Month 3), spell scrolls (or 40/55/70 gold before Campaign Lv.3), and +7% crit damage across 6 specific days."
+KEY_GUIDE_DAILY_REWARDS_UNDECIDED,"На 30-й, 60-й и 91-й дни выдаются крупные рубежные награды; финал 91-го дня приносит Легендарный сундук (1–3 легендарные карты) и 10 алмазов, после чего цикл начинается заново.","Days 30, 60, and 91 award major milestones; the Day 91 finale grants a Legendary Chest (1–3 Legendary cards) plus 10 diamonds, then restarts from Day 1."
 KEY_PROFILE_ACHIEVEMENT_LEVEL,Уровень достижений: %d,Achievement level: %d
 KEY_PROFILE_ACHIEVEMENT_XP,%d / %d XP · осталось %d,%d / %d XP · %d remaining
 KEY_PROFILE_MEDALS,Медали: %d / %d,Medals: %d / %d
@@ -1632,3 +1631,150 @@ KEY_GUIDE_FRIENDS_INTRO,"Добавляйте игроков по коду др�
 KEY_GUIDE_FRIENDS_PROFILE,"Заявки и просмотр профиля: отправляйте и принимайте заявки в друзья, отслеживайте статус в сети и изучайте боевую колоду и статистику любого друга.","Requests & Profiles: send and accept friend requests, see online status, and inspect any friend's combat deck and stats."
 KEY_GUIDE_FRIENDS_GIFTS,Дружеские подарки: вы можете отправить другу подарок на +50 золота 1 раз в 7 дней для каждого друга. Входящие подарки собираются во вкладке «Подарки».,Friend Gifts: you can send +50 Gold to each friend once every 7 days. Claim incoming gifts in the Gifts tab.
 KEY_GUIDE_FRIENDS_LEADERBOARD,"Таблица лидеров: соревнуйтесь с друзьями и лучшими игроками по рейтингу, победам в PvP, рекорду волн в Песочнице и общему урону.","Leaderboard: compete with friends and top players across Rating, PvP wins, Sandbox best wave, and total damage."
+KEY_SYNTH_HEADER,⚡ Синтез 11 ур. (0 💰),⚡ Tier 11 Synthesis (0 💰)
+KEY_SYNTH_OPT_A,👑 Омега-синтез (+90% + Иммун),👑 Omega Synthesis (+90% + Immune)
+KEY_SYNTH_OPT_B,◈ Кристальный (+50% + Пьедестал),◈ Crystal Synthesis (+50% + Pedestal)
+KEY_SYNTH_NEED_LVL10,Нужна ещё одна союзная башня 10 ур.,Requires another Lv.10 allied tower
+KEY_SYNTH_READY_HINT,Выберите режим и поглотите башню 10 ур.,Pick a mode and absorb a Lv.10 tower
+KEY_SYNTH_BADGE_OMEGA,👑 Омега-синтез · +90% · Иммун к боссам,👑 Omega Synthesis · +90% · Boss Immune
+KEY_SYNTH_BADGE_CRYSTAL,◈ Кристальный синтез · +50%,◈ Crystal Synthesis · +50%
+KEY_SYNTH_PICK_PROMPT,Выберите башню для поглощения,Select a tower to absorb
+KEY_SYNTH_SUB_OMEGA,Поглотите союзную башню того же типа 10 ур. для +90% и иммунитета.,Absorb an allied Lv.10 tower of the same type for +90% and immunity.
+KEY_SYNTH_SUB_CRYSTAL,Поглотите любую башню 10 ур. для +50% и Кристального пьедестала (Ур. 4).,Absorb any Lv.10 tower for +50% and a Crystal Pedestal (Lv. 4 start).
+KEY_SYNTH_CANCEL,Отмена,Cancel
+KEY_SYNTH_PEDESTAL_HINT,◈ Кристальный пьедестал: сразу Ур. 4,◈ Crystal Pedestal: Instant Lv. 4
+KEY_DAILY_GIFTS,Подарки,Gifts
+KEY_DG_EYEBROW,91-дневный календарь · 3 месяца,91-Day Calendar · 3 Months
+KEY_DG_TITLE,Ежедневные подарки,Daily Gifts
+KEY_DG_STREAK_PILL,Серия: %d / %d дн.,Streak: %d / %d d
+KEY_DG_OK,Понятно,Got it
+KEY_DG_STREAK_RESET_MSG,Пропущен день — серия из %d дн. сброшена. Начните новый 91-дневный путь с 1-го дня!,A day was missed — your %d-day streak has reset. Start a fresh 91-day journey from Day 1!
+KEY_DG_MONTH_1,I · Дни 1–30,I · Days 1–30
+KEY_DG_MONTH_2,II · Дни 31–60,II · Days 31–60
+KEY_DG_MONTH_3,III · Дни 61–91,III · Days 61–91
+KEY_DG_BADGE_TODAY,ДЕНЬ %d · СЕГОДНЯ,DAY %d · TODAY
+KEY_DG_BADGE_TOMORROW,ДЕНЬ %d · ЗАВТРА,DAY %d · TOMORROW
+KEY_DG_BADGE_CYCLE_DONE,91 / 91 · ФИНАЛ,91 / 91 · FINALE
+KEY_DG_HERO_READY_TITLE,Подарок дня %d готов!,Day %d Gift Ready!
+KEY_DG_HERO_CLAIMED_TITLE,Следующий подарок — День %d,Next Gift — Day %d
+KEY_DG_HERO_CYCLE_DONE_TITLE,91-дневный цикл завершён!,91-Day Cycle Complete!
+KEY_DG_HERO_CYCLE_DONE_DESC,Вы собрали все 91 подарок цикла! Завтра откроется новый цикл с 1-го дня.,You claimed all 91 rewards in this cycle! A fresh cycle starts tomorrow from Day 1.
+KEY_DG_CYCLES_COMPLETED,Циклов завершено: %d,Cycles completed: %d
+KEY_DG_BTN_CLAIM,Забрать подарок,Claim Gift
+KEY_DG_BTN_CLAIMED,Получено сегодня,Claimed Today
+KEY_DG_UTC_WINDOW,Доступно сейчас · обновление через %s,Available now · resets in %s
+KEY_DG_UTC_NEXT,До следующего подарка: %s,Next gift in: %s
+KEY_DG_DAY_NUM,День %d,Day %d
+KEY_DG_DAY91_TITLE,Финал 3-го месяца · День 91,Month 3 Finale · Day 91
+KEY_DG_TAG_CLAIMED,Получено,Claimed
+KEY_DG_TAG_TOMORROW,Завтра,Tomorrow
+KEY_DG_TAG_READY,Доступно,Ready
+KEY_DG_TAG_LOCKED,Впереди,Upcoming
+KEY_DG_DAYS_LEFT,Через %d дн.,%d d left
+KEY_DG_SPELL_HINT,заклинания с 3 ур. Кампании,spells unlock after Campaign Lv.3
+KEY_DG_CLAIMED_BANNER,Подарок дня %d получен!,Day %d Gift Claimed!
+KEY_DG_DAY91_FINALE_BANNER,Триумф 91-го дня!,Day 91 Triumph!
+KEY_DG_FINALE_LEG_COUNT,Легендарный сундук: %d лег. карт(ы)!,Legendary Chest: %d legendary card(s)!
+KEY_DG_GREAT,Отлично!,Awesome!
+KEY_DG_CHEST_SMALL,Малый сундук,Small Chest
+KEY_DG_CHEST_RARE,Редкий сундук,Rare Chest
+KEY_DG_CHEST_EPIC,Эпический сундук,Epic Chest
+KEY_DG_CHEST_LEGENDARY,Легендарный сундук (1–3 лег.),Legendary Chest (1–3 Leg.)
+KEY_DG_RARITY_COMMON_CARD,обыч.,Common
+KEY_DG_RARITY_RARE_CARD,редк.,Rare
+KEY_DG_RARITY_EPIC_CARD,эпич.,Epic
+KEY_DG_SHORT_COINS,%d зол.,%d gold
+KEY_DG_SHORT_TOKENS,%d жетон.,%d tokens
+KEY_DG_SHORT_CRIT,+%d%% крит,+%d%% crit
+KEY_DG_SHORT_SPELL,%d свиток,%d scroll
+KEY_DG_DETAIL_COINS,%d золота,%d gold
+KEY_DG_DETAIL_TOKENS,%d жетонов Славы,%d Glory tokens
+KEY_DG_DETAIL_CRIT,+%d%% к критическому урону,+%d%% critical damage
+KEY_DG_DETAIL_TOWER,%d × карта башни (%s),%d × tower card (%s)
+KEY_DG_DETAIL_SPELL,%d свиток заклинания,%d spell scroll
+KEY_DG_DETAIL_SPELL_FALLBACK,%d золота (вместо свитка до 3 ур. Кампании),%d gold (scroll fallback before Campaign Lv.3)
+KEY_DG_DETAIL_CHEST_SMALL,Малый сундук (обычные и редкие карты),Small Chest (Common & Rare cards)
+KEY_DG_DETAIL_CHEST_RARE,Редкий сундук (больше обычных и редких карт),Rare Chest (more Common & Rare cards)
+KEY_DG_DETAIL_CHEST_EPIC,Эпический сундук (гарантированные эпические карты),Epic Chest (guaranteed Epic cards)
+KEY_DG_DETAIL_CHEST_LEGENDARY,Легендарный сундук (1–3 легендарные карты),Legendary Chest (1–3 Legendary cards)
+KEY_DG_DETAIL_DIAMONDS,+%d 💎 алмазов,+%d 💎 diamonds
+KEY_ARSENAL,Арсенал,Arsenal
+KEY_COLLECTION,Коллекция,Collection
+KEY_MARKET_SUBTITLE,Витрина дня · Сундуки · Наборы · Оформление · Казна,Daily Showcase · Chests · Packs · Cosmetics · Treasury
+KEY_SHOP_TAB_SHOWCASE,Витрина дня,Daily Showcase
+KEY_SHOP_TAB_CHESTS,Сундуки,Chests
+KEY_SHOP_TAB_PACKS,Карты и Заклинания,Cards & Spells
+KEY_SHOP_TAB_COSMETICS,Скины и Оформление,Skins & Looks
+KEY_SHOP_TAB_TREASURY,Казна / Обмен,Treasury / Exchange
+KEY_SHOP_SOLD_OUT,РАСПРОДАНО,SOLD OUT
+KEY_SHOP_FREE_GIFT_TITLE,Ежедневный подарок магазина,Daily Store Gift
+KEY_SHOP_FREE_GIFT_DESC,Забирайте бесплатную награду каждый день,Claim your free reward every day
+KEY_SHOP_CLAIM_FREE,Забрать бесплатно,Claim Free
+KEY_CLAIMED,Получено,Claimed
+KEY_SHOP_REROLL_FREE,Обновить · БЕСПЛАТНО,Refresh · FREE
+KEY_SHOP_REROLL_PAID,Обновить за %d 💎,Refresh for %d 💎
+KEY_SHOP_RESET_IN,До обновления: %s,Resets in: %s
+KEY_SHOP_DAILY_LOTS,Ежедневные лоты карт и свитков,Daily Card & Scroll Offers
+KEY_SHOP_SKIN_OF_DAY,Скин дня · -25%,Skin of the Day · -25%
+KEY_SHOP_ALL_SKINS_OWNED,Все премиальные скины уже в коллекции!,All premium skins are already owned!
+KEY_SHOP_LOCKED_CAMPAIGN3,Откроется после 3 ур. Кампании,Unlocks after Campaign Lv. 3
+KEY_SHOP_BOUGHT_LIMIT,Лимит: %d / %d,Limit: %d / %d
+KEY_SHOP_LIMIT_DAILY,Обновление каждый день,Resets every day
+KEY_SHOP_LIMIT_WEEKLY,Обновление каждый понедельник,Resets every Monday
+KEY_SHOP_PITY_COUNTER,Гарант редкой награды: %d / %d,Guaranteed drop pity: %d / %d
+KEY_SHOP_PITY_READY,Следующий сундук с ГАРАНТИЕЙ!,Next chest is GUARANTEED!
+KEY_SHOP_OPEN_FOR_GOLD,Открыть за %s зол.,Open for %s gold
+KEY_SHOP_OPEN_FOR_DIAMONDS,Открыть за %s 💎,Open for %s 💎
+KEY_SHOP_BUY_PACK,Купить набор,Buy Pack
+KEY_SHOP_EXCHANGE_BTN,Обменять,Exchange
+KEY_SHOP_NOT_ENOUGH_GOLD,Недостаточно золота,Not enough gold
+KEY_SHOP_NOT_ENOUGH_DIAMONDS,Недостаточно алмазов,Not enough diamonds
+KEY_COSM_SUB_SKINS,Скины башен,Tower Skins
+KEY_COSM_SUB_FRAMES,Рамки аватара,Avatar Frames
+KEY_COSM_SUB_TITLES,Титулы профиля,Profile Titles
+KEY_COSM_SUB_BANNERS,Фоны карточки,Card Banners
+KEY_COSM_EQUIP,Надеть,Equip
+KEY_COSM_EQUIPPED,Надето,Equipped
+KEY_COSM_BUY_DIAMONDS,Купить за %d 💎,Buy for %d 💎
+KEY_COSM_UNLOCK_STARS,Открыть (%d ★),Unlock (%d ★)
+KEY_COSM_NEED_STARS,Нужно %d ★ достижений,Requires %d ★ stars
+KEY_COSM_PREVIEW_HEADER,ПРЕДПРОСМОТР КАРТОЧКИ ПРОФИЛЯ,PROFILE CARD PREVIEW
+KEY_COSM_CUSTOMIZE_BTN,Оформление,Customize
+KEY_COSM_STARS_BALANCE,Звёзды достижений: %s ★,Achievement Stars: %s ★
+KEY_CHEST_BASE_NAME,Базовый сундук,Basic Chest
+KEY_CHEST_BASE_DESC,4 обычные и 2 редкие карты/свитка,4 Common & 2 Rare cards/scrolls
+KEY_CHEST_RARE_NAME,Редкий сундук,Rare Chest
+KEY_CHEST_RARE_DESC,5 обычных + 4 редкие карты (шанс эпической),5 Common + 4 Rare cards (Epic chance)
+KEY_CHEST_EPIC_NAME,Эпический сундук,Epic Chest
+KEY_CHEST_EPIC_DESC,6 обычных + 4 редкие + 2 эпические карты,6 Common + 4 Rare + 2 Epic cards
+KEY_CHEST_LEGEND_NAME,Легендарный архив,Legendary Archive
+KEY_CHEST_LEGEND_DESC,4 редкие + 3 эпические + шанс легендарной (гарант за 3 откр.),4 Rare + 3 Epic + Legendary chance (pity 3)
+KEY_CHEST_SPELL_NAME,Сундук Заклинаний,Spell Chest
+KEY_CHEST_SPELL_DESC,Только свитки заклинаний (гарант эпич./лег. за 3 откр.),Spell scrolls only (Epic/Legendary pity 3)
+KEY_PACK_COMMON_NAME,Стартовый боезапас,Starter Arsenal Pack
+KEY_PACK_COMMON_DESC,12 карт обычных башен (3 типа по 4 карты),12 Common tower cards (3 × 4 cards)
+KEY_PACK_RARE_NAME,Тактический контракт,Tactical Rare Pack
+KEY_PACK_RARE_DESC,8 карт редких башен для усиления колоды,8 Rare tower cards to power up your deck
+KEY_PACK_ARTILLERY_NAME,Осадный дивизион,Siege Artillery Pack
+KEY_PACK_ARTILLERY_DESC,6 карт башен массового и тяжёлого урона,6 AoE & Heavy artillery tower cards
+KEY_PACK_CONTROL_NAME,Контроль и Поддержка,Control & Support Pack
+KEY_PACK_CONTROL_DESC,6 карт замедления · яда · экономики и дронов,6 Slow · Poison · Economy & Drone cards
+KEY_PACK_EPIC_NAME,Эпический контракт,Epic Contract
+KEY_PACK_EPIC_DESC,4 карты эпических башен,4 Epic tower cards
+KEY_PACK_LEGEND_NAME,Печать Легенды,Seal of Legend
+KEY_PACK_LEGEND_DESC,1 гарантированная легендарная + 2 эпические карты,1 guaranteed Legendary + 2 Epic cards
+KEY_PACK_SPELL_NOVICE_NAME,Том начинающего мага,Novice Grimoire
+KEY_PACK_SPELL_NOVICE_DESC,5 свитков обычных и редких заклинаний,5 Common & Rare spell scrolls
+KEY_PACK_SPELL_ARCANE_NAME,Архив высшей магии,Arcane Grimoire
+KEY_PACK_SPELL_ARCANE_DESC,3 редких + 1 эпический или легендарный свиток,3 Rare + 1 Epic or Legendary scroll
+KEY_EXCH_D2G_S,Малый мешок золота,Small Gold Pouch
+KEY_EXCH_D2G_M,Сундук казначея (+11%),Treasurer Chest (+11%)
+KEY_EXCH_D2G_L,Королевский слиток (+23%),Royal Bullion (+23%)
+KEY_EXCH_D2T_S,Набор следопыта,Pathfinder Pack
+KEY_EXCH_D2T_L,Знамя Славы (+13%),Banner of Glory (+13%)
+KEY_EXCH_G2D_W,Малый ларец алмазов,Small Diamond Casket
+KEY_EXCH_G2D_W_DESC,Обмен золота на алмазы · строгий лимит 1 раз в неделю,Trade gold for diamonds · strict 1/week limit
+KEY_PVP_SPLASH_VS,ПРОТИВ,VS
+KEY_PVP_AI_COMMANDER,ИИ-Командир,AI Commander
+KEY_PVP_AI_TITLE,ТАКТИЧЕСКИЙ СИНТЕЗ,TACTICAL SYNTHESIS
+KEY_MIRROR_MODE_TITLE,Зеркальный режим,Mirror Mode

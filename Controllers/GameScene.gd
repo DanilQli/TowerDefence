@@ -68,6 +68,9 @@ func _ready():
 	if _stats_panel:
 		_stats_panel.game_scene = self
 
+func _exit_tree() -> void:
+	TowerSynthesis.cancel_pending_selection(self, false)
+
 func _process(_delta):
 	if build_controller.build_mode:
 		build_controller.update_tower_preview()
