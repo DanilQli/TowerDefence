@@ -11,25 +11,31 @@ var game_end_controller
 var health_controller
 var spell_controller: SpellBattleController = null
 var campaign_pause_menu: CanvasLayer
+var modifier_hud: Node = null
 var _path_root: Node = null
 var _stats_panel = null
 
 func _ready():
 	GameSession.reset_battle_runtime_state()
+	if GameSession.game_mode == GameConstants.GameMode.RANDOM_MODIFIERS:
+		ModifierSystem.start_new_battle_run()
+		GameSession.base_health = ModifierSystem.get_base_hp_override()
 	if GameSession.game_mode == GameConstants.GameMode.CAMPAIGN:
 		DataManager.begin_campaign_attempt_snapshot()
 	TasksManager.begin_battle()
-	if GameSession.game_mode in [GameConstants.GameMode.CAMPAIGN, GameConstants.GameMode.SANDBOX]:
+	if GameSession.game_mode in [GameConstants.GameMode.CAMPAIGN, GameConstants.GameMode.SANDBOX, GameConstants.GameMode.RANDOM_MODIFIERS]:
 		AudioManager.start_battle_music("music_battle")
 	# Install before loading the map/controllers, so input remains available even
 	# if a later controller cannot finish initialising.
-	if GameSession.game_mode in [GameConstants.GameMode.CAMPAIGN, GameConstants.GameMode.SANDBOX]:
+	if GameSession.game_mode in [GameConstants.GameMode.CAMPAIGN, GameConstants.GameMode.SANDBOX, GameConstants.GameMode.RANDOM_MODIFIERS]:
 		campaign_pause_menu = preload("res://Controllers/CampaignPauseMenu.gd").new()
 		add_child(campaign_pause_menu)
 		campaign_pause_menu.initialize(self)
 	var map_idx: int = randi_range(1, 9)
 	if GameSession.game_mode == GameConstants.GameMode.CAMPAIGN and GameSession.current_level > 0:
 		map_idx = ((GameSession.current_level - 1) % 9) + 1
+	elif GameSession.game_mode == GameConstants.GameMode.RANDOM_MODIFIERS:
+		map_idx = clampi(ModifierSystem.battle_arena, 1, 9)
 	map_node = load("res://Scenes/Maps/map_%d.tscn" % map_idx).instantiate()
 	for i in range(len(ResourceManager.list_turret)):
 		ResourceManager.list_turret[i] = []
@@ -58,6 +64,13 @@ func _ready():
 	add_child(spell_controller)
 	spell_controller.setup(self, map_node, get_node_or_null("UI/HUD") as Control, false)
 
+	if GameSession.game_mode == GameConstants.GameMode.RANDOM_MODIFIERS:
+		modifier_hud = preload("res://Systems/ModifierHud.gd").new()
+		add_child(modifier_hud)
+		modifier_hud.setup(false, get_node_or_null("UI/HUD/InfoBar/WaveCapsule"))
+		if is_instance_valid(health_controller):
+			health_controller.update_health(GameSession.base_health)
+
 	GameManager.get_road_coords(self)
 
 	get_tree().paused = false
@@ -74,6 +87,8 @@ func _exit_tree() -> void:
 func _process(_delta):
 	if build_controller.build_mode:
 		build_controller.update_tower_preview()
+	if GameSession.game_mode == GameConstants.GameMode.RANDOM_MODIFIERS and GameSession.speed_game > 0.0:
+		_check_modifiers_run_finished()
 	if GameSession.game_mode == GameConstants.GameMode.CAMPAIGN and GameSession.speed_game > 0.0:
 		var total_waves: int = wave_controller.wave_data_all.size()
 		var is_last_wave: bool = total_waves > 0 and GameSession.current_wave >= total_waves
@@ -90,6 +105,24 @@ func _process(_delta):
 				game_end_controller.end_game_company()
 	if is_instance_valid(_stats_panel) and _stats_panel.visible:
 		_stats_panel.update_stats()
+
+func _check_modifiers_run_finished() -> void:
+	if not is_instance_valid(game_end_controller) or game_end_controller.game_ended:
+		return
+	if not is_instance_valid(wave_controller):
+		return
+	var total_waves: int = wave_controller.wave_data_all.size()
+	if total_waves <= 0 or GameSession.current_wave < total_waves:
+		return
+	if wave_controller.active_spawn_sequences > 0:
+		return
+	if not is_instance_valid(_path_root):
+		return
+	for path in _path_root.get_children():
+		for enemy in path.get_children():
+			if not enemy.is_queued_for_deletion():
+				return
+	game_end_controller.end_game_modifiers(true)
 
 func is_campaign_pause_menu_open() -> bool:
 	return is_instance_valid(campaign_pause_menu) and campaign_pause_menu.visible

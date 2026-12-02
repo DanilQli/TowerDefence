@@ -18,10 +18,12 @@ func update_health(base_health: int):
 
 func _on_base_health_changed(new_hp: int):
 	update_health(new_hp)
-	if GameSession.game_mode in [GameConstants.GameMode.SANDBOX, GameConstants.GameMode.CAMPAIGN]:
+	if GameSession.game_mode in [GameConstants.GameMode.SANDBOX, GameConstants.GameMode.CAMPAIGN, GameConstants.GameMode.RANDOM_MODIFIERS]:
 		if new_hp <= 0 and is_instance_valid(main_scene):
 			if GameSession.game_mode == GameConstants.GameMode.CAMPAIGN:
 				main_scene.game_end_controller.end_game_company()
+			elif GameSession.game_mode == GameConstants.GameMode.RANDOM_MODIFIERS:
+				main_scene.game_end_controller.end_game_modifiers(false)
 			else:
 				main_scene.game_end_controller.end_game()
 
@@ -42,7 +44,7 @@ func initialize(scene):
 
 
 func on_base_damage(damage: int):
-	if GameSession.game_mode in [GameConstants.GameMode.SANDBOX, GameConstants.GameMode.CAMPAIGN]:
+	if GameSession.game_mode in [GameConstants.GameMode.SANDBOX, GameConstants.GameMode.CAMPAIGN, GameConstants.GameMode.RANDOM_MODIFIERS]:
 		GameSession.spend_base_health(damage)
 	else:
 		if GameSession.game_mode == GameConstants.GameMode.PVP_AI:

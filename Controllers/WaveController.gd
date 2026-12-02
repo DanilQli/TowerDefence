@@ -38,6 +38,8 @@ func initialize(scene: Node, waves_data = null):
 		wave_data_all = waves_data
 	else:
 		var key = "level_" + str(GameSession.current_level)
+		if GameSession.is_modifiers_mode() and ModifierSystem != null and ModifierSystem.battle_level > 0:
+			key = "level_" + str(ModifierSystem.battle_level)
 		if DataManager.data_wave.has(key):
 			wave_data_all = DataManager.data_wave[key]
 		else:
@@ -51,7 +53,7 @@ func initialize(scene: Node, waves_data = null):
 		_endless_rng.randomize()
 
 func _is_endless_wave_mode() -> bool:
-	return GameSession.game_mode != GameConstants.GameMode.CAMPAIGN
+	return GameSession.game_mode not in [GameConstants.GameMode.CAMPAIGN, GameConstants.GameMode.RANDOM_MODIFIERS]
 
 func retrieve_wave_data() -> Array:
 	if local_wave >= wave_data_all.size():
@@ -65,11 +67,26 @@ func retrieve_wave_data() -> Array:
 		if local_wave > 0 and local_wave % 10 == 0:
 			if is_instance_valid(main_scene) and is_instance_valid(main_scene.gift_controller) and not main_scene.gift_controller.have_open_present:
 				main_scene.gift_controller.launch_gift_box(local_wave)
+	if GameSession.is_modifiers_mode() and ModifierSystem != null and ModifierSystem.is_active():
+		wave_data = ModifierSystem.prepare_wave(wave_data, local_wave + 1)
 	local_wave += 1
 	if _is_primary_player_controller():
 		GameSession.current_wave = local_wave
+		if GameSession.is_modifiers_mode() and ModifierSystem != null and ModifierSystem.is_active():
+			ModifierSystem.on_wave_started(local_wave)
+			if ModifierSystem.should_reshuffle_runes(local_wave):
+				_reshuffle_modifier_runes()
 	enemies_in_wave = wave_data.size()
 	return wave_data
+
+func _reshuffle_modifier_runes() -> void:
+	if not is_instance_valid(main_scene):
+		return
+	var map_node: Variant = main_scene.get("map_node") if ("map_node" in main_scene) else main_scene.get_node_or_null("Map")
+	if not is_instance_valid(map_node):
+		return
+	RuneSystem.reshuffle_modifier_runes(map_node, randi())
+	ModifierSystem.notify_runes_reshuffled()
 
 func spawn_enemies(wave: Array, enemy_progress = null):
 	if not is_instance_valid(self) or not is_inside_tree() or not is_instance_valid(main_scene):
@@ -166,6 +183,11 @@ func spawn_enemies(wave: Array, enemy_progress = null):
 			else:
 				enemy.hp = 100.0 * hp_mult
 				enemy.speed = 100.0 * speed_mult
+			enemy.current_speed = enemy.speed
+
+		if GameSession.is_modifiers_mode() and ModifierSystem != null and ModifierSystem.is_active():
+			enemy.hp = float(enemy.hp) * ModifierSystem.get_enemy_hp_mult(is_boss)
+			enemy.speed = float(enemy.speed) * ModifierSystem.get_enemy_speed_mult(is_boss)
 			enemy.current_speed = enemy.speed
 
 		if "is_spectator_enemy" in enemy:

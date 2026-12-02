@@ -963,7 +963,7 @@ KEY_CTRL_TOWER_2,Башня 2,Tower 2
 KEY_CTRL_TOWER_3,Башня 3,Tower 3
 KEY_CTRL_TOWER_4,Башня 4,Tower 4
 KEY_CTRL_CANCEL,Отмена / Закрыть,Cancel / Close
-KEY_SEARCH_RETRY,🔄 Повторить поиск,🔄 Retry Search
+KEY_SEARCH_RETRY,🔄 Повторить,🔄 Try again
 KEY_AUTH_CREATE_ACCOUNT,Создать аккаунт,Create Account
 KEY_AUTH_FORGOT_PASSWORD,Забыли пароль?,Forgot password?
 KEY_AUTH_OR,ИЛИ,OR
@@ -1015,7 +1015,7 @@ KEY_MIRROR_PVP,PVP: Зеркальные колоды,PVP: Mirror Decks
 KEY_MIRROR_DESC,Равные колоды,Equal Decks
 KEY_MIRROR_DESC_LONG,4 случайные башни • Ур. 5 • 1-я способность • Равный крит,4 random towers • Lvl 5 • 1st ability • Fair crit
 KEY_MIRROR_SEARCHING,🪞 Поиск матча (Зеркальные колоды)...,🪞 Searching match (Mirror Decks)...
-KEY_MIRROR_PVP_AI,Зеркальные с ИИ,Mirror vs AI
+KEY_MIRROR_PVP_AI,Зеркальные,Mirror
 KEY_MIRROR_BANNER_TITLE,🪞 ЗЕРКАЛЬНАЯ КОЛОДА МАТЧА,🪞 MATCH MIRROR DECK
 KEY_MIRROR_BANNER_STD,Турнирный стандарт: ур. карт 5 • 1-я способность • крит 100%,Tournament Standard: Card Lvl 5 • 1st Ability • 100% Crit
 
@@ -1625,6 +1625,11 @@ KEY_GUIDE_MODIFIERS_TITLE,Сундуки модификаторов (кажды�
 KEY_GUIDE_MODIFIERS_INTRO,"Каждые 10 пройденных волн (10, 20, 30…) в Кампании и Песочнице игра ставится на паузу и предлагает на выбор 3 сундука усиления для ваших башен.","Every 10 cleared waves (10, 20, 30…) in Campaign and Sandbox, battle pauses and presents 3 mystery modifier chests tied to your towers."
 KEY_GUIDE_MODIFIERS_PICK,"Привязка к колоде: сундуки подбираются преимущественно под боевые башни из вашей текущей колоды (служебные башни вроде Банка, Связи и Мимика в выборку не попадают).","Deck Priority: chests primarily target combat towers in your active deck (support towers such as Bank, Link, and Mimic are excluded from rolls)."
 KEY_GUIDE_MODIFIERS_BONUS,"Постоянный боевой бонус: открытый сундук навсегда усиливает все башни выбранного типа до конца боя — +1% к урону, −1% к времени перезарядки, +1% к дальности или +1% к дистанции действия — и действует даже на башни, построенные позже.","Permanent Match Buff: the chosen chest permanently boosts every tower of that type for the rest of the match — +1% damage, −1% reload time, +1% range, or +1% effect distance — including newly built ones."
+KEY_GUIDE_TAB_RANDOM_MODIFIERS,Случайные модификаторы,Random Modifiers
+KEY_GUIDE_RANDOM_MODIFIERS_TITLE,🎲 Случайные модификаторы,🎲 Random Modifiers
+KEY_GUIDE_RANDOM_MODIFIERS_INTRO,"Это не настройка обычных боёв, а отдельный PvP-подрежим: модификаторы появляются только здесь и действуют только в этом матче. Перед боем выдаётся пара совместимых модификаторов и начинается волновой бой на арене Кампании с 15–20 волнами. Модификаторы меняют экономику, врагов, башни, заклинания и клетки силы.","This is not a toggle for regular battles but a separate PvP submode: modifiers appear only here and last for this match only. Before the battle you are dealt two compatible modifiers and the fight runs on a Campaign arena with 15-20 waves. Modifiers change economy, enemies, towers, spells and rune cells."
+KEY_GUIDE_RANDOM_MODIFIERS_PICK,"Пару модификаторов нельзя выбрать вручную: они выдаются случайно и никогда не противоречат друг другу (конфликтующие сочетания исключены).","The pair cannot be chosen manually: modifiers are rolled randomly and never contradict each other (conflicting combinations are excluded)."
+KEY_GUIDE_RANDOM_MODIFIERS_COUNT,"Значки действующих модификаторов закреплены у счётчика волн в бою: наведите или нажмите на значок, чтобы прочитать описание.","Active modifier chips stay pinned next to the wave counter in battle: hover or tap a chip to read its description."
 KEY_GUIDE_TAB_FRIENDS,Друзья,Friends
 KEY_GUIDE_FRIENDS_TITLE,Друзья и таблица лидеров,Friends & Leaderboard
 KEY_GUIDE_FRIENDS_INTRO,"Добавляйте игроков по коду дружбы из профиля, сравнивайте прогресс и обменивайтесь подарками.","Add players using the friend code from your Profile, compare stats, and exchange gifts."
@@ -1778,3 +1783,105 @@ KEY_PVP_SPLASH_VS,ПРОТИВ,VS
 KEY_PVP_AI_COMMANDER,ИИ-Командир,AI Commander
 KEY_PVP_AI_TITLE,ТАКТИЧЕСКИЙ СИНТЕЗ,TACTICAL SYNTHESIS
 KEY_MIRROR_MODE_TITLE,Зеркальный режим,Mirror Mode
+KEY_MODIFIERS_MODE,Случайные модификаторы,Random Modifiers
+KEY_MODIFIERS_MODE_DESC,2 случайных модификатора,2 random modifiers
+KEY_MODIFIERS_TITLE,🎲 СЛУЧАЙНЫЕ МОДИФИКАТОРЫ,🎲 RANDOM MODIFIERS
+KEY_MODIFIERS_SUBTITLE,В этом бою действуют два модификатора. Их эффекты закреплены значками на поле до конца боя.,Two modifiers are active in this battle. Their effects stay pinned on the field until the end.
+KEY_MODIFIERS_RESULT_TITLE,Модификаторы боя:,Battle modifiers:
+KEY_MODIFIERS_PVP_AI,Модификаторы,Modifiers
+KEY_MODIFIERS_SEARCHING,"Поиск соперника · случайные модификаторы","Searching opponent · random modifiers"
+KEY_MOD_CAT_ECONOMY,Экономика и строительство,Economy & building
+KEY_MOD_CAT_WAVES,Враги и волны,Enemies & waves
+KEY_MOD_CAT_TOWERS,"Башни, база и урон","Towers, base & damage"
+KEY_MOD_CAT_SPELLS,"Заклинания, Энергия Ядра и поле","Spells, Core Energy & field"
+KEY_MOD_CAT_BAD,Откровенно плохой модификатор,Downright bad modifier
+KEY_MOD_1_NAME,Стартовый бум,Starting Boom
+KEY_MOD_1_DESC,"+150% стартового золота, но доход с убийств врагов −20%.","+150% starting gold, but kill income −20%."
+KEY_MOD_2_NAME,"Скидка на стройку, дорогая прокачка","Cheap Building, Pricey Upgrades"
+KEY_MOD_2_DESC,"Постройка новых башен дешевле на 25%, но боевые улучшения (2..10 ур.) дороже на 20%.","New towers cost 25% less, but battle upgrades (lvl 2..10) cost 20% more."
+KEY_MOD_3_NAME,Малый гарнизон,Small Garrison
+KEY_MOD_3_DESC,"На карте нельзя держать более 10 башен, но все построенные башни получают +15% урона.","No more than 10 towers on the map, but every built tower deals +15% damage."
+KEY_MOD_4_NAME,Форсированный марш,Forced March
+KEY_MOD_4_DESC,"Все враги, кроме боссов, быстрее на 20%, но имеют на 15% меньше HP.",All non-boss enemies are 20% faster but have 15% less HP.
+KEY_MOD_5_NAME,Бронированная орда,Armored Horde
+KEY_MOD_5_DESC,"Враги имеют +25% HP, но движутся на 15% медленнее.",Enemies have +25% HP but move 15% slower.
+KEY_MOD_6_NAME,Двойной натиск,Double Onslaught
+KEY_MOD_6_DESC,"На каждой волне на 35% больше обычных врагов, спавн идёт чаще (выше суммарный доход).",35% more regular enemies per wave with a shorter spawn interval (more total income).
+KEY_MOD_7_NAME,Эхо босса,Boss Echo
+KEY_MOD_7_DESC,Боссы появляются парой: два босса с 65% HP вместо одного целого.,Bosses come in pairs: two bosses at 65% HP instead of one full one.
+KEY_MOD_8_NAME,Критическая аномалия,Critical Anomaly
+KEY_MOD_8_DESC,"Шанс критического удара всех башен +15%, но обычный (некритический) урон −15%.","All towers gain +15% crit chance, but normal (non-crit) damage is 15% lower."
+KEY_MOD_9_NAME,"Малый радиус, высокий темп","Short Range, High Rate"
+KEY_MOD_9_DESC,"Дальность атаки башен −15%, но скорость атаки +22%.","Tower range −15%, but attack speed +22%."
+KEY_MOD_10_NAME,Дальнобойная оборона,Long-Range Defense
+KEY_MOD_10_DESC,"Радиус атаки башен +20%, но скорострельность −10%.","Tower range +20%, but fire rate −10%."
+KEY_MOD_11_NAME,Ярость башен,Tower Fury
+KEY_MOD_11_DESC,Урон каждой башни растёт на +2% за каждые 10% потерянного здоровья базы.,Each tower's damage grows by +2% for every 10% of base HP lost.
+KEY_MOD_12_NAME,Хрупкая база,Fragile Base
+KEY_MOD_12_DESC,"База имеет только 5 HP вместо 10, но за каждую волну без прорывов даётся +40 золота.","The base has only 5 HP instead of 10, but every wave without a breach pays +40 gold."
+KEY_MOD_13_NAME,Энергетический прилив,Energy Surge
+KEY_MOD_13_DESC,"Накопление Энергии Ядра ускорено в 2 раза, перезарядка заклинания −35%.",Core Energy charges twice as fast and spell cooldown is 35% shorter.
+KEY_MOD_14_NAME,Энергетический голод,Energy Hunger
+KEY_MOD_14_DESC,"Стоимость заклинания в Энергии Ядра выше на 25%, но его урон и длительность +40%.","Spell Energy cost is 25% higher, but its damage and duration are +40%."
+KEY_MOD_15_NAME,Рунический шторм,Runic Storm
+KEY_MOD_15_DESC,"На карте появляется до 5 случайных Клеток Силы, каждые 5 волн их типы перемешиваются.",Up to 5 random Runic Plates appear on the map; their types are reshuffled every 5 waves.
+KEY_MOD_16_NAME,Толстокожие монстры,Thick-Hided Monsters
+KEY_MOD_16_DESC,"Все враги, включая боссов, имеют +25% к максимальному запасу HP без снижения скорости.","All enemies, bosses included, get +25% max HP with no speed penalty."
+KEY_MOD_17_NAME,Стремительный натиск,Swift Onslaught
+KEY_MOD_17_DESC,Все обычные враги двигаются на 18% быстрее без уменьшения их HP.,All regular enemies move 18% faster with no HP reduction.
+KEY_MOD_18_NAME,Скудная добыча,Meager Loot
+KEY_MOD_18_DESC,Доход золота за убийство врагов снижен на 25% без повышения стартового капитала.,Gold from kills is 25% lower with no starting capital increase.
+KEY_MOD_19_NAME,Дорогая модернизация,Costly Modernization
+KEY_MOD_19_DESC,Стоимость всех боевых улучшений башен (2..10 ур.) увеличена на 25%.,All battle upgrades (lvl 2..10) cost 25% more.
+KEY_MOD_20_NAME,Истощение Ядра,Core Depletion
+KEY_MOD_20_DESC,"Накопление Энергии Ядра замедлено на 30%, а перезарядка заклинаний увеличена на 25%.",Core Energy charges 30% slower and spell cooldown is 25% longer.
+KEY_MOD_POLARITY_GOOD,плюс к бою,beneficial
+KEY_MOD_POLARITY_BAD,минус к бою,harmful
+
+KEY_DUEL_LOBBY_TITLE,Приватное лобби,Private lobby
+KEY_DUEL_LOBBY_SUBTITLE,"Дружеская дуэль по коду приглашения: рейтинг не меняется, случайные модификаторы отключены.","Friendly duel by invite code: rating is unaffected, random modifiers are disabled."
+KEY_DUEL_CODE_LABEL,Код приглашения: %s,Invite code: %s
+KEY_DUEL_COPY,Копировать,Copy
+KEY_DUEL_COPIED,Код скопирован,Code copied
+KEY_DUEL_CREATE,Создать лобби,Create lobby
+KEY_DUEL_JOIN,Войти,Join
+KEY_DUEL_JOIN_HINT,"Код приглашения, например ABC-234","Invite code, e.g. ABC-234"
+KEY_DUEL_RULES_TITLE,Правила дуэли,Duel rules
+KEY_DUEL_DECK_OWN,Своя колода,Own deck
+KEY_DUEL_DECK_STANDARD,Турнирный стандарт,Tournament standard
+KEY_DUEL_DECK_MIRROR,Зеркальные колоды,Mirror decks
+KEY_DUEL_BOSS_RACE,Гонка с боссом,Boss race
+KEY_DUEL_RUNES,Клетки Силы,Rune cells
+KEY_DUEL_BOSS_RACE_ON,Гонка с боссом включена,Boss race enabled
+KEY_DUEL_BOSS_RACE_OFF,Гонка с боссом отключена,Boss race disabled
+KEY_DUEL_RUNES_ON,Клетки Силы включены,Rune cells enabled
+KEY_DUEL_RUNES_OFF,Клетки Силы отключены,Rune cells disabled
+KEY_DUEL_WAITING,Ожидаем соперника: отправьте другу код приглашения.,Waiting for the opponent: send the invite code to your friend.
+KEY_DUEL_IN_ROOM,"Вы в приватной комнате. Ждём, пока хост начнёт дуэль.",You are in the private room. Waiting for the host to start.
+KEY_DUEL_LEAVE,Выйти из лобби,Leave lobby
+KEY_DUEL_FRIENDS_TITLE,Пригласить друга,Invite a friend
+KEY_DUEL_INVITE,Вызвать,Call out
+KEY_DUEL_INVITE_SENT,Приглашение отправлено,Invite sent
+KEY_DUEL_NO_FRIENDS,Список друзей пуст — передайте код вручную.,Friend list is empty - share the code manually.
+KEY_DUEL_BAD_CODE,Неверный код приглашения,Invalid invite code
+KEY_DUEL_FOUND,Соперник найден! Загрузка боя…,Opponent found! Loading the battle...
+KEY_DUEL_INVITE_RECEIVED,вызывает вас на дуэль,challenges you to a duel
+KEY_DUEL_ACCEPT,Принять,Accept
+KEY_DUEL_DECLINE,Отклонить,Decline
+KEY_DUEL_MENU_BUTTON,⚔️ Дуэль,⚔️ Duel
+KEY_DUEL_ACTION,Вызвать на дуэль,Challenge to a duel
+KEY_DUEL_CREATED,Лобби создано: отправьте код другу.,Lobby created: send the code to your friend.
+KEY_DUEL_JOINED,Вы вошли в приватную комнату.,You joined the private room.
+KEY_DUEL_RULES_CHANGED,"Правила изменены — код обновлён, отправьте его другу заново.","Rules changed - the code is new, send it to your friend again."
+KEY_DUEL_INVITE_HINT,Дружеская дуэль: без рейтинга и без модификаторов.,Friendly duel: no rating and no modifiers.
+KEY_DUEL_LOBBY_CLOSED,Это лобби больше не существует: хост закрыл комнату.,This lobby no longer exists: the host closed the room.
+KEY_DUEL_CODE_BUSY,Такой код уже занят. Создайте новое лобби.,This code is already in use. Create a new lobby.
+KEY_DUEL_LOBBY_FULL,В этом лобби уже есть второй игрок.,This lobby already has a second player.
+KEY_NET_CONNECTION_LOST,Связь потеряна. Переподключаемся…,Connection lost. Reconnecting…
+KEY_NET_RECONNECTING,Переподключение: попытка %d из %d,Reconnecting: attempt %d of %d
+KEY_NET_RECONNECTED,Связь восстановлена.,Connection restored.
+KEY_NET_RECONNECT_FAILED,Не удалось восстановить связь с боем.,Could not restore the battle connection.
+KEY_NET_OPPONENT_LOST,Соперник потерял связь. Ждём возвращения…,The opponent lost connection. Waiting for them…
+KEY_NET_OPPONENT_BACK,Соперник вернулся в бой.,The opponent is back in battle.
+KEY_NET_TO_MENU,Выйти в меню,Back to menu
+KEY_NET_KEEP_PLAYING,Продолжить бой,Keep fighting

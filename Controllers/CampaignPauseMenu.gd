@@ -32,7 +32,7 @@ func _input(event: InputEvent) -> void:
 	# Escape works even when the project's InputMap was not replaced or differs.
 	if not (event is InputEventKey and event.pressed and not event.echo and (event.keycode == KEY_ESCAPE or event.physical_keycode == KEY_ESCAPE)):
 		return
-	if not is_instance_valid(game_scene) or GameSession.game_mode not in [GameConstants.GameMode.CAMPAIGN, GameConstants.GameMode.SANDBOX]:
+	if not is_instance_valid(game_scene) or GameSession.game_mode not in [GameConstants.GameMode.CAMPAIGN, GameConstants.GameMode.SANDBOX, GameConstants.GameMode.RANDOM_MODIFIERS]:
 		return
 	var end_controller = game_scene.get("game_end_controller")
 	if is_instance_valid(end_controller) and "game_ended" in end_controller and end_controller.game_ended:
@@ -150,6 +150,6 @@ func _exit_to_map() -> void:
 	get_tree().paused = false
 	var is_mobile := OS.get_name() in ["Android", "iOS"]
 	var destination := "res://Scenes/Mobile/company_world_mobile.tscn" if is_mobile else "res://Scenes/UI/company_world.tscn"
-	if GameSession.game_mode == GameConstants.GameMode.SANDBOX:
+	if GameSession.game_mode in [GameConstants.GameMode.SANDBOX, GameConstants.GameMode.RANDOM_MODIFIERS]:
 		destination = "res://Scenes/Mobile/Menu_mobile.tscn" if is_mobile else "res://Scenes/UI/Menu.tscn"
 	get_tree().change_scene_to_file(destination)

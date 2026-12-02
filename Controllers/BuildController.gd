@@ -13,6 +13,29 @@ var build_tile
 func initialize(scene):
 	main_scene = scene
 
+func is_tower_limit_reached() -> bool:
+	if ModifierSystem == null or not ModifierSystem.is_active():
+		return false
+	var limit: int = ModifierSystem.get_max_towers()
+	if limit <= 0:
+		return false
+	return count_player_towers() >= limit
+
+func count_player_towers() -> int:
+	var count: int = 0
+	for bucket in ResourceManager.list_turret:
+		if not (bucket is Array):
+			continue
+		for tower in bucket:
+			if is_instance_valid(tower) and not AudioManager.to_bool(tower.get("is_opponent")) and not AudioManager.to_bool(tower.get("_is_ai_tower")) and not AudioManager.to_bool(tower.get("is_phantom_clone")):
+				count += 1
+	return count
+
+func apply_build_cost_modifiers(cost: float) -> float:
+	if ModifierSystem == null or not ModifierSystem.is_active():
+		return cost
+	return MathUtils.round_to_dec(cost * ModifierSystem.get_build_cost_mult(), 1)
+
 func initiate_build_mode(tower_type: String, tower_index: int) -> bool:
 	TowerSynthesis.cancel_pending_selection(main_scene, true)
 	if is_instance_valid(main_scene) and "spell_controller" in main_scene and is_instance_valid(main_scene.spell_controller) and bool(main_scene.spell_controller.is_aiming):
@@ -40,6 +63,10 @@ func initiate_build_mode(tower_type: String, tower_index: int) -> bool:
 	elif GameSession.get_battle_mastery_lvl(DataManager.keys[tower_index - 1]) >= 3:
 		cost = MathUtils.round_to_dec(cost * (1 - GameConstants.CARDS_MASTERY_MODIFICATOR_LVL[2][0]), 1)
 
+	cost = apply_build_cost_modifiers(cost)
+	if is_tower_limit_reached():
+		AudioManager.play_combat_sfx("tower_invalid", main_scene)
+		return false
 	if GameSession.current_money_in_game_session < cost:
 		AudioManager.play_combat_sfx("tower_invalid", main_scene)
 		return false
@@ -138,6 +165,10 @@ func verify_and_build():
 			required_cost = MimicTower.get_mimic_build_cost_for_session(base_cost)
 		elif GameSession.get_battle_mastery_lvl(DataManager.keys[tower_index]) >= 3:
 			required_cost = MathUtils.round_to_dec(required_cost * (1 - GameConstants.CARDS_MASTERY_MODIFICATOR_LVL[2][0]), 1)
+		required_cost = apply_build_cost_modifiers(required_cost)
+		if is_tower_limit_reached():
+			AudioManager.play_combat_sfx("tower_invalid", main_scene)
+			return
 		if GameSession.current_money_in_game_session < required_cost:
 			AudioManager.play_combat_sfx("tower_invalid", main_scene)
 			return

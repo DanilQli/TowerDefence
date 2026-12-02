@@ -247,6 +247,75 @@ func end_game():
 
 	GameSession.current_game_score = 0
 
+## Награда: только золото и случайные карты (без алмазов и бонусных сундуков).
+func end_game_modifiers(win_by_waves: bool = true):
+	if GameSession.game_mode in [GameConstants.GameMode.PVP, GameConstants.GameMode.PVP_AI]:
+		return
+	if game_ended:
+		return
+	TowerSynthesis.cancel_pending_selection(main_scene, true)
+	game_ended = true
+	tasks()
+	get_tree().paused = true
+	end = END_GAME_SCENE.instantiate()
+
+	var score: int = int(GameSession.current_game_score)
+	if score > ResourceManager.best_score:
+		ResourceManager.best_score = score
+		DataManager.data["SettingsGame"]["best_score"] = score
+
+	var is_win: bool = win_by_waves and GameSession.base_health > 0
+	var waves_cleared: int = GameConstants.get_sandbox_waves_cleared(int(GameSession.current_wave), is_win)
+	var earned_coins: int = GameConstants.get_modifiers_gold_reward(score, waves_cleared, is_win)
+	_pending_card_counts = GameConstants.get_modifiers_card_rewards(waves_cleared)
+	_pending_chest_item_id = GameConstants.BATTLE_CHEST_ITEM_ID
+
+	DataManager.add_data_money(earned_coins)
+	DataManager.data["Resources"]["money"] = DataManager.data_money
+	DataManager.write_file()
+	if ProfileManager:
+		ProfileManager.record_battle_result(
+			GameConstants.GameMode.RANDOM_MODIFIERS,
+			is_win,
+			waves_cleared,
+			int(TasksManager.battle_damage),
+			int(GameSession.session_enemies_killed),
+			_count_built_player_towers()
+		)
+
+	stars_earned = 0 if not is_win else 1
+	end.get_node("Panel/MarginContainer/VBoxContainer/HBoxScore/Label2").text = MathUtils.format_int(score)
+	end.get_node("Panel/MarginContainer/VBoxContainer/HBoxCoin/Label2").text = MathUtils.format_int(earned_coins)
+	end.get_node("Panel/MarginContainer/VBoxContainer/HBoxScoreBest/Label2").text = MathUtils.format_int(int(ResourceManager.best_score))
+
+	end.get_node("Panel/MarginContainer/VBoxContainer/HBoxContainer/TextureButton_1").pressed.connect(restart)
+	end.get_node("Panel/MarginContainer/VBoxContainer/HBoxContainer/TextureButton_2").pressed.connect(exit_menu)
+
+	main_scene.get_node("UI").add_child(end)
+	AudioManager.on_battle_finished(is_win)
+	_apply_end_theme_and_anim(end, is_win, -1)
+	_add_modifiers_summary_label(end)
+	GameSession.current_game_score = 0
+
+func _add_modifiers_summary_label(modal: Control) -> void:
+	if not is_instance_valid(modal) or ModifierSystem == null or not ModifierSystem.is_active():
+		return
+	var vbox := modal.get_node_or_null("Panel/MarginContainer/VBoxContainer")
+	if not is_instance_valid(vbox):
+		return
+	var lines: Array[String] = []
+	for mod_id in ModifierSystem.active:
+		lines.append("%s %s" % [ModifierSystem.get_symbol(mod_id), ModifierSystem.get_modifier_name(mod_id)])
+	var lbl := Label.new()
+	lbl.name = "ModifiersSummary"
+	lbl.text = tr("KEY_MODIFIERS_RESULT_TITLE") + "\n" + ", ".join(lines)
+	lbl.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	lbl.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	lbl.add_theme_font_size_override("font_size", Typography.D_BODY_SM)
+	lbl.add_theme_color_override("font_color", Color(0.72, 0.88, 1.0, 1.0))
+	vbox.add_child(lbl)
+	vbox.move_child(lbl, mini(2, vbox.get_child_count() - 1))
+
 func tasks():
 	TasksManager.finish_battle(GameSession.base_health > 0)
 	TasksManager.win_several_times.pop_at(0)
@@ -277,7 +346,7 @@ func _execute_restart() -> void:
 	GameSession.current_wave = 0
 	GameSession.current_game_score = 0
 	GameSession.current_money_in_game_session = GameConstants.get_campaign_starting_money(GameSession.current_level) if GameSession.game_mode == GameConstants.GameMode.CAMPAIGN else 500.0
-	GameSession.base_health = 10
+	GameSession.base_health = ModifierSystem.get_base_hp_override() if GameSession.game_mode == GameConstants.GameMode.RANDOM_MODIFIERS else 10
 	GameSession.speed_game = GameConstants.SPEED_NORMAL_GAME_SESSION
 	Engine.set_time_scale(GameConstants.SPEED_NORMAL_GAME_SESSION)
 	UiManager.list_open_menu_turrets = []

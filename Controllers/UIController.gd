@@ -34,7 +34,7 @@ func initialize(scene, flag=true):
 	if is_player:
 		if not GameSession.money_in_game_session_changed.is_connected(_on_money_changed):
 			GameSession.money_in_game_session_changed.connect(_on_money_changed)
-		GameSession.current_money_in_game_session = GameConstants.get_campaign_starting_money(GameSession.current_level) if GameSession.game_mode == GameConstants.GameMode.CAMPAIGN else 500.0
+		GameSession.current_money_in_game_session = get_starting_money_for_mode()
 	elif GameSession.money_in_game_session_changed.is_connected(_on_money_changed):
 		GameSession.money_in_game_session_changed.disconnect(_on_money_changed)
 
@@ -71,6 +71,14 @@ func initialize(scene, flag=true):
 	if is_player:
 		_update_speed_up_visuals()
 		_on_money_changed()
+
+func get_starting_money_for_mode() -> float:
+	if GameSession.game_mode == GameConstants.GameMode.RANDOM_MODIFIERS:
+		var base: float = GameConstants.get_campaign_starting_money(maxi(1, ModifierSystem.battle_level))
+		return MathUtils.round_to_dec(base * ModifierSystem.get_start_gold_mult(), 1)
+	if GameSession.game_mode == GameConstants.GameMode.CAMPAIGN:
+		return GameConstants.get_campaign_starting_money(GameSession.current_level)
+	return 500.0
 
 func _exit_tree() -> void:
 	if GameSession and GameSession.money_in_game_session_changed.is_connected(_on_money_changed):
@@ -168,6 +176,8 @@ func _on_money_changed():
 				cost = MimicTower.get_mimic_build_cost_for_session(base_cost)
 			elif GameSession.get_battle_mastery_lvl(DataManager.keys[tower_idx - 1]) >= 3:
 				cost = MathUtils.round_to_dec(cost * (1 - GameConstants.CARDS_MASTERY_MODIFICATOR_LVL[2][0]), 1)
+			if ModifierSystem != null and ModifierSystem.is_active():
+				cost = MathUtils.round_to_dec(cost * ModifierSystem.get_build_cost_mult(), 1)
 
 			var affordable: bool = GameSession.current_money_in_game_session >= cost
 			var cost_label_path = "UI/HUD/BuldBar/Tower_" + str(index) + "/Color/Cost"

@@ -787,6 +787,10 @@ func _test_shell_flight_and_mastery() -> void:
 
 
 func _new_echoarchive() -> EchoarchiveTower:
+	var pinned_data: Dictionary = DataManager.tower_data.get("Turret_20T1", {}).duplicate(true)
+	pinned_data["mastery_lvl"] = 0
+	pinned_data["mastery_xp"] = 0
+	DataManager.tower_data["Turret_20T1"] = pinned_data
 	var result := TurretFactory.create_turret("Turret_20T1", Vector2.ZERO)
 	if result == null:
 		return null
@@ -2024,6 +2028,9 @@ func _make_ability_tower(turret_id: String, pos: Vector2, map_root: Node, abilit
 	existing_td["cards"] = 0
 	existing_td["ability"] = ability_arr.duplicate()
 	existing_td["ability_choices"] = choices.duplicate(true)
+	# Набор тестов не должен зависеть от прокачки мастерства в профиле игрока.
+	existing_td["mastery_lvl"] = 0
+	existing_td["mastery_xp"] = 0
 	DataManager.tower_data[turret_id] = existing_td
 	var t := TurretFactory.create_turret(turret_id, pos)
 	if t == null:
@@ -4370,7 +4377,7 @@ func _test_ui_format_guide_pvp_career_fixes() -> void:
 	TasksManager.daily_task_career_you = saved_career_you
 	await get_tree().process_frame
 
-	# 6. Resource Guide 17 sections + 20 towers + 25 spells + clean text in RU & EN
+	# 6. Resource Guide 18 sections + 20 towers + 25 spells + clean text in RU & EN
 	for loc in ["ru", "en"]:
 		TranslationServer.set_locale(loc)
 		get_window().size = Vector2i(1600, 900)
@@ -4380,7 +4387,8 @@ func _test_ui_format_guide_pvp_career_fixes() -> void:
 		await get_tree().process_frame
 		var tc_d: Node = gd.find_child("TowerCards", true, false)
 		var sc_d: Node = gd.find_child("SpellCards", true, false)
-		_check(gd.section_nodes.size() == 17 and tc_d != null and tc_d.get_child_count() == 20 and sc_d != null and sc_d.get_child_count() == 25, "Desktop ResourceGuide shows 17 sections, 20 towers, 25 spells in " + loc)
+		var mc_d: Node = gd.find_child("ModifierCards", true, false)
+		_check(gd.section_nodes.size() == 18 and tc_d != null and tc_d.get_child_count() == 20 and sc_d != null and sc_d.get_child_count() == 25 and mc_d != null and mc_d.get_child_count() == ModifierSystem.MOD_ORDER.size(), "Desktop ResourceGuide shows 18 sections, 20 towers, 25 spells, all modifiers in " + loc)
 		gd.queue_free()
 		await get_tree().process_frame
 
@@ -4391,7 +4399,8 @@ func _test_ui_format_guide_pvp_career_fixes() -> void:
 		await get_tree().process_frame
 		var tc_m: Node = gm.find_child("TowerCards", true, false)
 		var sc_m: Node = gm.find_child("SpellCards", true, false)
-		_check(gm.section_nodes.size() == 17 and tc_m != null and tc_m.get_child_count() == 20 and sc_m != null and sc_m.get_child_count() == 25, "Mobile ResourceGuide shows 17 sections, 20 towers, 25 spells in " + loc)
+		var mc_m: Node = gm.find_child("ModifierCards", true, false)
+		_check(gm.section_nodes.size() == 18 and tc_m != null and tc_m.get_child_count() == 20 and sc_m != null and sc_m.get_child_count() == 25 and mc_m != null and mc_m.get_child_count() == ModifierSystem.MOD_ORDER.size(), "Mobile ResourceGuide shows 18 sections, 20 towers, 25 spells, all modifiers in " + loc)
 		gm.queue_free()
 		await get_tree().process_frame
 
