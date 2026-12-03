@@ -34,6 +34,7 @@ func _ready() -> void:
 	_test_wave_preparation()
 	_test_mode_selectors()
 	_test_pvp_submode()
+	await _test_countdown_and_mode_ui()
 	await _test_tower_multipliers()
 	await _test_game_scene_smoke()
 
@@ -237,6 +238,53 @@ func _test_mode_selectors() -> void:
 				title = btn.get_node_or_null("HBox/TextBox/TitleLabel")
 			_check(is_instance_valid(title) and str(title.text) == "KEY_MODIFIERS_MODE", "кнопка режима подписана локализованным ключом: " + scene_path)
 		dialog.queue_free()
+
+func _test_countdown_and_mode_ui() -> void:
+	print("[start countdown]")
+	var prev_locale: String = TranslationServer.get_locale()
+	for loc in ["ru", "en"]:
+		TranslationServer.set_locale(loc)
+		_check(tr("KEY_MODIFIERS_MODE").begins_with("PVP:"),
+			"%s название режима модификаторов начинается с «PVP:» (%s)" % [loc, tr("KEY_MODIFIERS_MODE")])
+	TranslationServer.set_locale(prev_locale)
+
+	_check(is_equal_approx(PvPStartCountdown.STEP_SECONDS * float(PvPStartCountdown.STEPS), 3.0),
+		"отсчёт перед боем длится ровно 3 секунды")
+
+	var reached: Dictionary = {"finished": false, "value": -1}
+	var countdown = PvPStartCountdown.show_for(self, false, 0.0, 0.05)
+	_check(is_instance_valid(countdown), "отсчёт 3-2-1 создаётся поверх боя")
+	if is_instance_valid(countdown):
+		_check(countdown.mouse_filter == Control.MOUSE_FILTER_STOP,
+			"во время отсчёта клики не проходят на карту")
+		_check(countdown.current_value() == PvPStartCountdown.STEPS,
+			"отсчёт начинается с последней цифры")
+		countdown.finished.connect(func() -> void:
+			reached["value"] = countdown.current_value()
+			reached["finished"] = true, CONNECT_ONE_SHOT)
+		var deadline: int = Time.get_ticks_msec() + 4000
+		while Time.get_ticks_msec() < deadline and not bool(reached["finished"]):
+			await get_tree().process_frame
+		_check(bool(reached["finished"]), "отсчёт завершается сигналом finished")
+		_check(int(reached["value"]) == 0, "после трёх цифр показывается «В БОЙ!»")
+		_check(is_equal_approx(Engine.time_scale, 1.0), "отсчёт не меняет Engine.time_scale")
+
+		# Ввод отдаётся бою сразу после «В БОЙ!».
+		_check(countdown.mouse_filter == Control.MOUSE_FILTER_IGNORE,
+			"после старта отсчёт больше не перехватывает ввод")
+
+	# Мобильный экран выбора режима закрывается для всех онлайновых режимов.
+	var packed: PackedScene = load("res://Scenes/Mobile/choose_game_mode_mobile.tscn") as PackedScene
+	var dialog: Node = packed.instantiate()
+	add_child(dialog)
+	await get_tree().process_frame
+	for idx in [3, 5, 6]:
+		_check(dialog.closes_screen_for(idx), "после запуска режима %d экран выбора закрывается" % idx)
+	for idx in [1, 2, 4]:
+		_check(not dialog.closes_screen_for(idx), "режим %d уводит на другую сцену без закрытия" % idx)
+	dialog.queue_free()
+	await get_tree().process_frame
+	TranslationServer.set_locale(prev_locale)
 
 func _test_pvp_submode() -> void:
 	print("[pvp submode]")

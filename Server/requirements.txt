@@ -1,0 +1,2 @@
+# websockets>=14: нужен новый API process_request/respond (HTTP /healthz и /stats)
+websockets>=14

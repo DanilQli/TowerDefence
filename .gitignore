@@ -7,3 +7,7 @@ Scenes/
 .idea/
 android/
 *.exe
+
+# Firebase-ключ Android и локальные настройки экспорта не должны попадать в репозиторий
+google-services.json
+export_presets.cfg

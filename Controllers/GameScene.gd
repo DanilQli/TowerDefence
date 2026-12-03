@@ -16,6 +16,8 @@ var _path_root: Node = null
 var _stats_panel = null
 
 func _ready():
+	if FriendsService != null:
+		FriendsService.set_battle_active(true)
 	GameSession.reset_battle_runtime_state()
 	if GameSession.game_mode == GameConstants.GameMode.RANDOM_MODIFIERS:
 		ModifierSystem.start_new_battle_run()
@@ -82,6 +84,8 @@ func _ready():
 		_stats_panel.game_scene = self
 
 func _exit_tree() -> void:
+	if FriendsService != null:
+		FriendsService.set_battle_active(false)
 	TowerSynthesis.cancel_pending_selection(self, false)
 
 func _process(_delta):

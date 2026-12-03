@@ -5177,6 +5177,14 @@ func _test_stage5_daily_gifts() -> void:
 	var m_scroll: ScrollContainer = mobile_ui.find_child("CalendarScroll", true, false) as ScrollContainer
 	_check(is_instance_valid(mobile_ui.get_node_or_null("Frame/BgLayer/BgArt")) and is_instance_valid(mobile_ui.find_child("HeroClaimButton", true, false)), "Mobile DailyGifts renders custom background and HeroClaimButton")
 	_check(is_instance_valid(m_scroll) and is_instance_valid(m_scroll.get_node_or_null("_MobileScrollDriver")), "Mobile DailyGifts CalendarScroll attaches _MobileScrollDriver")
+	var m_grid: GridContainer = mobile_ui.find_child("DaysGrid", true, false) as GridContainer
+	_check(is_instance_valid(m_grid) and m_grid.columns == 3, "Mobile DailyGifts lays out 3 day cards per row")
+	if is_instance_valid(m_grid) and m_grid.get_child_count() > 0:
+		var first_card: Control = m_grid.get_child(0) as Control
+		var second_card: Control = m_grid.get_child(1) as Control
+		_check(is_instance_valid(first_card) and first_card.custom_minimum_size.y >= 250.0, "Mobile DailyGifts day cards are taller (>=250px)")
+		_check(is_instance_valid(second_card) and absf(second_card.size.x - first_card.size.x) <= 1.0, "Mobile DailyGifts day cards share equal width")
+		_check(first_card.size.x >= 200.0, "Mobile DailyGifts day cards are wider with 3 columns (%.0f px)" % first_card.size.x)
 	mobile_ui.queue_free()
 
 	# Check Menu scenes contain the Daily Gift buttons and badge placement works cleanly

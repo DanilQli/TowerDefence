@@ -1780,10 +1780,12 @@ KEY_EXCH_D2T_L,Знамя Славы (+13%),Banner of Glory (+13%)
 KEY_EXCH_G2D_W,Малый ларец алмазов,Small Diamond Casket
 KEY_EXCH_G2D_W_DESC,Обмен золота на алмазы · строгий лимит 1 раз в неделю,Trade gold for diamonds · strict 1/week limit
 KEY_PVP_SPLASH_VS,ПРОТИВ,VS
+KEY_PVP_COUNTDOWN_READY,ПРИГОТОВЬТЕСЬ,GET READY
+KEY_PVP_COUNTDOWN_GO,В БОЙ!,FIGHT!
 KEY_PVP_AI_COMMANDER,ИИ-Командир,AI Commander
 KEY_PVP_AI_TITLE,ТАКТИЧЕСКИЙ СИНТЕЗ,TACTICAL SYNTHESIS
 KEY_MIRROR_MODE_TITLE,Зеркальный режим,Mirror Mode
-KEY_MODIFIERS_MODE,Случайные модификаторы,Random Modifiers
+KEY_MODIFIERS_MODE,PVP: Случайные модификаторы,PVP: Random Modifiers
 KEY_MODIFIERS_MODE_DESC,2 случайных модификатора,2 random modifiers
 KEY_MODIFIERS_TITLE,🎲 СЛУЧАЙНЫЕ МОДИФИКАТОРЫ,🎲 RANDOM MODIFIERS
 KEY_MODIFIERS_SUBTITLE,В этом бою действуют два модификатора. Их эффекты закреплены значками на поле до конца боя.,Two modifiers are active in this battle. Their effects stay pinned on the field until the end.
@@ -1885,3 +1887,5 @@ KEY_NET_OPPONENT_LOST,Соперник потерял связь. Ждём во�
 KEY_NET_OPPONENT_BACK,Соперник вернулся в бой.,The opponent is back in battle.
 KEY_NET_TO_MENU,Выйти в меню,Back to menu
 KEY_NET_KEEP_PLAYING,Продолжить бой,Keep fighting
+KEY_NET_UPDATE_REQUIRED,Игра обновилась на сервере (версия %s). Установите обновление игры.,The game server was updated (version %s). Please update the game.
+KEY_NET_AUTH_FAILED,Сервер не принял вход по аккаунту. Войдите заново.,The server rejected your account session. Please sign in again.

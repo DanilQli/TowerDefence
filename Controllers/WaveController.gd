@@ -85,7 +85,8 @@ func _reshuffle_modifier_runes() -> void:
 	var map_node: Variant = main_scene.get("map_node") if ("map_node" in main_scene) else main_scene.get_node_or_null("Map")
 	if not is_instance_valid(map_node):
 		return
-	RuneSystem.reshuffle_modifier_runes(map_node, randi())
+	# Сид из модификаторов: в PvP клетки переставляются синхронно у обоих игроков.
+	RuneSystem.reshuffle_modifier_runes(map_node, ModifierSystem.get_reshuffle_seed(local_wave))
 	ModifierSystem.notify_runes_reshuffled()
 
 func spawn_enemies(wave: Array, enemy_progress = null):
