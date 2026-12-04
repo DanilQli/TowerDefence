@@ -21,7 +21,7 @@ func _ready():
 	GameSession.reset_battle_runtime_state()
 	if GameSession.game_mode == GameConstants.GameMode.RANDOM_MODIFIERS:
 		ModifierSystem.start_new_battle_run()
-		GameSession.base_health = ModifierSystem.get_base_hp_override()
+		GameSession.start_base_health(ModifierSystem.get_base_hp_override())
 	if GameSession.game_mode == GameConstants.GameMode.CAMPAIGN:
 		DataManager.begin_campaign_attempt_snapshot()
 	TasksManager.begin_battle()

@@ -174,8 +174,46 @@ func _test_navigation() -> void:
 	promo.emit_signal("pressed")
 	await _wait_frames(4)
 	_check(promo_tab.visible and not battle.visible, "нажатие открывает вкладку «Достижения»")
-	_check(holder.visible, "на вкладке «Достижения» кнопка остаётся видимой (ею же закрывается)")
+	# Вкладка достижений нарисована на z_index = 1 и всегда перекрывает плавающую
+	# кнопку, поэтому на своём экране кнопка (и её значок неполученной награды)
+	# должна быть скрыта — иначе значок висит поверх окна списка достижений.
+	_check(not holder.visible, "на вкладке «Достижения» плавающая кнопка и её значок скрыты")
+	await _test_promo_badge_stays_inside_tab(promo)
 	await get_tree().create_timer(0.6).timeout
 	promo.emit_signal("pressed")
 	await _wait_frames(4)
 	_check(battle.visible and not promo_tab.visible, "повторное нажатие возвращает на главный экран")
+	_check(holder.visible, "на главном экране плавающая кнопка снова видна")
+	await _test_promo_badge_visible_on_battle(promo)
+
+
+func _test_promo_badge_stays_inside_tab(promo: Button) -> void:
+	# Значок «есть что забрать» на кнопке достижений живёт в том же слое, что и
+	# значки остальных кнопок, и не должен висеть над окном списка достижений.
+	var juice = load("res://Scenes/Mobile/MobileUIJuice.gd")
+	var badge: Control = juice.set_badge(promo, 1)
+	var bar_btn := _menu.get_node_or_null("BottomBar/HBoxContainer/BtnNavShop") as Button
+	var bottom_badge: Control = null
+	if is_instance_valid(bar_btn):
+		bottom_badge = juice.set_badge(bar_btn, 1)
+	await _wait_frames(2)
+	if not is_instance_valid(badge):
+		_check(false, "значок кнопки «Достижения» не создался")
+		return
+	_check(not badge.is_visible_in_tree(), "значок кнопки «Достижения» не висит над окном достижений")
+	if is_instance_valid(bottom_badge):
+		_check(badge.z_index == bottom_badge.z_index,
+			"z-индекс значка как у остальных кнопок (%d / %d)" % [badge.z_index, bottom_badge.z_index])
+		bottom_badge.visible = false
+
+
+func _test_promo_badge_visible_on_battle(promo: Button) -> void:
+	# На главном экране индикатор неполученной награды должен быть виден как раньше.
+	var juice = load("res://Scenes/Mobile/MobileUIJuice.gd")
+	var badge: Control = juice.set_badge(promo, 1)
+	await _wait_frames(2)
+	if not is_instance_valid(badge):
+		_check(false, "значок кнопки «Достижения» не создался на главном экране")
+		return
+	_check(badge.is_visible_in_tree(), "на главном экране значок «Достижения» виден")
+	badge.visible = false

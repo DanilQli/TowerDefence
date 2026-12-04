@@ -1,0 +1,344 @@
+rules_version = '2';
+
+service cloud.firestore {
+  match /databases/{database}/documents {
+    function signedIn() {
+      return request.auth != null;
+    }
+
+    function shortText(value, maxLength) {
+      return value is string && value.size() <= maxLength;
+    }
+
+    function validRequest(data, requestId) {
+      return data.keys().hasOnly([
+               'from_uid',
+               'from_nickname',
+               'from_code',
+               'to_uid',
+               'to_nickname',
+               'to_code',
+               'request_id',
+               'timestamp'
+             ])
+             && data.keys().hasAll([
+               'from_uid',
+               'from_nickname',
+               'from_code',
+               'to_uid',
+               'to_nickname',
+               'to_code',
+               'request_id',
+               'timestamp'
+             ])
+             && shortText(data.from_uid, 128)
+             && data.from_uid.size() > 0
+             && shortText(data.to_uid, 128)
+             && data.to_uid.size() > 0
+             && data.from_uid != data.to_uid
+             && shortText(data.from_nickname, 64)
+             && shortText(data.to_nickname, 64)
+             && shortText(data.from_code, 16)
+             && shortText(data.to_code, 16)
+             && requestId.matches('^[0-9]{1,32}$')
+             && data.request_id == requestId
+             && data.timestamp is int
+             && data.timestamp > 0;
+    }
+
+    function validCode(data, code) {
+      return code.matches('^[0-9]{8}$')
+             && data.keys().hasOnly([
+               'uid',
+               'nickname',
+               'updated_at'
+             ])
+             && data.keys().hasAll([
+               'uid',
+               'nickname',
+               'updated_at'
+             ])
+             && data.uid == request.auth.uid
+             && shortText(data.nickname, 64)
+             && data.updated_at is int
+             && data.updated_at > 0;
+    }
+
+    // Текущий клиент получает полные профили других игроков по UID.
+    match /users/{uid} {
+      allow get: if signedIn();
+      allow list: if false;
+
+      allow create, update: if signedIn()
+                            && request.auth.uid == uid
+                            && request.resource.data.uid == uid;
+
+      allow delete: if false;
+
+      // НОВОЕ: облачный прогресс users/{uid}/progress/save.
+      // Правила Firestore не наследуются в подколлекции — нужен отдельный блок.
+      match /progress/{docId} {
+        allow get, list: if signedIn()
+                         && request.auth.uid == uid;
+
+        allow create, update: if signedIn()
+                              && request.auth.uid == uid;
+
+        allow delete: if false;
+      }
+    }
+
+    // Общий рейтинг: публичная карточка игрока (ник, аватар, рейтинг, уровень).
+    // Читают все авторизованные, пишет каждый только свою — отсюда и список
+    // в окне «Весь рейтинг», и очки в профиле друга.
+    match /leaderboard/{uid} {
+      allow get, list: if signedIn();
+
+      allow create, update: if signedIn()
+                            && request.auth.uid == uid
+                            && request.resource.data.uid == uid;
+
+      allow delete: if false;
+    }
+
+    match /friend_codes/{code} {
+      allow get: if signedIn();
+      allow list: if false;
+
+      allow create: if signedIn()
+                    && validCode(request.resource.data, code);
+
+      allow update: if signedIn()
+                    && resource.data.uid == request.auth.uid
+                    && validCode(request.resource.data, code);
+
+      allow delete: if false;
+    }
+
+    // Список заявок доступен владельцу.
+    // Конкретную заявку могут читать и удалять её участники.
+    match /friend_requests/{uid}/incoming/{requestId} {
+      allow list: if signedIn()
+                  && request.auth.uid == uid;
+
+      allow get: if signedIn()
+                 && (
+                   request.auth.uid == uid
+                   || resource.data.from_uid == request.auth.uid
+                 );
+
+      allow create: if signedIn()
+                    && request.auth.uid != uid
+                    && request.resource.data.from_uid == request.auth.uid
+                    && request.resource.data.to_uid == uid
+                    && validRequest(request.resource.data, requestId);
+
+      allow update: if false;
+
+      allow delete: if signedIn()
+                    && (
+                      request.auth.uid == uid
+                      || resource.data.from_uid == request.auth.uid
+                    );
+    }
+
+    match /friend_requests/{uid}/sent/{requestId} {
+      allow list: if signedIn()
+                  && request.auth.uid == uid;
+
+      allow get: if signedIn()
+                 && (
+                   request.auth.uid == uid
+                   || resource.data.to_uid == request.auth.uid
+                 );
+
+      allow create: if signedIn()
+                    && request.auth.uid == uid
+                    && request.resource.data.from_uid == uid
+                    && request.resource.data.to_uid != uid
+                    && validRequest(request.resource.data, requestId);
+
+      allow update: if false;
+
+      allow delete: if signedIn()
+                    && (
+                      request.auth.uid == uid
+                      || resource.data.to_uid == request.auth.uid
+                    );
+    }
+
+    // Принимающий заявку должен иметь соответствующую входящую заявку.
+    // Обновлённый клиент записывает request_id в обе записи дружбы.
+    match /friends/{uid}/list/{friendUid} {
+      function validAcceptance() {
+        let actor = request.auth.uid;
+        let other = actor == uid ? friendUid : uid;
+        let reqId = request.resource.data.request_id;
+        let pendingPath = /databases/$(database)/documents/friend_requests/$(actor)/incoming/$(reqId);
+
+        return uid != friendUid
+               && (actor == uid || actor == friendUid)
+               && request.resource.data.friend_uid == friendUid
+               && request.resource.data.status == 'accepted'
+               && request.resource.data.keys().hasOnly([
+                 'request_id',
+                 'friend_uid',
+                 'friend_nickname',
+                 'friend_code',
+                 'status',
+                 'created_at'
+               ])
+               && request.resource.data.keys().hasAll([
+                 'request_id',
+                 'friend_uid',
+                 'friend_nickname',
+                 'friend_code',
+                 'status',
+                 'created_at'
+               ])
+               && shortText(
+                 request.resource.data.friend_nickname,
+                 64
+               )
+               && shortText(
+                 request.resource.data.friend_code,
+                 16
+               )
+               && request.resource.data.created_at is int
+               && request.resource.data.created_at > 0
+               && reqId is string
+               && reqId.matches('^[0-9]{1,32}$')
+               && exists(pendingPath)
+               && get(pendingPath).data.from_uid == other
+               && get(pendingPath).data.to_uid == actor;
+      }
+
+      allow list: if signedIn()
+                  && request.auth.uid == uid;
+
+      allow get: if signedIn()
+                 && (
+                   request.auth.uid == uid
+                   || request.auth.uid == friendUid
+                 );
+
+      allow create, update: if signedIn()
+                            && validAcceptance();
+
+      allow delete: if signedIn()
+                    && (
+                      request.auth.uid == uid
+                      || request.auth.uid == friendUid
+                    );
+    }
+
+    match /gifts/{uid}/inbox/{giftId} {
+      function mutuallyFriends() {
+        return exists(
+                 /databases/$(database)/documents/friends/$(uid)/list/$(request.auth.uid)
+               )
+               && exists(
+                 /databases/$(database)/documents/friends/$(request.auth.uid)/list/$(uid)
+               );
+      }
+
+      allow list, get: if signedIn()
+                       && request.auth.uid == uid;
+
+      allow create: if signedIn()
+                    && request.auth.uid != uid
+                    && request.resource.data.from_uid == request.auth.uid
+                    && request.resource.data.to_uid == uid
+                    && request.resource.data.gift_id == giftId
+                    && request.resource.data.gift_type == 'gold'
+                    && request.resource.data.gift_amount == 50
+                    && request.resource.data.keys().hasOnly([
+                      'gift_id',
+                      'from_uid',
+                      'from_nickname',
+                      'to_uid',
+                      'gift_type',
+                      'gift_amount',
+                      'timestamp'
+                    ])
+                    && request.resource.data.keys().hasAll([
+                      'gift_id',
+                      'from_uid',
+                      'from_nickname',
+                      'to_uid',
+                      'gift_type',
+                      'gift_amount',
+                      'timestamp'
+                    ])
+                    && shortText(
+                      request.resource.data.from_nickname,
+                      64
+                    )
+                    && request.resource.data.timestamp is int
+                    && request.resource.data.timestamp > 0
+                    && mutuallyFriends();
+
+      allow update: if false;
+
+      allow delete: if signedIn()
+                    && request.auth.uid == uid;
+    }
+
+    // НОВОЕ: приглашения на дуэль — duel_invites/{uid}/inbox/{inviteId}.
+    // В правилах этой коллекции не было вовсе, поэтому приглашения отклонялись.
+    match /duel_invites/{uid}/inbox/{inviteId} {
+      function mutuallyFriends() {
+        return exists(
+                 /databases/$(database)/documents/friends/$(uid)/list/$(request.auth.uid)
+               )
+               && exists(
+                 /databases/$(database)/documents/friends/$(request.auth.uid)/list/$(uid)
+               );
+      }
+
+      allow list, get: if signedIn()
+                       && request.auth.uid == uid;
+
+      allow create: if signedIn()
+                    && request.auth.uid != uid
+                    && request.resource.data.from_uid == request.auth.uid
+                    && request.resource.data.to_uid == uid
+                    && request.resource.data.invite_id == inviteId
+                    && request.resource.data.keys().hasOnly([
+                      'invite_id',
+                      'from_uid',
+                      'from_nickname',
+                      'to_uid',
+                      'code',
+                      'rules',
+                      'timestamp'
+                    ])
+                    && request.resource.data.keys().hasAll([
+                      'invite_id',
+                      'from_uid',
+                      'from_nickname',
+                      'to_uid',
+                      'code',
+                      'rules',
+                      'timestamp'
+                    ])
+                    && shortText(
+                      request.resource.data.from_nickname,
+                      64
+                    )
+                    && request.resource.data.code is string
+                    && request.resource.data.code.size() <= 8
+                    && request.resource.data.timestamp is int
+                    && request.resource.data.timestamp > 0
+                    && mutuallyFriends();
+
+      allow update: if false;
+
+      allow delete: if signedIn()
+                    && (
+                      request.auth.uid == uid
+                      || resource.data.from_uid == request.auth.uid
+                    );
+    }
+  }
+}

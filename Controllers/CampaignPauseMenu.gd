@@ -32,7 +32,7 @@ func _input(event: InputEvent) -> void:
 	# Escape works even when the project's InputMap was not replaced or differs.
 	if not (event is InputEventKey and event.pressed and not event.echo and (event.keycode == KEY_ESCAPE or event.physical_keycode == KEY_ESCAPE)):
 		return
-	if not is_instance_valid(game_scene) or GameSession.game_mode not in [GameConstants.GameMode.CAMPAIGN, GameConstants.GameMode.SANDBOX, GameConstants.GameMode.RANDOM_MODIFIERS]:
+	if not is_instance_valid(game_scene):
 		return
 	var end_controller = game_scene.get("game_end_controller")
 	if is_instance_valid(end_controller) and "game_ended" in end_controller and end_controller.game_ended:
@@ -138,13 +138,20 @@ func _show_confirmation(value: bool) -> void:
 	menu_box.visible = not value
 
 func _exit_to_map() -> void:
-	# Leaving is not a victory or a defeat and does not grant rewards.
+	# Леaving не победа и не поражение: наград нет.
+	# Сначала спрашиваем саму сцену — у PvP свой выход (выйти из комнаты).
+	hide()
+	was_paused = false
+	get_tree().paused = false
+	if is_instance_valid(game_scene) and game_scene.has_method("leave_battle_from_pause"):
+		game_scene.call("leave_battle_from_pause")
+		return
 	if GameSession.game_mode == GameConstants.GameMode.CAMPAIGN and DataManager != null:
 		DataManager.discard_campaign_attempt_progress()
 	GameSession.reset_battle_runtime_state()
 	GameSession.current_wave = 0
 	GameSession.current_game_score = 0
-	GameSession.base_health = 10
+	GameSession.start_base_health(10)
 	GameSession.speed_game = GameConstants.SPEED_NORMAL_GAME_SESSION
 	Engine.time_scale = 1.0
 	get_tree().paused = false

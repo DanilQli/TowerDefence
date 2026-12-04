@@ -37,6 +37,19 @@ func _ready() -> void:
 	_test_resources_full_sync()
 	_test_merge_wallet_fields()
 	_test_wallet_trust_rule()
+	_test_cloud_payload_covers_all_progress()
+	_test_progress_score_and_summary()
+	_test_snapshot_replaces_local()
+	await _test_guest_slot_is_offered()
+	_test_should_ask_source()
+	_test_account_switch_anticheat()
+	_test_guest_slot_removed_after_migration()
+	_test_sync_on_every_launch()
+	await _test_source_dialog()
+	await _test_source_dialog_fits()
+	_test_cloud_round_trip()
+	await _test_ui_error_notice()
+	_test_promotion_thresholds()
 	print("=== checks: %d, failures: %d ===" % [_checks, _failures])
 	if _failures == 0:
 		print("PROGRESS_TESTS PASS")
@@ -575,3 +588,444 @@ func _test_wallet_trust_rule() -> void:
 	_check(ProgressSync.wallet_has_local_changes({"money": 900, "diamond": 3}),
 		"заработанная локально валюта не перекрывается облаком")
 	ProgressSync.pushed_wallet = saved_wallet
+
+
+## В облако должно уезжать всё сохранение, кроме настроек устройства.
+func _test_cloud_payload_covers_all_progress() -> void:
+	print("[cloud payload]")
+	BadgeSeen.mark_tower_seen(0, {"have": false, "level": 0, "cards": 0, "ability": [false, false, false]})
+	var payload: Dictionary = ProgressSync.collect()
+	_check(payload.has("BadgeSeen"), "отметки «просмотрено» уезжают в облако")
+	for key in ["Turrets", "Spells", "LevelOption", "Promotion", "PathOfGlory",
+			"Mastery", "Skins", "Tasks", "DailyGifts", "DiamondRewards", "Shop", "Cosmetics"]:
+		_check(payload.has(key), "в облачный снимок входит %s" % key)
+	_check(not payload.has("Settings") and not payload.has("SettingsGame"),
+		"настройки устройства в облако не уезжают")
+	var data_keys: Array = (DataManager.data as Dictionary).keys()
+	var missing: Array = []
+	for key in data_keys:
+		if not payload.has(key) and not ProgressSync.DEVICE_ONLY_KEYS.has(str(key)):
+			missing.append(key)
+	_check(missing.is_empty(), "нет полей прогресса, которые не попадают в облако (%s)" % str(missing))
+	BadgeSeen.clear()
+
+func _test_progress_score_and_summary() -> void:
+	print("[score]")
+	var weak: Dictionary = {
+		"LevelOption": {"level": [true, false, false], "stars": [1, 0, 0]},
+		"Resources": {"money": 100},
+	}
+	var strong: Dictionary = {
+		"LevelOption": {"level": [true, true, true, true], "stars": [3, 2, 3, 1]},
+		"Resources": {"money": 4000},
+		"PathOfGlory": {"level": 4},
+	}
+	_check(ProgressSync.progress_score(strong) > ProgressSync.progress_score(weak),
+		"более пройденный прогресс имеет больший вес")
+	_check(ProgressSync.progress_score({}) <= 0, "пустой снимок весит 0")
+	var summary: Dictionary = ProgressSync.summarize(strong)
+	_check(int(summary.get("levels", 0)) == 4, "в сводке верное число уровней кампании")
+	_check(int(summary.get("stars", 0)) == 9, "в сводке верная сумма звёзд")
+	_check(int(summary.get("coins", 0)) == 4000, "в сводке верные монеты")
+	_check(int(summary.get("glory", 0)) == 4, "в сводке верный уровень славы")
+
+## «Загрузить из облака» = полная замена: локальные числа не переживают загрузку.
+func _test_snapshot_replaces_local() -> void:
+	print("[snapshot]")
+	var saved_money: int = DataManager.data_money
+	var saved_diamond: int = DataManager.data_diamond
+	var saved_language: String = str(DataManager.data.get("SettingsGame", {}).get("language", ""))
+	DataManager.data_money = 9999
+	DataManager.data_diamond = 42
+	var first_tower: String = "Turret_1T1"
+	var cloud: Dictionary = {
+		"Resources": {"money": 100, "diamond": 7, "token": 2, "critical_damage": 150},
+		"Turrets": {first_tower: {"have": false, "level": 0, "cards": 0, "activity": false,
+			"ability": [false, false, false], "mastery_lvl": 0, "mastery_xp": 0}},
+		"LevelOption": {"level": [true, false], "stars": [3, 0]},
+	}
+	var applied: bool = ProgressSync.apply_snapshot(cloud, 12345)
+	_check(applied, "снимок из облака применяется")
+	_check(DataManager.data_money == 100, "монеты взяты из облака, а не локальные 9999")
+	_check(DataManager.data_diamond == 7, "алмазы взяты из облака")
+	_check(DataManager.critical_damage == 150, "критический урон взят из облака")
+	var tower: Dictionary = DataManager.tower_data.get(first_tower, {})
+	_check(not bool(tower.get("have", true)), "состояние башен полностью заменено облачным")
+	_check(ProgressSync.last_cloud_ts == 12345, "метка облака сохранена")
+	var language_after: String = str(DataManager.data.get("SettingsGame", {}).get("language", ""))
+	_check(language_after == saved_language, "язык устройства не сбросился загрузкой из облака")
+	_check(not DataManager.data.has("Settings") or typeof(DataManager.data["Settings"]) == TYPE_DICTIONARY,
+		"настройки сложности остаются валидными")
+	# возвращаем состояние теста
+	DataManager.data_money = saved_money
+	DataManager.data_diamond = saved_diamond
+	DataManager.write_file()
+
+## Гостевой прогресс (игра без регистрации) предлагается к переносу в аккаунт.
+func _test_guest_slot_is_offered() -> void:
+	print("[guest slot]")
+	var guest_payload: Dictionary = {
+		"Resources": {"money": 5000, "diamond": 30, "token": 5, "critical_damage": 100},
+		"LevelOption": {"level": [true, true, true, true, true], "stars": [3, 2, 3, 1, 2]},
+		"Turrets": {},
+	}
+	ProgressSync.write_slot_payload(ProgressSync.GUEST_SLOT, guest_payload)
+	var read_back: Dictionary = ProgressSync.read_slot_payload(ProgressSync.GUEST_SLOT)
+	_check(int(read_back.get("Resources", {}).get("money", 0)) == 5000,
+		"гостевой слот читается с диска")
+	var best: Dictionary = ProgressSync.best_local_payload()
+	_check(not best.is_empty(), "локальный кандидат найден")
+	_check(str(best.get("slug", "")) == ProgressSync.GUEST_SLOT,
+		"более богатый гостевой прогресс предлагается вместо пустого слота аккаунта")
+	_check(ProgressSync.progress_score(best.get("payload", {})) > 0, "у гостевого прогресса есть вес")
+	ProgressSync._remove_slot_file(ProgressSync.GUEST_SLOT)
+	_check(ProgressSync.read_slot_payload(ProgressSync.GUEST_SLOT).is_empty(),
+		"после переноса/выбора облака гостевой слот удаляется")
+	await get_tree().process_frame
+
+## Диалог выбора: две кнопки и корректный сигнал о выборе.
+func _test_source_dialog() -> void:
+	print("[source dialog]")
+	var dialog = load("res://Systems/ProgressSourceDialog.gd").new()
+	_check(dialog != null, "диалог выбора прогресса создаётся")
+	if dialog == null:
+		return
+	dialog.setup({"levels": 3, "stars": 5, "coins": 120, "glory": 2},
+		{"levels": 7, "stars": 9, "coins": 900, "glory": 4})
+	add_child(dialog)
+	await get_tree().process_frame
+	var local_btn := dialog.find_child("LocalProgressButton", true, false) as Button
+	var cloud_btn := dialog.find_child("CloudProgressButton", true, false) as Button
+	_check(local_btn != null and cloud_btn != null, "в диалоге два варианта: устройство и облако")
+	var local_text: String = _subtree_text(local_btn) if local_btn != null else ""
+	var cloud_text: String = _subtree_text(cloud_btn) if cloud_btn != null else ""
+	_check(local_text.contains(tr("KEY_PROGRESS_SOURCE_LOCAL")), "у локального варианта понятная подпись")
+	_check(local_text.contains("120"), "у локального варианта видна сводка прогресса")
+	_check(cloud_text.contains(tr("KEY_PROGRESS_SOURCE_CLOUD")), "у варианта из облака понятная подпись")
+	_check(cloud_text.contains("900"), "у варианта из облака видна сводка прогресса")
+	if cloud_btn != null:
+		cloud_btn.pressed.emit()
+	var chosen: String = dialog.chosen_source() if is_instance_valid(dialog) else "cloud"
+	_check(chosen == "cloud", "нажатие «из облака» возвращает выбор cloud (%s)" % chosen)
+	await get_tree().process_frame
+
+func _subtree_text(node: Node) -> String:
+	var out: String = ""
+	if node is Label:
+		out += (node as Label).text + " "
+	if node is Button:
+		out += (node as Button).text + " "
+	for child in node.get_children():
+		out += _subtree_text(child)
+	return out
+
+
+## Полный круг «сохранение → JSON в Firestore → обратно → в игру»: ни одно поле
+## прогресса не должно потеряться или поменять тип.
+func _test_cloud_round_trip() -> void:
+	print("[round trip]")
+	var saved_data: Dictionary = (DataManager.data as Dictionary).duplicate(true)
+	var saved_money: int = DataManager.data_money
+	var saved_diamond: int = DataManager.data_diamond
+	var saved_token: int = DataManager.data_token
+	var saved_crit: int = DataManager.critical_damage
+
+	# Разные типы значений: bool, числа, строки, вложенные массивы и словари.
+	DataManager.data_money = 4321
+	DataManager.data_diamond = 87
+	DataManager.data_token = 13
+	DataManager.critical_damage = 275
+	DataManager.data["Turrets"]["Turret_2T1"]["have"] = true
+	DataManager.data["Turrets"]["Turret_2T1"]["level"] = 6
+	DataManager.data["Turrets"]["Turret_2T1"]["cards"] = 42
+	DataManager.data["Turrets"]["Turret_2T1"]["ability"] = [true, false, true]
+	for i in range(SpellCatalog.UNLOCK_AFTER_CAMPAIGN_LEVEL + 1):
+		DataManager.data["LevelOption"]["level"][i] = true
+	DataManager.data["LevelOption"]["stars"][0] = 3
+	DataManager.glory_level = 9
+	DataManager.glory_progress = 640
+	DataManager.data["Cosmetics"]["equipped_frame"] = "frame_gold"
+	DataManager.data["Cosmetics"]["owned_titles"] = ["title_recruit", "title_veteran"]
+	DataManager.data["Spells"]["items"]["spell_1"]["have"] = true
+	DataManager.active_spell_id = "spell_1"
+	BadgeSeen.mark_tower_seen(0, {"have": false, "level": 0, "cards": 0, "ability": [false, false, false]})
+
+	var payload: Dictionary = ProgressSync.collect()
+	var encoded: String = ProgressSync.encode_payload(payload)
+	_check(not encoded.is_empty(), "прогресс кодируется в строку для Firestore")
+	_check(encoded.length() < 1024 * 1024,
+		"размер облачного документа меньше лимита Firestore (%d байт)" % encoded.length())
+	var decoded: Dictionary = ProgressSync.decode_payload(encoded)
+	_check(_same_payload(payload, decoded), "после круга JSON→разбор все поля совпадают")
+	_check(int(decoded.get("Resources", {}).get("money", 0)) == 4321, "монеты пережили круг")
+	_check(int(decoded.get("Turrets", {}).get("Turret_2T1", {}).get("cards", 0)) == 42,
+		"карты башни пережили круг")
+	_check(decoded.get("Turrets", {}).get("Turret_2T1", {}).get("ability") == [true, false, true],
+		"способности башни пережили круг (bool-массив)")
+	_check(int(decoded.get("LevelOption", {}).get("stars", [])[0]) == 3, "звёзды кампании пережили круг")
+	_check(str(decoded.get("Cosmetics", {}).get("equipped_frame", "")) == "frame_gold",
+		"косметика пережила круг")
+	_check(decoded.get("BadgeSeen", {}).get("towers", {}).has("Turret_1T1"),
+		"отметки арсенала пережили круг")
+	# Старый формат облака (вложенная карта) тоже должен читаться.
+	var legacy: Dictionary = ProgressSync.decode_payload(payload)
+	_check(_same_payload(payload, legacy), "старый формат облака (вложенная карта) тоже читается")
+
+	# Применяем то, что «вернулось из облака», и проверяем рантайм.
+	ProgressSync.apply_snapshot(decoded, 777)
+	_check(DataManager.data_money == 4321, "после загрузки из облака монеты в рантайме")
+	_check(DataManager.data_diamond == 87 and DataManager.data_token == 13,
+		"после загрузки из облака алмазы и жетоны в рантайме")
+	_check(DataManager.critical_damage == 275, "после загрузки из облака критический урон")
+	_check(int(DataManager.tower_data.get("Turret_2T1", {}).get("level", -1)) == 6,
+		"после загрузки из облака уровень башни в рантайме")
+	_check(int(DataManager.glory_level) == 9, "после загрузки из облака уровень славы в рантайме")
+	_check(str(DataManager.active_spell_id) == "spell_1", "после загрузки из облака активное заклинание")
+	_check(BadgeSeen.is_tower_seen(0, {"have": false, "level": 0, "cards": 0, "ability": [false, false, false]}),
+		"после загрузки из облака отметки арсенала на месте")
+	var second: Dictionary = ProgressSync.collect()
+	_check(int(second.get("Resources", {}).get("money", 0)) == 4321,
+		"повторное сохранение после загрузки из облака не теряет монеты")
+
+	# Страховка на случай, если сохранение когда-нибудь перерастёт лимит Firestore.
+	_check(not ProgressSync.is_payload_too_large(encoded), "обычный прогресс умещается в документ")
+	_check(ProgressSync.is_payload_too_large("x".repeat(ProgressSync.MAX_CLOUD_PAYLOAD_CHARS + 1)),
+		"слишком большой снимок распознаётся и не отправляется")
+
+	# Возвращаем состояние теста.
+	DataManager.apply_external_progress(saved_data)
+	DataManager.data_money = saved_money
+	DataManager.data_diamond = saved_diamond
+	DataManager.data_token = saved_token
+	DataManager.critical_damage = saved_crit
+	BadgeSeen.clear()
+	DataManager.write_file()
+
+## Рекурсивное сравнение снимков: числа сравниваем по значению (JSON → int/float).
+func _same_payload(a: Variant, b: Variant) -> bool:
+	if typeof(a) in [TYPE_INT, TYPE_FLOAT] and typeof(b) in [TYPE_INT, TYPE_FLOAT]:
+		return is_equal_approx(float(a), float(b))
+	if typeof(a) != typeof(b):
+		return false
+	if typeof(a) == TYPE_DICTIONARY:
+		var da: Dictionary = a
+		var db: Dictionary = b
+		if da.size() != db.size():
+			return false
+		for key in da.keys():
+			if not db.has(key) or not _same_payload(da[key], db[key]):
+				return false
+		return true
+	if typeof(a) == TYPE_ARRAY:
+		var aa: Array = a
+		var ab: Array = b
+		if aa.size() != ab.size():
+			return false
+		for i in range(aa.size()):
+			if not _same_payload(aa[i], ab[i]):
+				return false
+		return true
+	return a == b
+
+
+## Ошибка облака должна быть видна в интерфейсе, а не только в консоли.
+func _test_ui_error_notice() -> void:
+	print("[ui error]")
+	var card: Control = UiError.build_card(tr("KEY_CLOUD_SAVE_ERROR_TITLE"),
+		tr("KEY_CLOUD_SAVE_TOO_BIG") % 1200, UiError.KIND_ERROR)
+	_check(card != null, "карточка ошибки собирается")
+	if card == null:
+		return
+	var title := card.find_child("Title", true, false) as Label
+	var body := card.find_child("Body", true, false) as Label
+	var dismiss := card.find_child("Dismiss", true, false) as Button
+	_check(title != null and title.text == tr("KEY_CLOUD_SAVE_ERROR_TITLE"),
+		"в карточке есть заголовок «%s»" % tr("KEY_CLOUD_SAVE_ERROR_TITLE"))
+	_check(body != null and body.text.contains("1200"), "в карточке есть текст причины с размером")
+	_check(dismiss != null, "ошибку можно закрыть вручную")
+	add_child(card)
+	await get_tree().process_frame
+	_check(card.is_inside_tree(), "карточка показывается в дереве интерфейса")
+	card.queue_free()
+
+	# Публичный вызов пишет сообщение и в лог, и в UI (в headless — только в лог).
+	UiError.show_message(tr("KEY_CLOUD_SAVE_ERROR_TITLE"), "проверка", UiError.KIND_WARNING)
+	_check(UiError.last_message().contains("проверка"), "последнее сообщение запоминается")
+	var warning: Control = UiError.build_card("t", "b", UiError.KIND_WARNING)
+	_check(warning != null, "карточка-предупреждение тоже собирается")
+	warning.queue_free()
+
+## Числа достижений усложнены: каждый порог ровно в два раза больше прежнего,
+## уровни внутри достижения по-прежнему растут, а награды за уровень не изменились.
+func _test_promotion_thresholds() -> void:
+	var table: Array = GameConstants.NUMBER_LEVEL_PROMOTION
+	_check(table.size() == GameConstants.NUMBER_PROMOTION, "порогов столько же, сколько достижений (%d)" % table.size())
+	var bad_rows: Array = []
+	var bad_order: Array = []
+	var odd_values: Array = []
+	for i in range(table.size()):
+		var row: Array = table[i]
+		if row.size() != GameConstants.NUMBER_MINI_PROMOTION:
+			bad_rows.append(i)
+			continue
+		for k in range(row.size()):
+			if int(row[k]) % 2 != 0:
+				odd_values.append("%d/%d" % [i, k])
+			if k > 0 and int(row[k]) <= int(row[k - 1]):
+				bad_order.append("%d:%s" % [i, str(row)])
+	_check(bad_rows.is_empty(), "у каждого достижения %d уровня (проблемы: %s)" % [GameConstants.NUMBER_MINI_PROMOTION, str(bad_rows)])
+	_check(odd_values.is_empty(), "все пороги удвоены (нечётные: %s)" % str(odd_values))
+	_check(bad_order.is_empty(), "внутри достижения пороги растут (нарушения: %s)" % str(bad_order))
+	_check(table[0] == [6, 24, 110, 240, 2400], "первое достижение: 6 / 24 / 110 / 240 / 2400 (%s)" % str(table[0]))
+	_check(int(table[0][0]) > 3, "стартовый порог стал больше прежних 3")
+	var rewards_before: Array = GameConstants.NUMBER_EXPERIENCE_PROMOTION
+	_check(rewards_before[0] == [10, 50, 100, 500, 1000], "награды за уровни не тронуты")
+
+
+## Гость → регистрация: прогресс переносится в аккаунт, а гостевой файл на диске
+## больше не нужен (иначе его снова предлагали бы как отдельный прогресс).
+func _test_guest_slot_removed_after_migration() -> void:
+	print("[guest migration]")
+	var guest_payload: Dictionary = {
+		"Resources": {"money": 4321, "diamond": 21, "token": 3, "critical_damage": 100},
+		"LevelOption": {"level": [true, true, true], "stars": [3, 3, 2]},
+	}
+	ProgressSync.write_slot_payload(ProgressSync.GUEST_SLOT, guest_payload)
+	var best: Dictionary = ProgressSync.best_local_payload()
+	_check(str(best.get("slug", "")) == ProgressSync.GUEST_SLOT, "гостевой прогресс выбран лучшим локальным")
+	var applied: bool = ProgressSync.adopt_local_best(best)
+	_check(applied, "гостевой прогресс переносится в слот аккаунта")
+	_check(DataManager.data_money == 4321, "монеты гостя оказались в аккаунте")
+	_check(ProgressSync.read_slot_payload(ProgressSync.GUEST_SLOT).is_empty(),
+		"файл гостевого слота удалён после переноса")
+	_check(not ProgressSync.adopt_local_best({}), "пустой перенос ничего не ломает")
+
+## Выбор «локальный/облачный» должен предлагаться при каждом входе, в том числе
+## когда сессия восстановлена при запуске (раньше сверка шла только при явном входе).
+func _test_sync_on_every_launch() -> void:
+	print("[sync on launch]")
+	var auth = get_node_or_null("/root/AuthService")
+	_check(auth != null, "AuthService доступен")
+	if auth == null:
+		return
+	_check(auth.has_method("_refresh_profile_and_progress"),
+		"при запуске с восстановленной сессией есть сверка профиля и прогресса")
+	var text: String = ""
+	var file := FileAccess.open("res://Systems/AuthService.gd", FileAccess.READ)
+	if file != null:
+		text = file.get_as_text()
+		file.close()
+	var restore_start: int = text.find("func _restore_plugin_session")
+	var restore_end: int = text.find("\nfunc ", restore_start + 10)
+	var restore_body: String = text.substr(restore_start, restore_end - restore_start) if restore_start >= 0 and restore_end > restore_start else ""
+	_check(restore_body.contains("_refresh_profile_and_progress()"),
+		"сверка вызывается из восстановления сессии (каждый запуск)")
+	var progress = get_node_or_null("/root/ProgressSync")
+	_check(progress != null, "ProgressSync доступен")
+	if progress != null:
+		_check(progress.has_method("adopt_local_best"), "перенос локального снимка без дублей файлов")
+
+
+## Фото 1: на телефоне длинный заголовок переносится на две строки, и кнопка
+## должна вырасти — иначе строка с прогрессом уезжает за её нижний край.
+func _test_source_dialog_fits() -> void:
+	print("[source dialog layout]")
+	var dialog = load("res://Systems/ProgressSourceDialog.gd").new()
+	dialog.setup({"levels": 14, "stars": 36, "coins": 357842, "glory": 10},
+		{"levels": 14, "stars": 36, "coins": 357842, "glory": 10}, 1764000000)
+	add_child(dialog)
+	await get_tree().process_frame
+	await get_tree().process_frame
+	for button_name in ["LocalProgressButton", "CloudProgressButton"]:
+		var button := dialog.find_child(button_name, true, false) as Button
+		_check(button != null, "%s есть в диалоге" % button_name)
+		if button == null:
+			continue
+		var summary := button.find_child("Summary", true, false) as Label
+		_check(summary != null, "у %s есть строка прогресса" % button_name)
+		if summary == null:
+			continue
+		var button_rect: Rect2 = button.get_global_rect()
+		var summary_rect: Rect2 = summary.get_global_rect()
+		_check(button.size.y >= 88.0, "%s достаточно высокая (%.0f px)" % [button_name, button.size.y])
+		_check(summary_rect.end.y <= button_rect.end.y + 0.5,
+			"строка прогресса не вылезает за кнопку (%s)" % button_name)
+		_check(summary.text.contains("357"), "в строке прогресса видны монеты (%s)" % button_name)
+	var cloud_button := dialog.find_child("CloudProgressButton", true, false) as Button
+	if cloud_button != null:
+		var cloud_summary := cloud_button.find_child("Summary", true, false) as Label
+		if cloud_summary != null:
+			_check(cloud_summary.text.contains("-"), "у облачного варианта видна дата сохранения")
+	dialog.queue_free()
+	await get_tree().process_frame
+	await _check_dialog_on_phone_width()
+
+
+## Тот же диалог в узком окне телефона: заголовок переносится на две строки,
+## кнопка обязана вырасти, а строка прогресса — остаться внутри неё.
+func _check_dialog_on_phone_width() -> void:
+	var viewport := SubViewport.new()
+	viewport.size = Vector2i(400, 860)
+	add_child(viewport)
+	await get_tree().process_frame
+	var dialog = load("res://Systems/ProgressSourceDialog.gd").new()
+	dialog.setup({"levels": 14, "stars": 36, "coins": 357842, "glory": 10}, {}, 0)
+	viewport.add_child(dialog)
+	await get_tree().process_frame
+	await get_tree().process_frame
+	var fits := true
+	for button_name in ["LocalProgressButton", "CloudProgressButton"]:
+		var button := dialog.find_child(button_name, true, false) as Button
+		var summary := button.find_child("Summary", true, false) as Label if button != null else null
+		if button == null or summary == null:
+			fits = false
+			continue
+		if summary.get_global_rect().end.y > button.get_global_rect().end.y + 0.5:
+			fits = false
+	_check(fits, "на телефоне (400 px) текст не вылезает за кнопки")
+	viewport.queue_free()
+	await get_tree().process_frame
+
+
+## Диалог выбора показываем только когда есть что выбирать.
+func _test_should_ask_source() -> void:
+	print("[ask source]")
+	var local: Dictionary = {"Resources": {"money": 100, "diamond": 5}, "LevelOption": {"level": [true]}}
+	var same: Dictionary = {"Resources": {"money": 100, "diamond": 5}, "LevelOption": {"level": [true]}}
+	var other: Dictionary = {"Resources": {"money": 900, "diamond": 5}, "LevelOption": {"level": [true]}}
+	_check(not ProgressSync.should_ask_source(local, same), "одинаковый прогресс — диалог не нужен")
+	_check(ProgressSync.should_ask_source(local, other), "разный прогресс — диалог нужен")
+	_check(not ProgressSync.should_ask_source({}, other), "нет локального сейва — берём облако без диалога")
+	_check(not ProgressSync.should_ask_source(local, {}), "пустое облако — диалог не нужен")
+
+
+## Античит: данные другого аккаунта нельзя предлагать как «локальный прогресс».
+func _test_account_switch_anticheat() -> void:
+	print("[account switch]")
+	var previous: String = ProgressSync.read_last_account()
+	ProgressSync.write_last_account("uid_account_one")
+	_check(ProgressSync.is_account_switch("uid_account_two"), "после другого аккаунта — это смена аккаунта")
+	_check(not ProgressSync.is_account_switch("uid_account_one"), "тот же аккаунт сменой не считается")
+	ProgressSync.write_last_account("guest_123")
+	_check(not ProgressSync.is_account_switch("uid_account_two"), "гость → регистрация не считается сменой")
+	ProgressSync.write_last_account("")
+	_check(ProgressSync.read_last_account() == ProgressSync.GUEST_SLOT, "пустой uid маркер не затирает")
+
+	# Гостевой слот не должен попадать в кандидаты для чужого аккаунта.
+	ProgressSync.write_slot_payload(ProgressSync.GUEST_SLOT, {
+		"Resources": {"money": 7777, "diamond": 99, "token": 1, "critical_damage": 100},
+		"LevelOption": {"level": [true, true, true, true, true], "stars": [3, 3, 3, 3, 3]},
+	})
+	var with_guest: Dictionary = ProgressSync.best_local_payload(true)
+	_check(str(with_guest.get("slug", "")) == ProgressSync.GUEST_SLOT, "гостевой прогресс виден при обычном входе")
+	var without_guest: Dictionary = ProgressSync.best_local_payload(false)
+	var guest_used: bool = str(without_guest.get("slug", "")) == ProgressSync.GUEST_SLOT
+	_check(not guest_used, "после смены аккаунта гостевой слот не предлагается")
+	if not without_guest.is_empty():
+		_check(int(without_guest.get("payload", {}).get("Resources", {}).get("money", 0)) != 7777,
+			"чужой прогресс не подставляется")
+	ProgressSync._remove_slot_file(ProgressSync.GUEST_SLOT)
+	if previous.is_empty():
+		DirAccess.remove_absolute(ProjectSettings.globalize_path(ProgressSync.LAST_ACCOUNT_FILE))
+	else:
+		ProgressSync.write_last_account(previous)

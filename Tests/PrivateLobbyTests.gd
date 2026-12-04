@@ -174,6 +174,27 @@ func _test_invites() -> void:
 		{"invite_id": "inv_old", "from_uid": "friend_uid_1", "code": code, "timestamp": int(Time.get_unix_time_from_system()) - DuelInvites.INVITE_TTL_SEC - 5},
 	])
 	_check(DuelInvites.pending_count() == 0, "просроченное приглашение отбрасывается")
+
+	# Одноразовость: использованное приглашение не возвращается после синхронизации.
+	DuelInvites.clear()
+	DuelInvites._on_service_invites([
+		{"invite_id": "inv_reuse", "from_uid": "friend_uid_1", "code": code, "timestamp": int(Time.get_unix_time_from_system())},
+	])
+	_check(DuelInvites.pending_count() == 1, "приглашение пришло")
+	DuelInvites.decline_invite("inv_reuse")
+	DuelInvites._on_service_invites([
+		{"invite_id": "inv_reuse", "from_uid": "friend_uid_1", "code": code, "timestamp": int(Time.get_unix_time_from_system())},
+	])
+	_check(DuelInvites.pending_count() == 0, "использованное приглашение не всплывает снова")
+
+	# После начала боя исходящие приглашения снимаются: друга можно пригласить снова.
+	PrivateLobby.host_lobby(DuelRules.DECK_OWN, true, true)
+	_check(DuelInvites.invite_friend("friend_uid_1", PrivateLobby.code), "приглашение перед боем ушло")
+	_check(not DuelInvites.outgoing_code_for("friend_uid_1").is_empty(), "кнопка приглашения занята")
+	DuelInvites.clear()
+	_check(DuelInvites.outgoing_code_for("friend_uid_1").is_empty(),
+		"после начала боя друга снова можно пригласить")
+	PrivateLobby.leave_lobby()
 	DuelInvites.clear()
 
 func _test_lobby_screen() -> void:

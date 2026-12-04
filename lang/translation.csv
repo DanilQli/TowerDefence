@@ -125,6 +125,19 @@ KEY_UP,Улучшить за ,Upgrade for
 KEY_NOT_FOUND, Не найдено, Not found
 KEY_COMPLETED,Завершено,Completed
 KEY_PROGRESS,Прогресс:,Progress:
+KEY_PROGRESS_SOURCE_TITLE,Прогресс аккаунта,Account progress
+KEY_PROGRESS_SOURCE_HINT,"У аккаунта есть сохранение в облаке. Выберите, какой прогресс загрузить — этот выбор делается при каждом входе.",This account has a cloud save. Choose which progress to load - you will be asked at every sign-in.
+KEY_PROGRESS_SOURCE_LOCAL,Текущий прогресс на устройстве,Current progress on this device
+KEY_PROGRESS_SOURCE_CLOUD,Прогресс из облака,Progress from the cloud
+KEY_PROGRESS_SOURCE_WARNING,"Выбор «Текущий» перезапишет облако. Выбор «Из облака» удалит локальный прогресс. Выберите тот, который нужен.",Choosing Current overwrites the cloud. Choosing From the cloud deletes local progress. Pick the one you need.
+KEY_PROGRESS_SOURCE_EMPTY,пусто (нет прогресса),empty (no progress)
+KEY_PROGRESS_SOURCE_LEVELS,Уровни:,Levels:
+KEY_PROGRESS_SOURCE_GLORY,Слава:,Glory:
+KEY_PROGRESS_SOURCE_COINS,Монеты:,Coins:
+KEY_CLOUD_SAVE_ERROR_TITLE,"Ошибка сохранения в облаке",Cloud save error
+KEY_CLOUD_SAVE_TOO_BIG,"Сохранение весит %d КБ — больше лимита одного облачного документа. Прогресс сохранён на устройстве, отправлю позже.",The save is %d KB - larger than a single cloud document. Progress is stored on this device and will be sent later.
+KEY_CLOUD_READ_BLOCKED,"Не удалось прочитать облачное сохранение (%s). Прогресс на устройстве сохранён, облако не тронуто.","Could not read the cloud save (%s). Progress on this device is kept, the cloud is untouched."
+KEY_CLOUD_PUSH_FAILED_TITLE,"Облако не приняло сохранение",The cloud rejected the save
 KEY_AWARDS_DETAILS,Детали награды,Award Details
 KEY_PROMOTION_LEVEL,Уровень достижения,Achievement level
 KEY_BOX,Сундук,Chest
@@ -1711,7 +1724,7 @@ KEY_SHOP_TAB_CHESTS,Сундуки,Chests
 KEY_SHOP_TAB_PACKS,Карты и Заклинания,Cards & Spells
 KEY_SHOP_TAB_COSMETICS,Скины и Оформление,Skins & Looks
 KEY_SHOP_TAB_TREASURY,Казна / Обмен,Treasury / Exchange
-KEY_SHOP_SOLD_OUT,РАСПРОДАНО,SOLD OUT
+KEY_SHOP_SOLD_OUT,ПОЛУЧЕНО,RECEIVED
 KEY_SHOP_FREE_GIFT_TITLE,Ежедневный подарок магазина,Daily Store Gift
 KEY_SHOP_FREE_GIFT_DESC,Забирайте бесплатную награду каждый день,Claim your free reward every day
 KEY_SHOP_CLAIM_FREE,Забрать бесплатно,Claim Free
@@ -1884,8 +1897,10 @@ KEY_NET_RECONNECTING,Переподключение: попытка %d из %d,R
 KEY_NET_RECONNECTED,Связь восстановлена.,Connection restored.
 KEY_NET_RECONNECT_FAILED,Не удалось восстановить связь с боем.,Could not restore the battle connection.
 KEY_NET_OPPONENT_LOST,Соперник потерял связь. Ждём возвращения…,The opponent lost connection. Waiting for them…
+KEY_NET_SERVER_OUTDATED,Сервер устарел (v%d) — эффекты соперника не передаются. Обновите pvp_server.py на хостинге.,Server is outdated (v%d) — opponent effects are not sent. Update pvp_server.py on the host.
 KEY_NET_OPPONENT_BACK,Соперник вернулся в бой.,The opponent is back in battle.
 KEY_NET_TO_MENU,Выйти в меню,Back to menu
 KEY_NET_KEEP_PLAYING,Продолжить бой,Keep fighting
 KEY_NET_UPDATE_REQUIRED,Игра обновилась на сервере (версия %s). Установите обновление игры.,The game server was updated (version %s). Please update the game.
 KEY_NET_AUTH_FAILED,Сервер не принял вход по аккаунту. Войдите заново.,The server rejected your account session. Please sign in again.
+KEY_HUD_YOU,ВЫ,YOU

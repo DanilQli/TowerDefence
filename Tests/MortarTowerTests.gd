@@ -393,9 +393,14 @@ func _test_assets_localization_and_progression() -> void:
 		GameConstants.NUMBER_EXPERIENCE_PROMOTION.size() == 44, "promotion XP table includes ID 44"
 	)
 	_check(
-		GameConstants.NUMBER_LEVEL_PROMOTION[42] == [25, 50, 100, 500, 5000]
-		and GameConstants.NUMBER_LEVEL_PROMOTION[43] == [25, 50, 100, 500, 5000],
-		"Mortar and Echoarchive achievements use [25, 50, 100, 500, 5000] thresholds"
+		GameConstants.NUMBER_LEVEL_PROMOTION[42] == [80, 160, 320, 1400, 12000]
+		and GameConstants.NUMBER_LEVEL_PROMOTION[43] == [80, 160, 320, 1400, 12000],
+		"Mortar and Echoarchive achievements use [80, 160, 320, 1400, 12000] thresholds"
+	)
+	_check(
+		GameConstants.NUMBER_LEVEL_PROMOTION[25] == [50, 200, 1600, 16000, 140000]
+		and GameConstants.NUMBER_LEVEL_PROMOTION[41] == [50, 200, 1600, 16000, 140000],
+		"late achievements are stretched over time to [50, 200, 1600, 16000, 140000]"
 	)
 	_check(
 		DataManager.mastery_mortar_shell_session.size() >= 18,
@@ -1654,7 +1659,7 @@ func _test_shop_badges_and_catalog_cleanup() -> void:
 	_check(d_badge_cards == NotificationBadges.count_ready_shop(), "Desktop Shop badged card count matches NotificationBadges.count_ready_shop()")
 	if is_instance_valid(d_t1_card):
 		var b1 := d_t1_card.get_node_or_null("ShopBadge") as PanelContainer
-		_check(is_instance_valid(b1) and b1.visible and b1.get_node("CountLabel").text == "3", "Desktop T1 ShopBadge shows 3")
+		_check(is_instance_valid(b1) and b1.visible and b1.get_node("CountLabel").text == "1", "Desktop T1 ShopBadge shows 1")
 		_check(b1.offset_right <= 0.0 and b1.offset_top >= 0.0, "Desktop ShopBadge is inset inside card top-right bounds")
 	if is_instance_valid(d_unowned_card):
 		var b5 := d_unowned_card.get_node_or_null("ShopBadge") as PanelContainer
@@ -1686,7 +1691,7 @@ func _test_shop_badges_and_catalog_cleanup() -> void:
 	_check(m_badge_cards == NotificationBadges.count_ready_shop(), "Mobile Shop badged card count matches NotificationBadges.count_ready_shop()")
 	if is_instance_valid(m_t1_card):
 		var mb1 := m_t1_card.get_node_or_null("ShopBadge") as PanelContainer
-		_check(is_instance_valid(mb1) and mb1.visible and mb1.get_node("CountLabel").text == "3", "Mobile T1 ShopBadge shows 3")
+		_check(is_instance_valid(mb1) and mb1.visible and mb1.get_node("CountLabel").text == "1", "Mobile T1 ShopBadge shows 1")
 		_check(mb1.offset_right <= 0.0 and mb1.offset_top >= 0.0, "Mobile ShopBadge is inset inside card top-right bounds")
 	m_shop.free()
 
@@ -1716,9 +1721,11 @@ func _test_shop_badges_and_catalog_cleanup() -> void:
 	_check(swap_mode_badges == 0, "Mobile Deck hides tower ShopBadges during slot swap selection")
 	m_deck.free()
 
-	# Zero money hides all shop badges
+	# Индикаторы арсенала не зависят от денег: они гаснут только после того, как
+	# игрок открыл подробности башни/заклинания.
 	DataManager.data_money = 0
-	_check(NotificationBadges.count_ready_shop() == 0, "count_ready_shop returns 0 when player has 0 gold")
+	BadgeSeen.clear()
+	_check(NotificationBadges.count_ready_shop() > 0, "count_ready_shop keeps badges when player has 0 gold")
 	var d_shop_zero := (load("res://Scenes/SupportScenes/shop.tscn") as PackedScene).instantiate() as Control
 	add_child(d_shop_zero)
 	await get_tree().process_frame
@@ -1727,7 +1734,7 @@ func _test_shop_badges_and_catalog_cleanup() -> void:
 		var sb := ch.get_node_or_null("ShopBadge") as PanelContainer
 		if is_instance_valid(sb) and sb.visible:
 			zero_vis += 1
-	_check(zero_vis == 0, "Desktop Shop hides all ShopBadges when gold is 0")
+	_check(zero_vis > 0, "Desktop Shop keeps ShopBadges when gold is 0")
 	d_shop_zero.free()
 
 	DataManager.data_money = saved_money

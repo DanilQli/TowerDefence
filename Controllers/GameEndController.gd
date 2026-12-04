@@ -346,7 +346,7 @@ func _execute_restart() -> void:
 	GameSession.current_wave = 0
 	GameSession.current_game_score = 0
 	GameSession.current_money_in_game_session = GameConstants.get_campaign_starting_money(GameSession.current_level) if GameSession.game_mode == GameConstants.GameMode.CAMPAIGN else 500.0
-	GameSession.base_health = ModifierSystem.get_base_hp_override() if GameSession.game_mode == GameConstants.GameMode.RANDOM_MODIFIERS else 10
+	GameSession.start_base_health(ModifierSystem.get_base_hp_override() if GameSession.game_mode == GameConstants.GameMode.RANDOM_MODIFIERS else 10)
 	GameSession.speed_game = GameConstants.SPEED_NORMAL_GAME_SESSION
 	Engine.set_time_scale(GameConstants.SPEED_NORMAL_GAME_SESSION)
 	UiManager.list_open_menu_turrets = []

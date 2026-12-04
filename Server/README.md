@@ -19,6 +19,10 @@ python3 pvp_server.py --grace 10      # окно на возвращение в 
 или файл `user://server.json` вида `{"url": "wss://…"}`. Так же поднимают тесты:
 `Tests/run_online_tests.sh` экспортирует `PVP_SERVER=ws://127.0.0.1:8765`.
 
+Облачный прогресс (Firebase): что включить в консоли Firebase, какие правила
+опубликовать и как ведёт себя выбор «устройство / облако» — `Server/FIRESTORE_SETUP.md`,
+правила — `Server/firestore.rules`.
+
 Как развернуть сервер на alwaysdata — **`Server/DEPLOY_ALWAYSDATA.md`**
 (SSH, venv, загрузка файлов, создание сайта типа WebSocket, проверка через `101`).
 Какие ещё есть хостинги и их ограничения — `Server/HOSTING.md`.

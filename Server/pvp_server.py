@@ -21,7 +21,7 @@
   IP / PORT                 адрес и порт прослушивания (подставляются хостингом;
                             без IP сервер биндится на :: — IPv6, как требует alwaysdata)
   PVP_GRACE_SECONDS         окно на переподключение в бою (по умолчанию 20)
-  PVP_PROTOCOL_VERSION      версия протокола сервера (по умолчанию 2)
+  PVP_PROTOCOL_VERSION      версия протокола сервера (по умолчанию 3)
   PVP_FIREBASE_API_KEY      Web API key проекта Firebase — включает проверку ID-token
   PVP_REQUIRE_AUTH          1 — пускать только с валидным токеном (по умолчанию:
                             включается само, если задан PVP_FIREBASE_API_KEY)
@@ -78,7 +78,7 @@ except ImportError:  # pragma: no cover - подсказка для пользо
 
 # ---------------------------------- Настройки ---------------------------------
 GRACE_SECONDS = float(os.environ.get("PVP_GRACE_SECONDS", "20"))
-PROTOCOL_VERSION = int(os.environ.get("PVP_PROTOCOL_VERSION", "2"))
+PROTOCOL_VERSION = int(os.environ.get("PVP_PROTOCOL_VERSION", "3"))
 MIN_SUPPORTED_VERSION = int(os.environ.get("PVP_MIN_PROTOCOL_VERSION", "1"))
 
 FIREBASE_API_KEY = os.environ.get("PVP_FIREBASE_API_KEY", "").strip()
@@ -571,7 +571,7 @@ WAVE_COUNT = 40
 MAX_BOSS_ID = 13
 PETRIFY_BOSS_ID = 1
 PETRIFY_MIN_WAVE = 8
-DOUBLE_BOSS_FROM_WAVE = 25
+DOUBLE_BOSS_FROM_WAVE = 20   # с 20-й волны в конце волны может выйти второй босс
 DOUBLE_BOSS_CHANCE = 0.30
 DOUBLE_BOSS_BANNED = (1, 4, 7, 11, 13)   # окаменение, призыватели, Дракон и Пожиратель
 ENEMY_IDS = tuple(range(8))               # Enemy_1..Enemy_8
@@ -621,7 +621,7 @@ def generate_wave(wave_number: int, rng: random.Random) -> list:
     boss = pick_wave_boss(wave_number, rng)
     if boss > 0:
         wave.append(["BOSS_%d" % boss, 2.0])
-    if wave_number > DOUBLE_BOSS_FROM_WAVE and rng.random() < DOUBLE_BOSS_CHANCE:
+    if wave_number >= DOUBLE_BOSS_FROM_WAVE and rng.random() < DOUBLE_BOSS_CHANCE:
         second = pick_second_boss(rng, boss)
         if second > 0:
             wave.append(["BOSS_%d" % second, 3.0])

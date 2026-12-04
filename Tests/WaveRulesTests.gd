@@ -1,5 +1,5 @@
 # Tests/WaveRulesTests.gd
-## Правила генерации волн: окаменение не раньше 8-й волны, после 25-й — иногда два
+## Правила генерации волн: окаменение не раньше 8-й волны, с 20-й — иногда два
 ## босса, второй выбирается только из разрешённых, у каждой сессии свой набор.
 ## Запуск: Tests/run_wave_tests.sh
 extends Node
@@ -78,7 +78,7 @@ func _test_double_boss_after_25() -> void:
 	var tail_total: int = 0
 	var pairs: int = 0
 	var banned_hits: Array = []
-	for i in range(25, waves.size()):
+	for i in range(WaveGenerator.DOUBLE_BOSS_FROM_WAVE - 1, waves.size()):
 		tail_total += 1
 		var bosses: Array = _bosses_of(waves[i])
 		if bosses.size() < 2:
@@ -94,13 +94,13 @@ func _test_double_boss_after_25() -> void:
 
 	var ratio: float = float(pairs) / float(maxi(1, tail_total))
 	_check(ratio > 0.15 and ratio < 0.45,
-		"после 25-й волны пары боссов примерно в 30%% случаев (получилось %.0f%% на %d волнах)" % [ratio * 100.0, tail_total])
+		"с 20-й волны пары боссов примерно в 30%% случаев (получилось %.0f%% на %d волнах)" % [ratio * 100.0, tail_total])
 
 	var early_pairs: Array = []
-	for i in range(mini(25, waves.size())):
+	for i in range(mini(WaveGenerator.DOUBLE_BOSS_FROM_WAVE - 1, waves.size())):
 		if _bosses_of(waves[i]).size() > 1:
 			early_pairs.append(i + 1)
-	_check(early_pairs.is_empty(), "до 25-й волны пар боссов нет (нарушения: %s)" % str(early_pairs))
+	_check(early_pairs.is_empty(), "до 20-й волны пар боссов нет (нарушения: %s)" % str(early_pairs))
 
 
 func _test_seed_determinism() -> void:
@@ -113,7 +113,7 @@ func _test_seed_determinism() -> void:
 
 func _test_generator_rules_constant() -> void:
 	_check(WaveGenerator.PETRIFY_MIN_WAVE == 8, "правило: окаменение с 8-й волны")
-	_check(WaveGenerator.DOUBLE_BOSS_FROM_WAVE == 25, "правило: пары после 25-й волны")
+	_check(WaveGenerator.DOUBLE_BOSS_FROM_WAVE == 20, "правило: пары с 20-й волны")
 	_check(is_equal_approx(WaveGenerator.DOUBLE_BOSS_CHANCE, 0.30), "правило: шанс пары 30%")
 	var banned: Array = WaveGenerator.DOUBLE_BOSS_BANNED
 	_check(banned.has(13) and banned.has(7), "в запрете самые сильные: Дракон (13), Пожиратель (7)")
