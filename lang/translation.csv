@@ -490,7 +490,6 @@ KEY_FAILED_TO_CHANGE_NICKNAME_DETAILS_IN_CONSOLE,Не удалось измен�
 KEY_NICKNAME_HAS_BEEN_CHANGED,Никнейм изменён!,Nickname has been changed!
 KEY_LAUNCHING_AI_SERVER,Запуск AI сервера...,Launching the AI ​​server...
 KEY_AI_LAUNCH_ERROR,❌ Ошибка запуска AI,❌ AI launch error
-KEY_AI_IS_READY_START_IN_2_SECONDS,AI готов. Старт через 2 сек...,AI is ready. Start in 2 seconds...
 KEY_YOU_BEAT_AI,Вы обыграли AI!,You beat AI!
 KEY_AI_WON,AI победил,AI won
 KEY_MVP_TOWER,MVP башня: ,MVP tower: 

@@ -288,7 +288,7 @@ func _on_match_found(room_id: String, _player_index: int, _opponent_id: String) 
 	_match_room = room_id
 	_match_mode = PvPSession.pvp_submode
 
-func _on_search_failed() -> void:
+func _on_search_failed(_reason: String = "") -> void:
 	_search_failed = true
 
 func _on_game_started(waves: Array) -> void:

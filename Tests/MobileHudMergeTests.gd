@@ -166,8 +166,8 @@ func _test_desktop_two_bars() -> void:
 		_check(scene.find_child("MergedInfoBar", true, false) == null,
 			"общая полоса не создаётся (%s)" % path.get_file())
 		var divider := p1.get_node_or_null("ColorRect") as ColorRect
-		_check(divider != null and divider.size.x <= 3.0,
-			"между полями тонкая черта 2 px (%s)" % ((divider.size.x) if divider else "нет"))
+		_check(divider != null and absf(divider.size.x - 6.0) <= 0.5 and divider.color == Color(0, 0, 0, 1),
+			"между полями чёрная полоса 6 px (%s)" % ((divider.size.x) if divider else "нет"))
 		_check(p2.get_node_or_null("ColorRect") == null,
 			"лишней вертикальной черты справа нет (%s)" % path.get_file())
 		_check(p1.clip_contents and p2.clip_contents,
