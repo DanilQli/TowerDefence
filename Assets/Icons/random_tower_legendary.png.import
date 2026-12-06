@@ -2,16 +2,16 @@
 
 importer="texture"
 type="CompressedTexture2D"
-uid="uid://uy8vb4kh7vdl"
-path="res://.godot/imported/android_icon_master.png-961a65205c1511e9811267e88998c66a.ctex"
+uid="uid://cvb21kayc7upb"
+path="res://.godot/imported/random_tower_legendary.png-1a3e8e10277c4cda0280f2433def78c9.ctex"
 metadata={
 "vram_texture": false
 }
 
 [deps]
 
-source_file="res://Assets/Icons/android_icon_master.png"
-dest_files=["res://.godot/imported/android_icon_master.png-961a65205c1511e9811267e88998c66a.ctex"]
+source_file="res://Assets/Icons/random_tower_legendary.png"
+dest_files=["res://.godot/imported/random_tower_legendary.png-1a3e8e10277c4cda0280f2433def78c9.ctex"]
 
 [params]
 

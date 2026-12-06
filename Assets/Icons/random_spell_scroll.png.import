@@ -2,16 +2,16 @@
 
 importer="texture"
 type="CompressedTexture2D"
-uid="uid://de8kpu5rm768a"
-path="res://.godot/imported/source_mortar.png-e8d5876398cf5f47e7732a365f3e0b19.ctex"
+uid="uid://b3kqve65oehdc"
+path="res://.godot/imported/random_spell_scroll.png-777720a122f63a51ecace8895c10be8b.ctex"
 metadata={
 "vram_texture": false
 }
 
 [deps]
 
-source_file="res://Assets/TowerSkins/turret_18/source_mortar.png"
-dest_files=["res://.godot/imported/source_mortar.png-e8d5876398cf5f47e7732a365f3e0b19.ctex"]
+source_file="res://Assets/Icons/random_spell_scroll.png"
+dest_files=["res://.godot/imported/random_spell_scroll.png-777720a122f63a51ecace8895c10be8b.ctex"]
 
 [params]
 

@@ -2,16 +2,16 @@
 
 importer="texture"
 type="CompressedTexture2D"
-uid="uid://y354pe701kh7"
-path="res://.godot/imported/abilities_ui_concept.png-aa13a374103558102c9af9f6491b4d72.ctex"
+uid="uid://y62i5a7qyah7"
+path="res://.godot/imported/random_tower_common.png-1217886b9f28fdac5fd419c594c40ac8.ctex"
 metadata={
 "vram_texture": false
 }
 
 [deps]
 
-source_file="res://Assets/Docs/abilities_ui_concept.png"
-dest_files=["res://.godot/imported/abilities_ui_concept.png-aa13a374103558102c9af9f6491b4d72.ctex"]
+source_file="res://Assets/Icons/random_tower_common.png"
+dest_files=["res://.godot/imported/random_tower_common.png-1217886b9f28fdac5fd419c594c40ac8.ctex"]
 
 [params]
 

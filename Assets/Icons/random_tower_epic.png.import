@@ -2,16 +2,16 @@
 
 importer="texture"
 type="CompressedTexture2D"
-uid="uid://b5e3hu3hg2uvl"
-path="res://.godot/imported/gift_box.png-1bbc3d299eab79d57ef72317417b70a7.ctex"
+uid="uid://crfrxxjd7d2qs"
+path="res://.godot/imported/random_tower_epic.png-687898b517009ea678d9ea576b81e8c3.ctex"
 metadata={
 "vram_texture": false
 }
 
 [deps]
 
-source_file="res://Assets/Icons/gift_box.png"
-dest_files=["res://.godot/imported/gift_box.png-1bbc3d299eab79d57ef72317417b70a7.ctex"]
+source_file="res://Assets/Icons/random_tower_epic.png"
+dest_files=["res://.godot/imported/random_tower_epic.png-687898b517009ea678d9ea576b81e8c3.ctex"]
 
 [params]
 

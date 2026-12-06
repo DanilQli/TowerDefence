@@ -81,7 +81,7 @@ GRACE_SECONDS = float(os.environ.get("PVP_GRACE_SECONDS", "20"))
 PROTOCOL_VERSION = int(os.environ.get("PVP_PROTOCOL_VERSION", "3"))
 MIN_SUPPORTED_VERSION = int(os.environ.get("PVP_MIN_PROTOCOL_VERSION", "1"))
 
-FIREBASE_API_KEY = os.environ.get("PVP_FIREBASE_API_KEY", "").strip()
+FIREBASE_API_KEY = (os.environ.get("PVP_FIREBASE_API_KEY") or os.environ.get("FIREBASE_API_KEY") or "").strip()
 REQUIRE_AUTH = os.environ.get("PVP_REQUIRE_AUTH", "1" if FIREBASE_API_KEY else "0") == "1"
 ALLOW_GUESTS = os.environ.get("PVP_ALLOW_GUESTS", "1") == "1"
 AUTH_CACHE_TTL = float(os.environ.get("PVP_AUTH_CACHE_TTL", "600"))
@@ -768,7 +768,8 @@ def count_ip_clients() -> dict:
 
 # --------------------------------- Статистика ---------------------------------
 def _mode_agg(mode: str) -> dict:
-    return BATTLE_AGG["by_mode"].setdefault(mode, {
+    norm = "duel" if str(mode or "").lower().startswith("duel") else (mode or "classic")
+    return BATTLE_AGG["by_mode"].setdefault(norm, {
         "count": 0,
         "waves": [],
         "durations": [],
@@ -2231,6 +2232,54 @@ async def process_request(connection, request):
                     limit = 100
         body = json.dumps(battles_history(limit), ensure_ascii=False) + "\n"
         return http_response(connection, 200, body, "application/json; charset=utf-8")
+
+    # ---- Чаты между друзьями (приватный доступ только по Firebase ID-токену) ----
+    if route.startswith("/api/chat/"):
+        from urllib.parse import parse_qs
+        _srv_dir = os.path.dirname(os.path.abspath(__file__))
+        if _srv_dir not in sys.path:
+            sys.path.insert(0, _srv_dir)
+        try:
+            import chat_store
+        except Exception as exc:
+            err = {"ok": False, "error": f"chat_store import failed: {exc}"}
+            return http_response(connection, 500, json.dumps(err, ensure_ascii=False), "application/json; charset=utf-8")
+
+        qs = parse_qs(query, keep_blank_values=False)
+        qget = lambda k, d="": (qs.get(k, [d])[0] if qs.get(k) else d)
+        auth_hdr = str(request.headers.get("Authorization", "") or "").strip()
+        id_token = auth_hdr[7:].strip() if auth_hdr.lower().startswith("bearer ") else qget("token")
+        if not id_token:
+            return http_response(connection, 401, json.dumps({"ok": False, "error": "missing_token"}), "application/json; charset=utf-8")
+        auth_res = await verify_firebase_token(id_token)
+        caller_uid = str(auth_res.get("uid", "") or "").strip()
+        if not caller_uid:
+            reason = str(auth_res.get("error", "unauthorized") or "unauthorized")
+            return http_response(connection, 401, json.dumps({"ok": False, "error": reason}), "application/json; charset=utf-8")
+        try:
+            if route == "/api/chat/conversations":
+                limit = int(qget("limit", "20") or 20)
+                data = {"ok": True, "items": chat_store.get_conversations(caller_uid, limit)}
+                return http_response(connection, 200, json.dumps(data, ensure_ascii=False), "application/json; charset=utf-8")
+            if route == "/api/chat/messages":
+                peer_uid = qget("peer_uid")
+                limit = int(qget("limit", "50") or 50)
+                data = {"ok": True, "items": chat_store.get_messages(caller_uid, peer_uid, limit)}
+                return http_response(connection, 200, json.dumps(data, ensure_ascii=False), "application/json; charset=utf-8")
+            if route == "/api/chat/send":
+                msg = chat_store.send_message(caller_uid, qget("to_uid"), qget("text"), qget("from_nick"))
+                data = {"ok": True, "message": msg}
+                return http_response(connection, 200, json.dumps(data, ensure_ascii=False), "application/json; charset=utf-8")
+            if route == "/api/chat/read":
+                updated = chat_store.mark_read(caller_uid, qget("peer_uid"))
+                data = {"ok": True, "updated": updated}
+                return http_response(connection, 200, json.dumps(data, ensure_ascii=False), "application/json; charset=utf-8")
+        except ValueError as exc:
+            err = {"ok": False, "error": str(exc)}
+            return http_response(connection, 400, json.dumps(err, ensure_ascii=False), "application/json; charset=utf-8")
+        except Exception as exc:
+            err = {"ok": False, "error": str(exc)}
+            return http_response(connection, 500, json.dumps(err, ensure_ascii=False), "application/json; charset=utf-8")
 
     if route == "/restart":
         # Перезапуск по HTTP: сервер сам себе посылает SIGHUP и поднимает свежий
