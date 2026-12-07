@@ -19,7 +19,8 @@ MAX_MESSAGE_LEN = 400
 DEFAULT_MESSAGES_LIMIT = 50
 DEFAULT_CONVERSATIONS_LIMIT = 20
 
-_LOCK = threading.Lock()
+_LOCK = threading.RLock()
+_CLAN_TX = threading.local()
 _PG_CONN: Any = None
 _SQLITE_CONN: sqlite3.Connection | None = None
 _MODE: str = ""  # "postgres" | "sqlite"
@@ -369,6 +370,7 @@ def _ensure_promo_tables() -> None:
                 reward_gold INTEGER NOT NULL DEFAULT 0,
                 reward_diamonds INTEGER NOT NULL DEFAULT 0,
                 reward_cards TEXT NOT NULL DEFAULT '{}',
+                reward_cosmetics TEXT NOT NULL DEFAULT '[]',
                 expires_at INTEGER NOT NULL DEFAULT 0,
                 max_uses INTEGER NOT NULL DEFAULT 0,
                 uses_count INTEGER NOT NULL DEFAULT 0,
@@ -382,10 +384,14 @@ def _ensure_promo_tables() -> None:
             );
             """
         )
+        columns = {str(row[1]) for row in _SQLITE_CONN.execute("PRAGMA table_info(promo_codes)").fetchall()}
+        if "reward_cosmetics" not in columns:
+            _SQLITE_CONN.execute("ALTER TABLE promo_codes ADD COLUMN reward_cosmetics TEXT NOT NULL DEFAULT '[]'")
         _SQLITE_CONN.commit()
 
 
 def redeem_promo_code(uid: str, code: str) -> tuple[bool, str, dict[str, Any]]:
+    """Atomically reserve one redemption. Reward delivery still needs a durable outbox."""
     import json
     uid = str(uid or "").strip()
     code = str(code or "").strip().upper()
@@ -394,87 +400,51 @@ def redeem_promo_code(uid: str, code: str) -> tuple[bool, str, dict[str, Any]]:
     now = int(time.time())
     with _LOCK:
         _ensure_promo_tables()
-        if _MODE == "postgres":
-            with _PG_CONN.cursor() as cur:
-                cur.execute(
-                    "SELECT reward_gold, reward_diamonds, reward_cards, COALESCE(reward_cosmetics, '[]'), expires_at, max_uses, uses_count, active FROM promo_codes WHERE code = %s",
-                    (code,),
-                )
-                row = cur.fetchone()
-                if not row:
-                    return False, "not_found", {}
-                gold, diamonds, cards_raw, cosmetics_raw, expires_at, max_uses, uses_count, active = row
-                if not active:
-                    return False, "inactive", {}
-                if int(expires_at or 0) > 0 and now > int(expires_at):
-                    return False, "expired", {}
-                if int(max_uses or 0) > 0 and int(uses_count or 0) >= int(max_uses):
-                    return False, "limit_reached", {}
-                cur.execute(
-                    "SELECT 1 FROM promo_redemptions WHERE code = %s AND uid = %s",
-                    (code, uid),
-                )
-                if cur.fetchone():
-                    return False, "already_redeemed", {}
-                cur.execute(
-                    "INSERT INTO promo_redemptions (code, uid, redeemed_at) VALUES (%s, %s, %s)",
-                    (code, uid, now),
-                )
-                cur.execute(
-                    "UPDATE promo_codes SET uses_count = uses_count + 1 WHERE code = %s",
-                    (code,),
-                )
-            _PG_CONN.commit()
+        conn = _PG_CONN if _MODE == "postgres" else _SQLITE_CONN
+        assert conn is not None
+        is_pg = _MODE == "postgres"
+        if is_pg:
+            conn.autocommit = False
         else:
-            assert _SQLITE_CONN is not None
-            cur = _SQLITE_CONN.execute(
-                "SELECT reward_gold, reward_diamonds, reward_cards, expires_at, max_uses, uses_count, active FROM promo_codes WHERE code = ?",
-                (code,),
-            )
-            row = cur.fetchone()
+            conn.execute("BEGIN IMMEDIATE")
+        try:
+            sql = "SELECT reward_gold,reward_diamonds,reward_cards,reward_cosmetics,expires_at,max_uses,uses_count,active FROM promo_codes WHERE code = %s" + (" FOR UPDATE" if is_pg else "")
+            row = _exec(sql, (code,), "one")
             if not row:
+                conn.rollback()
                 return False, "not_found", {}
-            gold, diamonds, cards_raw, expires_at, max_uses, uses_count, active = row
-            if not int(active or 0):
+            gold, diamonds, cards_raw, cosmetics_raw, expires_at, max_uses, uses_count, active = row
+            if not bool(active):
+                conn.rollback()
                 return False, "inactive", {}
-            if int(expires_at or 0) > 0 and now > int(expires_at):
+            if int(expires_at or 0) > 0 and now >= int(expires_at):
+                conn.rollback()
                 return False, "expired", {}
-            if int(max_uses or 0) > 0 and int(uses_count or 0) >= int(max_uses):
-                return False, "limit_reached", {}
-            dup = _SQLITE_CONN.execute(
-                "SELECT 1 FROM promo_redemptions WHERE code = ? AND uid = ?",
-                (code, uid),
-            ).fetchone()
-            if dup:
+            if _exec("SELECT 1 FROM promo_redemptions WHERE code = %s AND uid = %s", (code, uid), "one"):
+                conn.rollback()
                 return False, "already_redeemed", {}
-            _SQLITE_CONN.execute(
-                "INSERT INTO promo_redemptions (code, uid, redeemed_at) VALUES (?, ?, ?)",
-                (code, uid, now),
-            )
-            _SQLITE_CONN.execute(
-                "UPDATE promo_codes SET uses_count = uses_count + 1 WHERE code = ?",
-                (code,),
-            )
-            _SQLITE_CONN.commit()
-        try:
-            cards = json.loads(str(cards_raw or "{}"))
-            if not isinstance(cards, dict):
-                cards = {}
+            if int(max_uses or 0) > 0 and int(uses_count) >= int(max_uses):
+                conn.rollback()
+                return False, "limit_reached", {}
+            try:
+                cards = json.loads(str(cards_raw or "{}"))
+                cosmetics = json.loads(str(cosmetics_raw or "[]"))
+            except (ValueError, TypeError):
+                conn.rollback()
+                return False, "invalid_reward", {}
+            if not isinstance(cards, dict) or not isinstance(cosmetics, list):
+                conn.rollback()
+                return False, "invalid_reward", {}
+            _exec("INSERT INTO promo_redemptions (code, uid, redeemed_at) VALUES (%s,%s,%s)", (code, uid, now))
+            _exec("UPDATE promo_codes SET uses_count=uses_count+1 WHERE code = %s", (code,))
+            conn.commit()
+            return True, "ok", {"code": code, "reward_gold": int(gold), "reward_diamonds": int(diamonds), "reward_cards": cards, "reward_cosmetics": cosmetics}
         except Exception:
-            cards = {}
-        try:
-            cosmetics = json.loads(str(cosmetics_raw or "[]"))
-            if not isinstance(cosmetics, list):
-                cosmetics = []
-        except Exception:
-            cosmetics = []
-        return True, "ok", {
-            "code": code,
-            "reward_gold": int(gold or 0),
-            "reward_diamonds": int(diamonds or 0),
-            "reward_cards": cards,
-            "reward_cosmetics": cosmetics,
-        }
+            conn.rollback()
+            raise
+        finally:
+            if is_pg:
+                conn.autocommit = True
 
 
 def _ensure_referral_tables() -> None:
@@ -741,6 +711,8 @@ def referral_claim(inviter_uid: str, invitee_uid: str, milestone_id: str) -> tup
 
 
 def _ensure_clan_tables() -> None:
+    if getattr(_CLAN_TX, "active", False):
+        return
     _init_db()
     if _MODE == "postgres":
         with _PG_CONN.cursor() as cur:
@@ -850,6 +822,8 @@ def _exec(sql: str, params: tuple = (), fetch: str = "none") -> Any:
 
 
 def _commit() -> None:
+    if getattr(_CLAN_TX, "active", False):
+        return
     if _MODE == "postgres":
         _PG_CONN.commit()
     else:
@@ -936,6 +910,19 @@ def clan_leave(uid: str) -> tuple[bool, str]:
     uid = str(uid or "").strip()
     with _LOCK:
         _ensure_clan_tables()
+        member = _exec("SELECT clan_id, role FROM clan_members WHERE uid = %s", (uid,), "one")
+        if not member:
+            return False, "not_in_clan"
+        cid = int(member[0])
+        if str(member[1]) == "owner":
+            successor = _exec("SELECT uid FROM clan_members WHERE clan_id = %s AND uid != %s ORDER BY CASE WHEN role = 'officer' THEN 0 ELSE 1 END, joined_at ASC, uid ASC LIMIT 1", (cid, uid), "one")
+            if successor:
+                _exec("UPDATE clan_members SET role = 'owner' WHERE uid = %s", (str(successor[0]),))
+                _exec("UPDATE clans SET owner_uid = %s WHERE id = %s", (str(successor[0]), cid))
+            else:
+                _exec("DELETE FROM clan_card_requests WHERE clan_id = %s", (cid,))
+                _exec("DELETE FROM clan_messages WHERE clan_id = %s", (cid,))
+                _exec("DELETE FROM clans WHERE id = %s", (cid,))
         _exec("DELETE FROM clan_members WHERE uid = %s", (uid,))
         _commit()
     return True, "ok"
@@ -948,7 +935,7 @@ def clan_kick(actor_uid: str, target_uid: str) -> tuple[bool, str]:
         t = _exec("SELECT clan_id, role FROM clan_members WHERE uid = %s", (target_uid,), "one")
         if not a or not t or int(a[0]) != int(t[0]):
             return False, "not_found"
-        if str(a[1]) not in ("owner", "officer") or str(t[1]) == "owner":
+        if actor_uid == target_uid or str(a[1]) not in ("owner", "officer") or str(t[1]) == "owner" or (str(a[1]) == "officer" and str(t[1]) != "member"):
             return False, "forbidden"
         _exec("DELETE FROM clan_members WHERE uid = %s", (target_uid,))
         _commit()
@@ -962,7 +949,7 @@ def clan_promote(actor_uid: str, target_uid: str) -> tuple[bool, str]:
         t = _exec("SELECT clan_id, role FROM clan_members WHERE uid = %s", (target_uid,), "one")
         if not a or not t or int(a[0]) != int(t[0]):
             return False, "not_found"
-        if str(a[1]) != "owner":
+        if str(a[1]) != "owner" or str(t[1]) != "member" or actor_uid == target_uid:
             return False, "forbidden"
         _exec("UPDATE clan_members SET role = 'officer' WHERE uid = %s", (target_uid,))
         _commit()
@@ -1002,15 +989,47 @@ def clan_cards_request(uid: str, nick: str, card_id: str, rarity: str) -> tuple[
 
 
 def clan_cards_donate(uid: str, req_id: int) -> tuple[bool, str, str]:
-    with _LOCK:
-        _ensure_clan_tables()
-        r = _exec("SELECT clan_id, uid, card_id, amount_got, amount_max FROM clan_card_requests WHERE id = %s", (int(req_id),), "one")
-        if not r:
-            return False, "not_found", ""
-        if str(r[1]) == uid:
-            return False, "self_donate", ""
-        if int(r[3]) >= int(r[4]):
-            return False, "full", ""
-        _exec("UPDATE clan_card_requests SET amount_got = amount_got + 1 WHERE id = %s", (int(req_id),))
-        _commit()
-        return True, "ok", str(r[2])
+    # The old implementation only incremented a counter and did not transfer cards.
+    # Fail closed until inventory transfers are transactional across cloud saves.
+    return False, "card_transfer_unavailable", ""
+
+
+# All clan mutations share a database transaction and a PostgreSQL advisory
+# lock across server processes. This preserves membership/leadership invariants
+# even if a statement fails or two workers act at the same time.
+def _atomic_clan_mutation(fn):
+    import functools
+    @functools.wraps(fn)
+    def wrapped(*args, **kwargs):
+        with _LOCK:
+            _ensure_clan_tables()
+            conn = _PG_CONN if _MODE == "postgres" else _SQLITE_CONN
+            assert conn is not None
+            is_pg = _MODE == "postgres"
+            if is_pg:
+                conn.autocommit = False
+            else:
+                conn.execute("BEGIN IMMEDIATE")
+            _CLAN_TX.active = True
+            try:
+                if is_pg:
+                    _exec("SELECT pg_advisory_xact_lock(%s)", (0x5444434C414E,), "one")
+                result = fn(*args, **kwargs)
+                conn.commit()
+                return result
+            except BaseException:
+                conn.rollback()
+                raise
+            finally:
+                _CLAN_TX.active = False
+                if is_pg:
+                    conn.autocommit = True
+    return wrapped
+
+clan_create = _atomic_clan_mutation(clan_create)
+clan_join = _atomic_clan_mutation(clan_join)
+clan_leave = _atomic_clan_mutation(clan_leave)
+clan_kick = _atomic_clan_mutation(clan_kick)
+clan_promote = _atomic_clan_mutation(clan_promote)
+clan_chat_send = _atomic_clan_mutation(clan_chat_send)
+clan_cards_request = _atomic_clan_mutation(clan_cards_request)

@@ -9,6 +9,8 @@ var main_scene
 var stars_earned := 0
 var _pending_card_counts: Array = []
 var _pending_chest_item_id: int = GameConstants.BATTLE_CHEST_ITEM_ID
+## Server-verified results already credited cards through the card bank.
+var _cards_from_server: bool = false
 var end
 var game_ended := false
 
@@ -92,6 +94,7 @@ func end_game_company():
 	var is_win: bool = health > 0
 	var is_first_clear_win: bool = is_win and (not was_completed)
 
+	_cards_from_server = false
 	if is_first_clear_win:
 		TasksManager.count_end_game_company += 1
 		tasks()
@@ -133,7 +136,41 @@ func end_game_company():
 	_apply_end_theme_and_anim(end, is_win, stars_earned)
 
 	var diamonds_earned := 0
-	if is_first_clear_win:
+	var server_battle = load("res://Systems/ServerBattle.gd")
+	var server_result: Dictionary = {}
+	var server_verified: bool = false
+	var server_mode: bool = server_battle.is_enabled()
+	if server_mode:
+		server_result = await server_battle.finish(self, level_num, stars_earned, score, int(GameSession.current_wave))
+		server_verified = bool(server_result.get("ok", false))
+	if server_verified:
+		# The server decided what this battle was worth; show and use its numbers.
+		total_money = int(server_result.get("gold", 0))
+		diamonds_earned = int(server_result.get("diamonds", 0))
+		var server_cards: Array = server_result.get("cards", [])
+		if server_cards.size() == 4:
+			_pending_card_counts = server_cards
+			_cards_from_server = true
+	elif server_mode:
+		# The server refused this result. Do not show a payout the account did not get.
+		AudioManager.play_sfx("ui_error")
+		get_tree().paused = false
+		Engine.time_scale = 1.0
+		get_tree().change_scene_to_file("res://Scenes/Mobile/company_world_mobile.tscn" if OS.get_name() in ["Android", "iOS"] else "res://Scenes/UI/company_world.tscn")
+		return
+		end.get_node(panel_root + "/HBoxCoin/Label2").text = MathUtils.format_int(int(server_result.get("gold_base", 0)))
+		end.get_node(panel_root + "/HBoxStar/Label2").text = MathUtils.format_int(int(server_result.get("gold_stars", 0)))
+		if ProfileManager:
+			ProfileManager.record_battle_result(
+				GameConstants.GameMode.CAMPAIGN,
+				is_win,
+				int(GameSession.current_wave),
+				int(TasksManager.battle_damage),
+				int(GameSession.session_enemies_killed),
+				_count_built_player_towers(),
+				{"new_stars": maxi(0, stars_earned - prev_max_stars)}
+			)
+	elif is_first_clear_win:
 		if total_money > 0:
 			DataManager.add_data_money(total_money)
 			DataManager.data["Resources"]["money"] = DataManager.data_money
@@ -365,6 +402,9 @@ func open_chest_pressed(after_open: Callable = Callable()):
 	var card_counts: Array = _pending_card_counts if not _pending_card_counts.is_empty() else (
 		[0, 0, 0, 0] if GameSession.game_mode == GameConstants.GameMode.CAMPAIGN else GameConstants.POST_BATTLE_REWARDS.get(stars_earned, [1, 0, 0, 0])
 	)
+	if _cards_from_server:
+		# The server already added these cards to the collection (card bank).
+		card_counts = [0, 0, 0, 0]
 	var total_cards := 0
 	for c in card_counts:
 		total_cards += maxi(0, int(c))

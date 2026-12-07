@@ -1903,3 +1903,5 @@ KEY_NET_KEEP_PLAYING,Продолжить бой,Keep fighting
 KEY_NET_UPDATE_REQUIRED,Игра обновилась на сервере (версия %s). Установите обновление игры.,The game server was updated (version %s). Please update the game.
 KEY_NET_AUTH_FAILED,Сервер не принял вход по аккаунту. Войдите заново.,The server rejected your account session. Please sign in again.
 KEY_HUD_YOU,ВЫ,YOU
+
+KEY_SKIN_STAR_BUNNY,Звёздный зайчик,Star Bunny

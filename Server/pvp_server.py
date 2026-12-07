@@ -2233,6 +2233,41 @@ async def process_request(connection, request):
         body = json.dumps(battles_history(limit), ensure_ascii=False) + "\n"
         return http_response(connection, 200, body, "application/json; charset=utf-8")
 
+    # Read-only clan endpoints: websockets process_request accepts GET requests.
+    # Mutating clan actions stay disabled until a real HTTP POST handler and
+    # server-authoritative economy are connected.
+    if route in ("/api/clan/my", "/api/clan/search"):
+        from urllib.parse import parse_qs
+        auth_hdr = str(request.headers.get("Authorization", "") or "").strip()
+        token = auth_hdr[7:].strip() if auth_hdr.lower().startswith("bearer ") else ""
+        if not token:
+            return http_response(connection, 401, json.dumps({"ok": False, "error": "missing_token"}), "application/json; charset=utf-8")
+        auth = await verify_firebase_token(token)
+        uid = str(auth.get("uid", "") or "").strip()
+        if not uid:
+            return http_response(connection, 401, json.dumps({"ok": False, "error": "unauthorized"}), "application/json; charset=utf-8")
+        try:
+            import chat_store
+            # Never silently substitute a local SQLite database for configured PostgreSQL.
+            if chat_store._pg_dsn():
+                chat_store._init_db()
+                if chat_store._MODE != "postgres":
+                    raise RuntimeError("clan_database_unavailable")
+            if route == "/api/clan/my":
+                economy_enabled = os.environ.get("EXPERIMENTAL_SERVER_ECONOMY") == "1"
+                data = {"ok": True, "data": chat_store.clan_my(uid), "capabilities": {"economy": economy_enabled}}
+                if economy_enabled:
+                    import clan_transactions
+                    data["wallet"] = clan_transactions.register(uid)
+            else:
+                params = parse_qs(query, keep_blank_values=False)
+                q = str(params.get("q", [""])[0])[:100]
+                data = {"ok": True, "items": chat_store.clan_search(q)}
+            return http_response(connection, 200, json.dumps(data, ensure_ascii=False), "application/json; charset=utf-8")
+        except Exception:
+            log("clan_read_failed")
+            return http_response(connection, 500, json.dumps({"ok": False, "error": "server_error"}), "application/json; charset=utf-8")
+
     # ---- Чаты между друзьями (приватный доступ только по Firebase ID-токену) ----
     if route.startswith("/api/chat/"):
         from urllib.parse import parse_qs
@@ -2331,9 +2366,9 @@ async def process_request(connection, request):
                 auth_res = await self._require_auth(request)
                 if not auth_res.get("ok"):
                     return self._json_response(401, {"error": auth_res.get("error", "unauthorized")})
-                body = json.loads((await request.text()) or "{}")
-                ok, reason = chat_store.clan_create(str(auth_res.get("uid", "")), str(body.get("nick", "Player")), str(body.get("name", "")))
-                return self._json_response(200 if ok else 400, {"ok": ok, "error": reason})
+                # Legacy endpoint has no authoritative wallet/campaign validation.
+                # Fail closed until all clients and existing saves are migrated.
+                return self._json_response(503, {"ok": False, "error": "economy_migration_required"})
             if route == "/api/clan/join":
                 auth_res = await self._require_auth(request)
                 if not auth_res.get("ok"):
@@ -2490,37 +2525,43 @@ async def main() -> None:
     else:
         candidates = ["::", "0.0.0.0"]
 
+    # WebSocket engine is private; the gateway handles POST bodies on the public port.
+    import chat_store
+    import http_gateway
+    upstream = await websockets.serve(handler, "127.0.0.1", 0,
+                                      max_size=MAX_MSG_BYTES,
+                                      process_request=process_request)
+    upstream_port = upstream.sockets[0].getsockname()[1]
     servers = []
     bound = []
     for host in candidates:
         try:
-            server = await websockets.serve(handler, host, args.port,
-                                            max_size=MAX_MSG_BYTES,
-                                            process_request=process_request)
+            server = await asyncio.start_server(
+                lambda reader, writer: http_gateway.handle(reader, writer, upstream_port,
+                                                          verify_firebase_token, chat_store),
+                host, args.port, limit=http_gateway.MAX_HEADER + 1)
         except OSError as exc:
             log("bind_failed", host=host, port=args.port, error=str(exc))
             continue
         servers.append(server)
         bound.append(host)
         if args.host or env_ip:
-            break  # адрес задан явно — второй слушатель не нужен
+            break
     if not servers:
+        upstream.close()
+        await upstream.wait_closed()
         log("bind_all_failed", tried=candidates, port=args.port)
         return
-
     try:
         log("server_started", host=",".join(bound), port=args.port, protocol=PROTOCOL_VERSION,
             require_auth=REQUIRE_AUTH, allow_guests=ALLOW_GUESTS, grace=GRACE_SECONDS,
             stats_file=STATS_FILE)
         await stop_event.wait()
     finally:
-        for server in servers:
-            server.close()
-        for server in servers:
-            try:
-                await server.wait_closed()
-            except Exception:
-                pass
+        for server in servers: server.close()
+        for server in servers: await server.wait_closed()
+        upstream.close()
+        await upstream.wait_closed()
 
     reason = "restart" if stop_kind["restart"] else "shutdown"
     log("shutdown_begin", reason=reason, online=len(CONNECTED_CLIENTS))
