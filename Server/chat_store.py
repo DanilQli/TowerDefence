@@ -331,3 +331,686 @@ def get_conversations(uid: str, limit: int = DEFAULT_CONVERSATIONS_LIMIT) -> lis
                 }
                 for r in rows
             ]
+
+
+def _ensure_promo_tables() -> None:
+    _init_db()
+    if _MODE == "postgres":
+        with _PG_CONN.cursor() as cur:
+            cur.execute(
+                """
+                CREATE TABLE IF NOT EXISTS promo_codes (
+                    code TEXT PRIMARY KEY,
+                    reward_gold INTEGER NOT NULL DEFAULT 0,
+                    reward_diamonds INTEGER NOT NULL DEFAULT 0,
+                    reward_cards TEXT NOT NULL DEFAULT '{}',
+                    reward_cosmetics TEXT NOT NULL DEFAULT '[]',
+                    expires_at BIGINT NOT NULL DEFAULT 0,
+                    max_uses INTEGER NOT NULL DEFAULT 0,
+                    uses_count INTEGER NOT NULL DEFAULT 0,
+                    active BOOLEAN NOT NULL DEFAULT TRUE
+                );
+                ALTER TABLE promo_codes ADD COLUMN IF NOT EXISTS reward_cosmetics TEXT NOT NULL DEFAULT '[]';
+                CREATE TABLE IF NOT EXISTS promo_redemptions (
+                    code TEXT NOT NULL,
+                    uid TEXT NOT NULL,
+                    redeemed_at BIGINT NOT NULL,
+                    PRIMARY KEY (code, uid)
+                );
+                """
+            )
+        _PG_CONN.commit()
+    else:
+        assert _SQLITE_CONN is not None
+        _SQLITE_CONN.executescript(
+            """
+            CREATE TABLE IF NOT EXISTS promo_codes (
+                code TEXT PRIMARY KEY,
+                reward_gold INTEGER NOT NULL DEFAULT 0,
+                reward_diamonds INTEGER NOT NULL DEFAULT 0,
+                reward_cards TEXT NOT NULL DEFAULT '{}',
+                expires_at INTEGER NOT NULL DEFAULT 0,
+                max_uses INTEGER NOT NULL DEFAULT 0,
+                uses_count INTEGER NOT NULL DEFAULT 0,
+                active INTEGER NOT NULL DEFAULT 1
+            );
+            CREATE TABLE IF NOT EXISTS promo_redemptions (
+                code TEXT NOT NULL,
+                uid TEXT NOT NULL,
+                redeemed_at INTEGER NOT NULL,
+                PRIMARY KEY (code, uid)
+            );
+            """
+        )
+        _SQLITE_CONN.commit()
+
+
+def redeem_promo_code(uid: str, code: str) -> tuple[bool, str, dict[str, Any]]:
+    import json
+    uid = str(uid or "").strip()
+    code = str(code or "").strip().upper()
+    if not uid or not code:
+        return False, "invalid_request", {}
+    now = int(time.time())
+    with _LOCK:
+        _ensure_promo_tables()
+        if _MODE == "postgres":
+            with _PG_CONN.cursor() as cur:
+                cur.execute(
+                    "SELECT reward_gold, reward_diamonds, reward_cards, COALESCE(reward_cosmetics, '[]'), expires_at, max_uses, uses_count, active FROM promo_codes WHERE code = %s",
+                    (code,),
+                )
+                row = cur.fetchone()
+                if not row:
+                    return False, "not_found", {}
+                gold, diamonds, cards_raw, cosmetics_raw, expires_at, max_uses, uses_count, active = row
+                if not active:
+                    return False, "inactive", {}
+                if int(expires_at or 0) > 0 and now > int(expires_at):
+                    return False, "expired", {}
+                if int(max_uses or 0) > 0 and int(uses_count or 0) >= int(max_uses):
+                    return False, "limit_reached", {}
+                cur.execute(
+                    "SELECT 1 FROM promo_redemptions WHERE code = %s AND uid = %s",
+                    (code, uid),
+                )
+                if cur.fetchone():
+                    return False, "already_redeemed", {}
+                cur.execute(
+                    "INSERT INTO promo_redemptions (code, uid, redeemed_at) VALUES (%s, %s, %s)",
+                    (code, uid, now),
+                )
+                cur.execute(
+                    "UPDATE promo_codes SET uses_count = uses_count + 1 WHERE code = %s",
+                    (code,),
+                )
+            _PG_CONN.commit()
+        else:
+            assert _SQLITE_CONN is not None
+            cur = _SQLITE_CONN.execute(
+                "SELECT reward_gold, reward_diamonds, reward_cards, expires_at, max_uses, uses_count, active FROM promo_codes WHERE code = ?",
+                (code,),
+            )
+            row = cur.fetchone()
+            if not row:
+                return False, "not_found", {}
+            gold, diamonds, cards_raw, expires_at, max_uses, uses_count, active = row
+            if not int(active or 0):
+                return False, "inactive", {}
+            if int(expires_at or 0) > 0 and now > int(expires_at):
+                return False, "expired", {}
+            if int(max_uses or 0) > 0 and int(uses_count or 0) >= int(max_uses):
+                return False, "limit_reached", {}
+            dup = _SQLITE_CONN.execute(
+                "SELECT 1 FROM promo_redemptions WHERE code = ? AND uid = ?",
+                (code, uid),
+            ).fetchone()
+            if dup:
+                return False, "already_redeemed", {}
+            _SQLITE_CONN.execute(
+                "INSERT INTO promo_redemptions (code, uid, redeemed_at) VALUES (?, ?, ?)",
+                (code, uid, now),
+            )
+            _SQLITE_CONN.execute(
+                "UPDATE promo_codes SET uses_count = uses_count + 1 WHERE code = ?",
+                (code,),
+            )
+            _SQLITE_CONN.commit()
+        try:
+            cards = json.loads(str(cards_raw or "{}"))
+            if not isinstance(cards, dict):
+                cards = {}
+        except Exception:
+            cards = {}
+        try:
+            cosmetics = json.loads(str(cosmetics_raw or "[]"))
+            if not isinstance(cosmetics, list):
+                cosmetics = []
+        except Exception:
+            cosmetics = []
+        return True, "ok", {
+            "code": code,
+            "reward_gold": int(gold or 0),
+            "reward_diamonds": int(diamonds or 0),
+            "reward_cards": cards,
+            "reward_cosmetics": cosmetics,
+        }
+
+
+def _ensure_referral_tables() -> None:
+    _init_db()
+    if _MODE == "postgres":
+        with _PG_CONN.cursor() as cur:
+            cur.execute(
+                """
+                CREATE TABLE IF NOT EXISTS referrals (
+                    invitee_uid TEXT PRIMARY KEY,
+                    inviter_uid TEXT NOT NULL,
+                    invitee_nick TEXT NOT NULL DEFAULT 'Player',
+                    created_at BIGINT NOT NULL
+                );
+                CREATE INDEX IF NOT EXISTS idx_referrals_inviter ON referrals (inviter_uid);
+                CREATE TABLE IF NOT EXISTS referral_progress (
+                    uid TEXT PRIMARY KEY,
+                    nick TEXT NOT NULL DEFAULT 'Player',
+                    campaign_3stars INTEGER NOT NULL DEFAULT 0,
+                    glory_level INTEGER NOT NULL DEFAULT 1,
+                    pvp_wins INTEGER NOT NULL DEFAULT 0,
+                    updated_at BIGINT NOT NULL
+                );
+                CREATE TABLE IF NOT EXISTS referral_claims (
+                    inviter_uid TEXT NOT NULL,
+                    invitee_uid TEXT NOT NULL,
+                    milestone_id TEXT NOT NULL,
+                    claimed_at BIGINT NOT NULL,
+                    PRIMARY KEY (inviter_uid, invitee_uid, milestone_id)
+                );
+                """
+            )
+        _PG_CONN.commit()
+    else:
+        assert _SQLITE_CONN is not None
+        _SQLITE_CONN.executescript(
+            """
+            CREATE TABLE IF NOT EXISTS referrals (
+                invitee_uid TEXT PRIMARY KEY,
+                inviter_uid TEXT NOT NULL,
+                invitee_nick TEXT NOT NULL DEFAULT 'Player',
+                created_at INTEGER NOT NULL
+            );
+            CREATE INDEX IF NOT EXISTS idx_referrals_inviter ON referrals (inviter_uid);
+            CREATE TABLE IF NOT EXISTS referral_progress (
+                uid TEXT PRIMARY KEY,
+                nick TEXT NOT NULL DEFAULT 'Player',
+                campaign_3stars INTEGER NOT NULL DEFAULT 0,
+                glory_level INTEGER NOT NULL DEFAULT 1,
+                pvp_wins INTEGER NOT NULL DEFAULT 0,
+                updated_at INTEGER NOT NULL
+            );
+            CREATE TABLE IF NOT EXISTS referral_claims (
+                inviter_uid TEXT NOT NULL,
+                invitee_uid TEXT NOT NULL,
+                milestone_id TEXT NOT NULL,
+                claimed_at INTEGER NOT NULL,
+                PRIMARY KEY (inviter_uid, invitee_uid, milestone_id)
+            );
+            """
+        )
+        _SQLITE_CONN.commit()
+
+
+def referral_bind(invitee_uid: str, inviter_uid: str, invitee_nick: str = "Player") -> tuple[bool, str]:
+    invitee_uid = str(invitee_uid or "").strip()
+    inviter_uid = str(inviter_uid or "").strip()
+    invitee_nick = str(invitee_nick or "Player").strip()[:32] or "Player"
+    if not invitee_uid or not inviter_uid:
+        return False, "invalid_request"
+    if invitee_uid == inviter_uid:
+        return False, "self_referral"
+    now = int(time.time())
+    with _LOCK:
+        _ensure_referral_tables()
+        if _MODE == "postgres":
+            with _PG_CONN.cursor() as cur:
+                cur.execute("SELECT 1 FROM referrals WHERE invitee_uid = %s", (invitee_uid,))
+                if cur.fetchone():
+                    return False, "already_bound"
+                cur.execute(
+                    "INSERT INTO referrals (invitee_uid, inviter_uid, invitee_nick, created_at) VALUES (%s, %s, %s, %s)",
+                    (invitee_uid, inviter_uid, invitee_nick, now),
+                )
+            _PG_CONN.commit()
+        else:
+            assert _SQLITE_CONN is not None
+            if _SQLITE_CONN.execute("SELECT 1 FROM referrals WHERE invitee_uid = ?", (invitee_uid,)).fetchone():
+                return False, "already_bound"
+            _SQLITE_CONN.execute(
+                "INSERT INTO referrals (invitee_uid, inviter_uid, invitee_nick, created_at) VALUES (?, ?, ?, ?)",
+                (invitee_uid, inviter_uid, invitee_nick, now),
+            )
+            _SQLITE_CONN.commit()
+    return True, "ok"
+
+
+def referral_sync(uid: str, nick: str, campaign_3stars: int, glory_level: int, pvp_wins: int) -> None:
+    uid = str(uid or "").strip()
+    if not uid:
+        return
+    nick = str(nick or "Player").strip()[:32] or "Player"
+    now = int(time.time())
+    with _LOCK:
+        _ensure_referral_tables()
+        if _MODE == "postgres":
+            with _PG_CONN.cursor() as cur:
+                cur.execute(
+                    """
+                    INSERT INTO referral_progress (uid, nick, campaign_3stars, glory_level, pvp_wins, updated_at)
+                    VALUES (%s, %s, %s, %s, %s, %s)
+                    ON CONFLICT (uid) DO UPDATE SET
+                        nick = EXCLUDED.nick,
+                        campaign_3stars = GREATEST(referral_progress.campaign_3stars, EXCLUDED.campaign_3stars),
+                        glory_level = GREATEST(referral_progress.glory_level, EXCLUDED.glory_level),
+                        pvp_wins = GREATEST(referral_progress.pvp_wins, EXCLUDED.pvp_wins),
+                        updated_at = EXCLUDED.updated_at
+                    """,
+                    (uid, nick, int(campaign_3stars), int(glory_level), int(pvp_wins), now),
+                )
+            _PG_CONN.commit()
+        else:
+            assert _SQLITE_CONN is not None
+            _SQLITE_CONN.execute(
+                """
+                INSERT INTO referral_progress (uid, nick, campaign_3stars, glory_level, pvp_wins, updated_at)
+                VALUES (?, ?, ?, ?, ?, ?)
+                ON CONFLICT(uid) DO UPDATE SET
+                    nick = excluded.nick,
+                    campaign_3stars = MAX(referral_progress.campaign_3stars, excluded.campaign_3stars),
+                    glory_level = MAX(referral_progress.glory_level, excluded.glory_level),
+                    pvp_wins = MAX(referral_progress.pvp_wins, excluded.pvp_wins),
+                    updated_at = excluded.updated_at
+                """,
+                (uid, nick, int(campaign_3stars), int(glory_level), int(pvp_wins), now),
+            )
+            _SQLITE_CONN.commit()
+
+
+def referral_status(uid: str) -> dict[str, Any]:
+    uid = str(uid or "").strip()
+    if not uid:
+        return {"bound_inviter": "", "friends": [], "main_claimed": False, "glory5_count": 0}
+    with _LOCK:
+        _ensure_referral_tables()
+        if _MODE == "postgres":
+            with _PG_CONN.cursor() as cur:
+                cur.execute("SELECT inviter_uid FROM referrals WHERE invitee_uid = %s", (uid,))
+                b_row = cur.fetchone()
+                bound_inviter = str(b_row[0]) if b_row else ""
+                cur.execute(
+                    """
+                    SELECT r.invitee_uid, COALESCE(p.nick, r.invitee_nick),
+                           COALESCE(p.campaign_3stars, 0), COALESCE(p.glory_level, 1), COALESCE(p.pvp_wins, 0)
+                    FROM referrals r
+                    LEFT JOIN referral_progress p ON p.uid = r.invitee_uid
+                    WHERE r.inviter_uid = %s
+                    ORDER BY r.created_at DESC
+                    """,
+                    (uid,),
+                )
+                f_rows = cur.fetchall()
+                cur.execute("SELECT invitee_uid, milestone_id FROM referral_claims WHERE inviter_uid = %s", (uid,))
+                c_rows = cur.fetchall()
+        else:
+            assert _SQLITE_CONN is not None
+            b_row = _SQLITE_CONN.execute("SELECT inviter_uid FROM referrals WHERE invitee_uid = ?", (uid,)).fetchone()
+            bound_inviter = str(b_row[0]) if b_row else ""
+            f_rows = _SQLITE_CONN.execute(
+                """
+                SELECT r.invitee_uid, COALESCE(p.nick, r.invitee_nick),
+                       COALESCE(p.campaign_3stars, 0), COALESCE(p.glory_level, 1), COALESCE(p.pvp_wins, 0)
+                FROM referrals r
+                LEFT JOIN referral_progress p ON p.uid = r.invitee_uid
+                WHERE r.inviter_uid = ?
+                ORDER BY r.created_at DESC
+                """,
+                (uid,),
+            ).fetchall()
+            c_rows = _SQLITE_CONN.execute(
+                "SELECT invitee_uid, milestone_id FROM referral_claims WHERE inviter_uid = ?", (uid,)
+            ).fetchall()
+
+        claimed_map: dict[str, list[str]] = {}
+        main_claimed = False
+        for inv_id, mid in c_rows:
+            if str(inv_id) == "__MAIN__" and str(mid) == "main_10":
+                main_claimed = True
+            else:
+                claimed_map.setdefault(str(inv_id), []).append(str(mid))
+
+        friends = []
+        glory5_count = 0
+        for fuid, nick, c3, gl, pw in f_rows:
+            c3_i, gl_i, pw_i = int(c3 or 0), int(gl or 1), int(pw or 0)
+            if gl_i >= 5:
+                glory5_count += 1
+            friends.append({
+                "uid": str(fuid),
+                "nick": str(nick or "Player"),
+                "campaign_3stars": c3_i,
+                "glory_level": gl_i,
+                "pvp_wins": pw_i,
+                "claimed": claimed_map.get(str(fuid), []),
+            })
+        return {
+            "bound_inviter": bound_inviter,
+            "friends": friends,
+            "main_claimed": main_claimed,
+            "glory5_count": glory5_count,
+        }
+
+
+def referral_claim(inviter_uid: str, invitee_uid: str, milestone_id: str) -> tuple[bool, str]:
+    inviter_uid = str(inviter_uid or "").strip()
+    invitee_uid = str(invitee_uid or "").strip()
+    milestone_id = str(milestone_id or "").strip()
+    if not inviter_uid or not invitee_uid or not milestone_id:
+        return False, "invalid_request"
+    st = referral_status(inviter_uid)
+    if invitee_uid == "__MAIN__" and milestone_id == "main_10":
+        if st["main_claimed"]:
+            return False, "already_claimed"
+        if int(st["glory5_count"]) < 10:
+            return False, "not_ready"
+    else:
+        target = None
+        for f in st["friends"]:
+            if f["uid"] == invitee_uid:
+                target = f
+                break
+        if target is None:
+            return False, "not_found"
+        if milestone_id in target["claimed"]:
+            return False, "already_claimed"
+        ready = (
+            (milestone_id == "m1" and target["campaign_3stars"] >= 3)
+            or (milestone_id == "m2" and target["glory_level"] >= 3)
+            or (milestone_id == "m3" and target["glory_level"] >= 5)
+            or (milestone_id == "m4" and target["pvp_wins"] >= 5)
+            or (milestone_id == "m5" and target["glory_level"] >= 10)
+        )
+        if not ready:
+            return False, "not_ready"
+
+    now = int(time.time())
+    with _LOCK:
+        _ensure_referral_tables()
+        if _MODE == "postgres":
+            with _PG_CONN.cursor() as cur:
+                cur.execute(
+                    "INSERT INTO referral_claims (inviter_uid, invitee_uid, milestone_id, claimed_at) VALUES (%s, %s, %s, %s) ON CONFLICT DO NOTHING",
+                    (inviter_uid, invitee_uid, milestone_id, now),
+                )
+            _PG_CONN.commit()
+        else:
+            assert _SQLITE_CONN is not None
+            _SQLITE_CONN.execute(
+                "INSERT OR IGNORE INTO referral_claims (inviter_uid, invitee_uid, milestone_id, claimed_at) VALUES (?, ?, ?, ?)",
+                (inviter_uid, invitee_uid, milestone_id, now),
+            )
+            _SQLITE_CONN.commit()
+    return True, "ok"
+
+
+def _ensure_clan_tables() -> None:
+    _init_db()
+    if _MODE == "postgres":
+        with _PG_CONN.cursor() as cur:
+            cur.execute(
+                """
+                CREATE TABLE IF NOT EXISTS clans (
+                    id SERIAL PRIMARY KEY,
+                    name TEXT UNIQUE NOT NULL,
+                    owner_uid TEXT NOT NULL,
+                    created_at BIGINT NOT NULL
+                );
+                CREATE TABLE IF NOT EXISTS clan_members (
+                    clan_id INTEGER NOT NULL,
+                    uid TEXT PRIMARY KEY,
+                    nick TEXT NOT NULL DEFAULT 'Player',
+                    role TEXT NOT NULL DEFAULT 'member',
+                    joined_at BIGINT NOT NULL
+                );
+                CREATE INDEX IF NOT EXISTS idx_clan_members_cid ON clan_members (clan_id);
+                CREATE TABLE IF NOT EXISTS clan_messages (
+                    id SERIAL PRIMARY KEY,
+                    clan_id INTEGER NOT NULL,
+                    from_uid TEXT NOT NULL,
+                    from_nick TEXT NOT NULL DEFAULT 'Player',
+                    text TEXT NOT NULL,
+                    created_at BIGINT NOT NULL
+                );
+                CREATE INDEX IF NOT EXISTS idx_clan_messages_cid ON clan_messages (clan_id, id DESC);
+                CREATE TABLE IF NOT EXISTS clan_card_requests (
+                    id SERIAL PRIMARY KEY,
+                    clan_id INTEGER NOT NULL,
+                    uid TEXT NOT NULL,
+                    nick TEXT NOT NULL DEFAULT 'Player',
+                    card_id TEXT NOT NULL,
+                    rarity TEXT NOT NULL DEFAULT 'common',
+                    amount_got INTEGER NOT NULL DEFAULT 0,
+                    amount_max INTEGER NOT NULL DEFAULT 10,
+                    created_at BIGINT NOT NULL
+                );
+                CREATE INDEX IF NOT EXISTS idx_clan_cards_cid ON clan_card_requests (clan_id, id DESC);
+                """
+            )
+        _PG_CONN.commit()
+    else:
+        assert _SQLITE_CONN is not None
+        _SQLITE_CONN.executescript(
+            """
+            CREATE TABLE IF NOT EXISTS clans (
+                id INTEGER PRIMARY KEY AUTOINCREMENT,
+                name TEXT UNIQUE NOT NULL,
+                owner_uid TEXT NOT NULL,
+                created_at INTEGER NOT NULL
+            );
+            CREATE TABLE IF NOT EXISTS clan_members (
+                clan_id INTEGER NOT NULL,
+                uid TEXT PRIMARY KEY,
+                nick TEXT NOT NULL DEFAULT 'Player',
+                role TEXT NOT NULL DEFAULT 'member',
+                joined_at INTEGER NOT NULL
+            );
+            CREATE TABLE IF NOT EXISTS clan_messages (
+                id INTEGER PRIMARY KEY AUTOINCREMENT,
+                clan_id INTEGER NOT NULL,
+                from_uid TEXT NOT NULL,
+                from_nick TEXT NOT NULL DEFAULT 'Player',
+                text TEXT NOT NULL,
+                created_at INTEGER NOT NULL
+            );
+            CREATE TABLE IF NOT EXISTS clan_card_requests (
+                id INTEGER PRIMARY KEY AUTOINCREMENT,
+                clan_id INTEGER NOT NULL,
+                uid TEXT NOT NULL,
+                nick TEXT NOT NULL DEFAULT 'Player',
+                card_id TEXT NOT NULL,
+                rarity TEXT NOT NULL DEFAULT 'common',
+                amount_got INTEGER NOT NULL DEFAULT 0,
+                amount_max INTEGER NOT NULL DEFAULT 10,
+                created_at INTEGER NOT NULL
+            );
+            """
+        )
+        _SQLITE_CONN.commit()
+
+
+def _q(sql: str) -> str:
+    return sql if _MODE == "postgres" else sql.replace("%s", "?")
+
+
+def _exec(sql: str, params: tuple = (), fetch: str = "none") -> Any:
+    q = _q(sql)
+    if _MODE == "postgres":
+        with _PG_CONN.cursor() as cur:
+            cur.execute(q, params)
+            if fetch == "one":
+                return cur.fetchone()
+            if fetch == "all":
+                return cur.fetchall()
+            return None
+    else:
+        assert _SQLITE_CONN is not None
+        cur = _SQLITE_CONN.execute(q, params)
+        if fetch == "one":
+            return cur.fetchone()
+        if fetch == "all":
+            return cur.fetchall()
+        return None
+
+
+def _commit() -> None:
+    if _MODE == "postgres":
+        _PG_CONN.commit()
+    else:
+        assert _SQLITE_CONN is not None
+        _SQLITE_CONN.commit()
+
+
+def clan_my(uid: str) -> dict[str, Any]:
+    uid = str(uid or "").strip()
+    if not uid:
+        return {"clan": None}
+    with _LOCK:
+        _ensure_clan_tables()
+        m = _exec("SELECT clan_id, role FROM clan_members WHERE uid = %s", (uid,), "one")
+        if not m:
+            return {"clan": None}
+        cid, my_role = int(m[0]), str(m[1])
+        c = _exec("SELECT id, name, owner_uid FROM clans WHERE id = %s", (cid,), "one")
+        if not c:
+            return {"clan": None}
+        members_rows = _exec("SELECT uid, nick, role FROM clan_members WHERE clan_id = %s ORDER BY role DESC, joined_at ASC", (cid,), "all")
+        msgs_rows = _exec("SELECT from_uid, from_nick, text, created_at FROM clan_messages WHERE clan_id = %s ORDER BY id DESC LIMIT 50", (cid,), "all")
+        req_rows = _exec("SELECT id, uid, nick, card_id, rarity, amount_got, amount_max, created_at FROM clan_card_requests WHERE clan_id = %s AND amount_got < amount_max ORDER BY id DESC LIMIT 20", (cid,), "all")
+        return {
+            "clan": {"id": int(c[0]), "name": str(c[1]), "owner_uid": str(c[2]), "my_role": my_role},
+            "members": [{"uid": str(r[0]), "nick": str(r[1]), "role": str(r[2])} for r in members_rows],
+            "messages": [{"from_uid": str(r[0]), "from_nick": str(r[1]), "text": str(r[2]), "ts": int(r[3])} for r in reversed(msgs_rows)],
+            "requests": [{"id": int(r[0]), "uid": str(r[1]), "nick": str(r[2]), "card_id": str(r[3]), "rarity": str(r[4]), "got": int(r[5]), "max": int(r[6]), "ts": int(r[7])} for r in req_rows],
+        }
+
+
+def clan_search(query: str) -> list[dict[str, Any]]:
+    q_str = "%" + str(query or "").strip() + "%"
+    with _LOCK:
+        _ensure_clan_tables()
+        rows = _exec(
+            "SELECT c.id, c.name, (SELECT COUNT(*) FROM clan_members m WHERE m.clan_id = c.id) FROM clans c WHERE LOWER(c.name) LIKE LOWER(%s) ORDER BY c.id DESC LIMIT 25",
+            (q_str,),
+            "all",
+        )
+        return [{"id": int(r[0]), "name": str(r[1]), "members_count": int(r[2])} for r in rows]
+
+
+def clan_create(uid: str, nick: str, name: str) -> tuple[bool, str]:
+    uid = str(uid or "").strip()
+    nick = str(nick or "Player").strip()[:32] or "Player"
+    name = str(name or "").strip()[:32]
+    if not uid or len(name) < 3:
+        return False, "invalid_name"
+    now = int(time.time())
+    with _LOCK:
+        _ensure_clan_tables()
+        if _exec("SELECT 1 FROM clan_members WHERE uid = %s", (uid,), "one"):
+            return False, "already_in_clan"
+        if _exec("SELECT 1 FROM clans WHERE LOWER(name) = LOWER(%s)", (name,), "one"):
+            return False, "name_taken"
+        if _MODE == "postgres":
+            row = _exec("INSERT INTO clans (name, owner_uid, created_at) VALUES (%s, %s, %s) RETURNING id", (name, uid, now), "one")
+            cid = int(row[0])
+        else:
+            _exec("INSERT INTO clans (name, owner_uid, created_at) VALUES (?, ?, ?)", (name, uid, now))
+            cid = int(_exec("SELECT last_insert_rowid()", (), "one")[0])
+        _exec("INSERT INTO clan_members (clan_id, uid, nick, role, joined_at) VALUES (%s, %s, %s, 'owner', %s)", (cid, uid, nick, now))
+        _commit()
+    return True, "ok"
+
+
+def clan_join(uid: str, nick: str, clan_id: int) -> tuple[bool, str]:
+    uid = str(uid or "").strip()
+    nick = str(nick or "Player").strip()[:32] or "Player"
+    now = int(time.time())
+    with _LOCK:
+        _ensure_clan_tables()
+        if _exec("SELECT 1 FROM clan_members WHERE uid = %s", (uid,), "one"):
+            return False, "already_in_clan"
+        if not _exec("SELECT 1 FROM clans WHERE id = %s", (int(clan_id),), "one"):
+            return False, "not_found"
+        _exec("INSERT INTO clan_members (clan_id, uid, nick, role, joined_at) VALUES (%s, %s, %s, 'member', %s)", (int(clan_id), uid, nick, now))
+        _commit()
+    return True, "ok"
+
+
+def clan_leave(uid: str) -> tuple[bool, str]:
+    uid = str(uid or "").strip()
+    with _LOCK:
+        _ensure_clan_tables()
+        _exec("DELETE FROM clan_members WHERE uid = %s", (uid,))
+        _commit()
+    return True, "ok"
+
+
+def clan_kick(actor_uid: str, target_uid: str) -> tuple[bool, str]:
+    with _LOCK:
+        _ensure_clan_tables()
+        a = _exec("SELECT clan_id, role FROM clan_members WHERE uid = %s", (actor_uid,), "one")
+        t = _exec("SELECT clan_id, role FROM clan_members WHERE uid = %s", (target_uid,), "one")
+        if not a or not t or int(a[0]) != int(t[0]):
+            return False, "not_found"
+        if str(a[1]) not in ("owner", "officer") or str(t[1]) == "owner":
+            return False, "forbidden"
+        _exec("DELETE FROM clan_members WHERE uid = %s", (target_uid,))
+        _commit()
+    return True, "ok"
+
+
+def clan_promote(actor_uid: str, target_uid: str) -> tuple[bool, str]:
+    with _LOCK:
+        _ensure_clan_tables()
+        a = _exec("SELECT clan_id, role FROM clan_members WHERE uid = %s", (actor_uid,), "one")
+        t = _exec("SELECT clan_id, role FROM clan_members WHERE uid = %s", (target_uid,), "one")
+        if not a or not t or int(a[0]) != int(t[0]):
+            return False, "not_found"
+        if str(a[1]) != "owner":
+            return False, "forbidden"
+        _exec("UPDATE clan_members SET role = 'officer' WHERE uid = %s", (target_uid,))
+        _commit()
+    return True, "ok"
+
+
+def clan_chat_send(uid: str, nick: str, text: str) -> tuple[bool, str]:
+    text = str(text or "").strip()[:400]
+    if not text:
+        return False, "empty"
+    now = int(time.time())
+    with _LOCK:
+        _ensure_clan_tables()
+        m = _exec("SELECT clan_id FROM clan_members WHERE uid = %s", (uid,), "one")
+        if not m:
+            return False, "not_in_clan"
+        _exec("INSERT INTO clan_messages (clan_id, from_uid, from_nick, text, created_at) VALUES (%s, %s, %s, %s, %s)", (int(m[0]), uid, nick[:32], text, now))
+        _commit()
+    return True, "ok"
+
+
+def clan_cards_request(uid: str, nick: str, card_id: str, rarity: str) -> tuple[bool, str]:
+    rarity = "rare" if str(rarity) == "rare" else "common"
+    amt_max = 4 if rarity == "rare" else 10
+    now = int(time.time())
+    with _LOCK:
+        _ensure_clan_tables()
+        m = _exec("SELECT clan_id FROM clan_members WHERE uid = %s", (uid,), "one")
+        if not m:
+            return False, "not_in_clan"
+        last = _exec("SELECT created_at FROM clan_card_requests WHERE uid = %s ORDER BY id DESC LIMIT 1", (uid,), "one")
+        if last and (now - int(last[0])) < 8 * 3600:
+            return False, "cooldown"
+        _exec("INSERT INTO clan_card_requests (clan_id, uid, nick, card_id, rarity, amount_got, amount_max, created_at) VALUES (%s, %s, %s, %s, %s, 0, %s, %s)", (int(m[0]), uid, nick[:32], card_id, rarity, amt_max, now))
+        _commit()
+    return True, "ok"
+
+
+def clan_cards_donate(uid: str, req_id: int) -> tuple[bool, str, str]:
+    with _LOCK:
+        _ensure_clan_tables()
+        r = _exec("SELECT clan_id, uid, card_id, amount_got, amount_max FROM clan_card_requests WHERE id = %s", (int(req_id),), "one")
+        if not r:
+            return False, "not_found", ""
+        if str(r[1]) == uid:
+            return False, "self_donate", ""
+        if int(r[3]) >= int(r[4]):
+            return False, "full", ""
+        _exec("UPDATE clan_card_requests SET amount_got = amount_got + 1 WHERE id = %s", (int(req_id),))
+        _commit()
+        return True, "ok", str(r[2])

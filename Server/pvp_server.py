@@ -2266,6 +2266,136 @@ async def process_request(connection, request):
                 limit = int(qget("limit", "50") or 50)
                 data = {"ok": True, "items": chat_store.get_messages(caller_uid, peer_uid, limit)}
                 return http_response(connection, 200, json.dumps(data, ensure_ascii=False), "application/json; charset=utf-8")
+            if route == "/api/referral/status":
+                auth_res = await self._require_auth(request)
+                if not auth_res.get("ok"):
+                    return self._json_response(401, {"error": auth_res.get("error", "unauthorized")})
+                uid = str(auth_res.get("uid", "")).strip()
+                return self._json_response(200, {"ok": True, "data": chat_store.referral_status(uid)})
+            if route == "/api/referral/bind":
+                auth_res = await self._require_auth(request)
+                if not auth_res.get("ok"):
+                    return self._json_response(401, {"error": auth_res.get("error", "unauthorized")})
+                uid = str(auth_res.get("uid", "")).strip()
+                try:
+                    body = json.loads((await request.text()) or "{}")
+                except Exception:
+                    body = {}
+                ok, reason = chat_store.referral_bind(
+                    uid, str(body.get("inviter_uid", "")), str(body.get("invitee_nick", "Player"))
+                )
+                if not ok:
+                    return self._json_response(400, {"ok": False, "error": reason})
+                return self._json_response(200, {"ok": True})
+            if route == "/api/referral/sync":
+                auth_res = await self._require_auth(request)
+                if not auth_res.get("ok"):
+                    return self._json_response(401, {"error": auth_res.get("error", "unauthorized")})
+                uid = str(auth_res.get("uid", "")).strip()
+                try:
+                    body = json.loads((await request.text()) or "{}")
+                except Exception:
+                    body = {}
+                chat_store.referral_sync(
+                    uid,
+                    str(body.get("nick", "Player")),
+                    int(body.get("campaign_3stars", 0)),
+                    int(body.get("glory_level", 1)),
+                    int(body.get("pvp_wins", 0)),
+                )
+                return self._json_response(200, {"ok": True})
+            if route == "/api/referral/claim":
+                auth_res = await self._require_auth(request)
+                if not auth_res.get("ok"):
+                    return self._json_response(401, {"error": auth_res.get("error", "unauthorized")})
+                uid = str(auth_res.get("uid", "")).strip()
+                try:
+                    body = json.loads((await request.text()) or "{}")
+                except Exception:
+                    body = {}
+                ok, reason = chat_store.referral_claim(
+                    uid, str(body.get("invitee_uid", "")), str(body.get("milestone_id", ""))
+                )
+                if not ok:
+                    return self._json_response(400, {"ok": False, "error": reason})
+                return self._json_response(200, {"ok": True})
+            if route == "/api/clan/my":
+                auth_res = await self._require_auth(request)
+                if not auth_res.get("ok"):
+                    return self._json_response(401, {"error": auth_res.get("error", "unauthorized")})
+                return self._json_response(200, {"ok": True, "data": chat_store.clan_my(str(auth_res.get("uid", "")))})
+            if route == "/api/clan/search":
+                q_str = str(request.query.get("q", ""))
+                return self._json_response(200, {"ok": True, "items": chat_store.clan_search(q_str)})
+            if route == "/api/clan/create":
+                auth_res = await self._require_auth(request)
+                if not auth_res.get("ok"):
+                    return self._json_response(401, {"error": auth_res.get("error", "unauthorized")})
+                body = json.loads((await request.text()) or "{}")
+                ok, reason = chat_store.clan_create(str(auth_res.get("uid", "")), str(body.get("nick", "Player")), str(body.get("name", "")))
+                return self._json_response(200 if ok else 400, {"ok": ok, "error": reason})
+            if route == "/api/clan/join":
+                auth_res = await self._require_auth(request)
+                if not auth_res.get("ok"):
+                    return self._json_response(401, {"error": auth_res.get("error", "unauthorized")})
+                body = json.loads((await request.text()) or "{}")
+                ok, reason = chat_store.clan_join(str(auth_res.get("uid", "")), str(body.get("nick", "Player")), int(body.get("clan_id", 0)))
+                return self._json_response(200 if ok else 400, {"ok": ok, "error": reason})
+            if route == "/api/clan/leave":
+                auth_res = await self._require_auth(request)
+                if not auth_res.get("ok"):
+                    return self._json_response(401, {"error": auth_res.get("error", "unauthorized")})
+                ok, reason = chat_store.clan_leave(str(auth_res.get("uid", "")))
+                return self._json_response(200 if ok else 400, {"ok": ok, "error": reason})
+            if route == "/api/clan/kick":
+                auth_res = await self._require_auth(request)
+                if not auth_res.get("ok"):
+                    return self._json_response(401, {"error": auth_res.get("error", "unauthorized")})
+                body = json.loads((await request.text()) or "{}")
+                ok, reason = chat_store.clan_kick(str(auth_res.get("uid", "")), str(body.get("target_uid", "")))
+                return self._json_response(200 if ok else 400, {"ok": ok, "error": reason})
+            if route == "/api/clan/promote":
+                auth_res = await self._require_auth(request)
+                if not auth_res.get("ok"):
+                    return self._json_response(401, {"error": auth_res.get("error", "unauthorized")})
+                body = json.loads((await request.text()) or "{}")
+                ok, reason = chat_store.clan_promote(str(auth_res.get("uid", "")), str(body.get("target_uid", "")))
+                return self._json_response(200 if ok else 400, {"ok": ok, "error": reason})
+            if route == "/api/clan/chat/send":
+                auth_res = await self._require_auth(request)
+                if not auth_res.get("ok"):
+                    return self._json_response(401, {"error": auth_res.get("error", "unauthorized")})
+                body = json.loads((await request.text()) or "{}")
+                ok, reason = chat_store.clan_chat_send(str(auth_res.get("uid", "")), str(body.get("nick", "Player")), str(body.get("text", "")))
+                return self._json_response(200 if ok else 400, {"ok": ok, "error": reason})
+            if route == "/api/clan/cards/request":
+                auth_res = await self._require_auth(request)
+                if not auth_res.get("ok"):
+                    return self._json_response(401, {"error": auth_res.get("error", "unauthorized")})
+                body = json.loads((await request.text()) or "{}")
+                ok, reason = chat_store.clan_cards_request(str(auth_res.get("uid", "")), str(body.get("nick", "Player")), str(body.get("card_id", "Turret_1T1")), str(body.get("rarity", "common")))
+                return self._json_response(200 if ok else 400, {"ok": ok, "error": reason})
+            if route == "/api/clan/cards/donate":
+                auth_res = await self._require_auth(request)
+                if not auth_res.get("ok"):
+                    return self._json_response(401, {"error": auth_res.get("error", "unauthorized")})
+                body = json.loads((await request.text()) or "{}")
+                ok, reason, card_id = chat_store.clan_cards_donate(str(auth_res.get("uid", "")), int(body.get("req_id", 0)))
+                return self._json_response(200 if ok else 400, {"ok": ok, "error": reason, "card_id": card_id})
+            if route == "/api/promo/redeem":
+                auth_res = await self._require_auth(request)
+                if not auth_res.get("ok"):
+                    return self._json_response(401, {"error": auth_res.get("error", "unauthorized")})
+                uid = str(auth_res.get("uid", "")).strip()
+                try:
+                    body = json.loads((await request.text()) or "{}")
+                except Exception:
+                    body = {}
+                code = str(body.get("code", "")).strip().upper()
+                ok, reason, reward = chat_store.redeem_promo_code(uid, code)
+                if not ok:
+                    return self._json_response(400, {"ok": False, "error": reason})
+                return self._json_response(200, {"ok": True, "reward": reward})
             if route == "/api/chat/send":
                 msg = chat_store.send_message(caller_uid, qget("to_uid"), qget("text"), qget("from_nick"))
                 data = {"ok": True, "message": msg}
