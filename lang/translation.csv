@@ -1905,3 +1905,5 @@ KEY_NET_AUTH_FAILED,Сервер не принял вход по аккаунт�
 KEY_HUD_YOU,ВЫ,YOU
 
 KEY_SKIN_STAR_BUNNY,Звёздный зайчик,Star Bunny
+KEY_WEAK_SIGNAL,Слабый сигнал — повторяем отправку…,Weak signal — retrying…
+KEY_SIGNAL_OK,Связь восстановлена,Connection restored

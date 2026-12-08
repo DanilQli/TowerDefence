@@ -48,9 +48,12 @@ class PostgresIntegrationTests(unittest.TestCase):
         cls.c._init_db()
         if cls.c._MODE != 'postgres': raise RuntimeError('expected Postgres')
         with cls.c._PG_CONN.cursor() as cur:
-            cur.execute("SELECT current_database()")
-            if not cur.fetchone()[0].startswith("td_test_"):
-                raise RuntimeError("Refusing destructive tests outside td_test_* database")
+            # Изоляция: либо отдельная БД td_test_*, либо отдельная схема td_test
+            # в общей БД (на shared-хостинге создать БД нельзя, а схема — можно).
+            cur.execute("SELECT current_database(), current_schema()")
+            _db, _schema = cur.fetchone()
+            if not (_db.startswith("td_test_") or _schema == "td_test"):
+                raise RuntimeError("Refusing destructive tests outside td_test_* database / td_test schema")
         with cls.c._LOCK:
             cls.c._ensure_clan_tables(); cls.c._ensure_promo_tables()
             import server_rewards, clan_transactions

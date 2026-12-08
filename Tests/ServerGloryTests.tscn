@@ -1,0 +1,6 @@
+[gd_scene load_steps=2 format=3 uid="uid://srvgl0rytests001"]
+
+[ext_resource type="Script" path="res://Tests/ServerGloryTests.gd" id="1_sglory"]
+
+[node name="ServerGloryTests" type="Node"]
+script = ExtResource("1_sglory")

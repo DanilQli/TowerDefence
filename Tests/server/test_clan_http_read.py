@@ -41,7 +41,7 @@ class ClanReadRoutesTests(unittest.TestCase):
             response = self.call(Req('/api/clan/search?q=Alpha%20Beta', 'test-token'))
             self.assertEqual(response.status_code, 200)
             self.assertEqual(response.headers['Cache-Control'], 'no-store')
-            search.assert_called_once_with('Alpha Beta')
+            search.assert_called_once_with('Alpha Beta', '', '', -1)
 
     def test_storage_failure_has_no_details(self):
         async def verified(_token):

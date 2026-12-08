@@ -5,7 +5,7 @@ title Обновление PvP-сервера Tower Defense (alwaysdata)
 
 rem ======================================================================
 rem  Что делает скрипт:
-rem    Отправляет pvp_server.py, http_gateway.py, chat_store.py, server_rewards.py, clan_transactions.py, analyze_battles.py,
+rem    Отправляет pvp_server.py, http_gateway.py, chat_store.py, server_rewards.py, clan_transactions.py, waves.py, analyze_battles.py,
 rem    requirements.txt из этой папки на сервер (scp).
 rem ======================================================================
 
@@ -55,6 +55,7 @@ if exist "!SRC!chat_store.py" set SRC_FILES=!SRC_FILES! "!SRC!chat_store.py"
 if exist "!SRC!http_gateway.py" set SRC_FILES=!SRC_FILES! "!SRC!http_gateway.py"
 if exist "!SRC!server_rewards.py" set SRC_FILES=!SRC_FILES! "!SRC!server_rewards.py"
 if exist "!SRC!clan_transactions.py" set SRC_FILES=!SRC_FILES! "!SRC!clan_transactions.py"
+if exist "!SRC!waves.py" set SRC_FILES=!SRC_FILES! "!SRC!waves.py"
 if exist "!SRC!provision_promo.py" set SRC_FILES=!SRC_FILES! "!SRC!provision_promo.py"
 if exist "!SRC!analyze_battles.py" set SRC_FILES=!SRC_FILES! "!SRC!analyze_battles.py"
 if exist "!SRC!requirements.txt" set SRC_FILES=!SRC_FILES! "!SRC!requirements.txt"

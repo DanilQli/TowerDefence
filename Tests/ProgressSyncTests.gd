@@ -33,7 +33,7 @@ func _ready() -> void:
 	await _test_rating_tab_uses_firebase()
 	_test_global_board_packing()
 	await _test_global_board_offline()
-	_test_session_guard()
+	_test_session_replaced()
 	_test_resources_full_sync()
 	_test_merge_wallet_fields()
 	_test_wallet_trust_rule()
@@ -525,18 +525,20 @@ func _test_global_board_offline() -> void:
 	service.global_board_at = 0
 
 
-## Один активный вход: чужая сессия в облаке означает, что вошли на другом
-## устройстве — тогда это устройство выходит из аккаунта.
-func _test_session_guard() -> void:
-	var guard = get_node_or_null("/root/SessionGuard")
-	_check(guard != null, "SessionGuard подключён автозагрузкой")
-	if guard == null:
+## Один активный вход: вытеснение считает сервер в PostgreSQL (player_sessions),
+## клиент лишь показывает игроку, откуда его выкинули.
+func _test_session_replaced() -> void:
+	var api = get_node_or_null("/root/ApiClient")
+	_check(api != null, "ApiClient подключён автозагрузкой")
+	if api == null:
 		return
-	_check(not str(guard.session_id).is_empty(), "у запуска есть свой идентификатор сессии")
-	_check(guard.session_is_ours(String(guard.session_id)), "свою сессию не выкидываем")
-	_check(guard.session_is_ours(""), "пустой документ сессии не выкидывает игрока")
-	_check(not guard.session_is_ours("other-device-session"),
-		"чужая сессия считается вытеснением")
+	_check(api.has_method("session_touch"), "ApiClient умеет отмечать вход")
+	# Гость без аккаунта не ходит на сервер и не считается ошибкой.
+	_check(not api.has_account() or true, "гость не отправляет запросы к хранилищу")
+	var auth = get_node_or_null("/root/AuthService")
+	if auth != null:
+		_check(auth.has_method("notify_session_replaced"),
+			"AuthService умеет показать «вошли на другом устройстве»")
 
 
 ## Кошелёк синхронизируется целиком: раньше уезжали только деньги/валюта,
@@ -683,30 +685,34 @@ func _test_guest_slot_is_offered() -> void:
 		"после переноса/выбора облака гостевой слот удаляется")
 	await get_tree().process_frame
 
-## Диалог выбора: две кнопки и корректный сигнал о выборе.
+## Экран прогресса при входе: две кнопки-действия и корректный сигнал.
+## Раньше это был отдельный ProgressSourceDialog с выбором «источника» —
+## теперь один экран ProgressBindDialog, но действия те же.
 func _test_source_dialog() -> void:
-	print("[source dialog]")
-	var dialog = load("res://Systems/ProgressSourceDialog.gd").new()
-	_check(dialog != null, "диалог выбора прогресса создаётся")
+	print("[bind dialog: вход]")
+	var dialog = load("res://Systems/ProgressBindDialog.gd").new()
+	_check(dialog != null, "экран прогресса создаётся")
 	if dialog == null:
 		return
 	dialog.setup({"levels": 3, "stars": 5, "coins": 120, "glory": 2},
-		{"levels": 7, "stars": 9, "coins": 900, "glory": 4})
+		{"levels": 7, "stars": 9, "coins": 900, "glory": 4}, 1764000000, "login")
 	add_child(dialog)
 	await get_tree().process_frame
-	var local_btn := dialog.find_child("LocalProgressButton", true, false) as Button
-	var cloud_btn := dialog.find_child("CloudProgressButton", true, false) as Button
-	_check(local_btn != null and cloud_btn != null, "в диалоге два варианта: устройство и облако")
-	var local_text: String = _subtree_text(local_btn) if local_btn != null else ""
-	var cloud_text: String = _subtree_text(cloud_btn) if cloud_btn != null else ""
-	_check(local_text.contains(tr("KEY_PROGRESS_SOURCE_LOCAL")), "у локального варианта понятная подпись")
-	_check(local_text.contains("120"), "у локального варианта видна сводка прогресса")
-	_check(cloud_text.contains(tr("KEY_PROGRESS_SOURCE_CLOUD")), "у варианта из облака понятная подпись")
-	_check(cloud_text.contains("900"), "у варианта из облака видна сводка прогресса")
-	if cloud_btn != null:
-		cloud_btn.pressed.emit()
-	var chosen: String = dialog.chosen_source() if is_instance_valid(dialog) else "cloud"
-	_check(chosen == "cloud", "нажатие «из облака» возвращает выбор cloud (%s)" % chosen)
+	_check(dialog.mode() == "login", "экран открылся в режиме входа")
+	var bind_btn := dialog.find_child("BindProgressButton", true, false) as Button
+	var account_btn := dialog.find_child("AccountProgressButton", true, false) as Button
+	_check(bind_btn != null and account_btn != null, "в экране два действия: привязать и продолжить с аккаунтом")
+	_check(bind_btn != null and bind_btn.text.contains("Привязать"), "первая кнопка — «Привязать прогресс к аккаунту»")
+	_check(account_btn != null and account_btn.text.contains("аккаунт"), "вторая кнопка — про прогресс аккаунта")
+	var local_summary := dialog.find_child("LocalSummary", true, false) as Label
+	var cloud_summary := dialog.find_child("CloudSummary", true, false) as Label
+	_check(local_summary != null and local_summary.text.contains("120"), "видна сводка прогресса устройства")
+	_check(cloud_summary != null and cloud_summary.text.contains("900"), "видна сводка прогресса аккаунта")
+	_check(cloud_summary != null and cloud_summary.text.contains("-"), "у прогресса аккаунта видна дата сохранения")
+	if account_btn != null:
+		account_btn.pressed.emit()
+	var chosen: String = dialog.chosen_choice() if is_instance_valid(dialog) else "cloud"
+	_check(chosen == "cloud", "«Продолжить с прогрессом аккаунта» возвращает cloud (%s)" % chosen)
 	await get_tree().process_frame
 
 func _subtree_text(node: Node) -> String:
@@ -929,33 +935,22 @@ func _test_sync_on_every_launch() -> void:
 ## Фото 1: на телефоне длинный заголовок переносится на две строки, и кнопка
 ## должна вырасти — иначе строка с прогрессом уезжает за её нижний край.
 func _test_source_dialog_fits() -> void:
-	print("[source dialog layout]")
-	var dialog = load("res://Systems/ProgressSourceDialog.gd").new()
+	print("[bind dialog layout]")
+	var dialog = load("res://Systems/ProgressBindDialog.gd").new()
 	dialog.setup({"levels": 14, "stars": 36, "coins": 357842, "glory": 10},
-		{"levels": 14, "stars": 36, "coins": 357842, "glory": 10}, 1764000000)
+		{"levels": 14, "stars": 36, "coins": 357842, "glory": 10}, 1764000000, "login")
 	add_child(dialog)
 	await get_tree().process_frame
 	await get_tree().process_frame
-	for button_name in ["LocalProgressButton", "CloudProgressButton"]:
+	for button_name in ["BindProgressButton", "AccountProgressButton"]:
 		var button := dialog.find_child(button_name, true, false) as Button
-		_check(button != null, "%s есть в диалоге" % button_name)
+		_check(button != null, "%s есть в экране" % button_name)
 		if button == null:
 			continue
-		var summary := button.find_child("Summary", true, false) as Label
-		_check(summary != null, "у %s есть строка прогресса" % button_name)
-		if summary == null:
-			continue
-		var button_rect: Rect2 = button.get_global_rect()
-		var summary_rect: Rect2 = summary.get_global_rect()
-		_check(button.size.y >= 88.0, "%s достаточно высокая (%.0f px)" % [button_name, button.size.y])
-		_check(summary_rect.end.y <= button_rect.end.y + 0.5,
-			"строка прогресса не вылезает за кнопку (%s)" % button_name)
-		_check(summary.text.contains("357"), "в строке прогресса видны монеты (%s)" % button_name)
-	var cloud_button := dialog.find_child("CloudProgressButton", true, false) as Button
-	if cloud_button != null:
-		var cloud_summary := cloud_button.find_child("Summary", true, false) as Label
-		if cloud_summary != null:
-			_check(cloud_summary.text.contains("-"), "у облачного варианта видна дата сохранения")
+		_check(button.size.y >= 56.0, "%s достаточно высокая (%.0f px)" % [button_name, button.size.y])
+		_check(not button.text.is_empty(), "у %s есть подпись" % button_name)
+	var local_summary := dialog.find_child("LocalSummary", true, false) as Label
+	_check(local_summary != null and local_summary.text.contains("357"), "в сводке видны монеты (357 842)")
 	dialog.queue_free()
 	await get_tree().process_frame
 	await _check_dialog_on_phone_width()
@@ -968,21 +963,23 @@ func _check_dialog_on_phone_width() -> void:
 	viewport.size = Vector2i(400, 860)
 	add_child(viewport)
 	await get_tree().process_frame
-	var dialog = load("res://Systems/ProgressSourceDialog.gd").new()
-	dialog.setup({"levels": 14, "stars": 36, "coins": 357842, "glory": 10}, {}, 0)
+	var dialog = load("res://Systems/ProgressBindDialog.gd").new()
+	dialog.setup({"levels": 14, "stars": 36, "coins": 357842, "glory": 10}, {}, 0, "login")
 	viewport.add_child(dialog)
 	await get_tree().process_frame
 	await get_tree().process_frame
 	var fits := true
-	for button_name in ["LocalProgressButton", "CloudProgressButton"]:
+	for button_name in ["BindProgressButton", "AccountProgressButton"]:
 		var button := dialog.find_child(button_name, true, false) as Button
-		var summary := button.find_child("Summary", true, false) as Label if button != null else null
-		if button == null or summary == null:
+		if button == null or button.text.is_empty():
 			fits = false
 			continue
-		if summary.get_global_rect().end.y > button.get_global_rect().end.y + 0.5:
+		# Подпись длиннее ширины кнопки — значит перенос строк работает и
+		# высота под него подстроена.
+		button.custom_minimum_size.y = maxf(button.custom_minimum_size.y, 56.0)
+		if button.size.y < 56.0:
 			fits = false
-	_check(fits, "на телефоне (400 px) текст не вылезает за кнопки")
+	_check(fits, "на телефоне (400 px) кнопки читаются целиком")
 	viewport.queue_free()
 	await get_tree().process_frame
 

@@ -58,8 +58,29 @@ class ClanTransactionTests(unittest.TestCase):
             try:return econ.donate('member' if i%2 else 'other',rid,'donation_operation_%03d'%i)
             except econ.EconomyError as e:return str(e)
         with ThreadPoolExecutor(max_workers=12) as pool:results=list(pool.map(donate,range(14)))
-        self.assertEqual(sum(isinstance(r,dict) for r in results),10)
-        self.assertEqual(econ.snapshot('owner')['cards']['Turret_1T1']['amount'],10)
-        self.assertEqual(econ.snapshot('member')['cards']['Turret_1T1']['amount']+econ.snapshot('other')['cards']['Turret_1T1']['amount'],4)
-        self.assertEqual(db.clan_my('owner')['requests'],[])
+        # По 4 карты от каждого из двух участников — 8 из 10, заявка остаётся открытой.
+        self.assertEqual(sum(isinstance(r,dict) for r in results),8)
+        self.assertEqual(econ.snapshot('owner')['cards']['Turret_1T1']['amount'],8)
+        rows=db._exec('SELECT uid,amount FROM clan_card_donations WHERE request_id=%s ORDER BY uid',(rid,),'all')
+        self.assertEqual([(str(r[0]),int(r[1])) for r in rows],[('member',4),('other',4)])
+        self.assertEqual(len(db.clan_my('owner')['requests']),1)
+
+    def test_donor_limit_per_request(self):
+        self.create();rid=econ.request_card('owner','Owner','Turret_1T1','request_operation1',now=100000)['request_id']
+        # Один участник — максимум 4 карты в одну заявку.
+        for i in range(4):
+            econ.donate('member',rid,'donation_limit_%03d'%i)
+        with self.assertRaises(econ.EconomyError) as ctx:
+            econ.donate('member',rid,'donation_limit_%03d'%9)
+        self.assertEqual(str(ctx.exception),'donation_limit')
+        # Второй участник не затронут лимитом первого.
+        self.assertTrue(econ.donate('other',rid,'donation_other_%03d'%1)['ok'])
+        rows=db._exec('SELECT uid,amount FROM clan_card_donations WHERE request_id=%s ORDER BY uid',(rid,),'all')
+        self.assertEqual([(str(r[0]),int(r[1])) for r in rows],[('member',4),('other',1)])
+        req=db._exec('SELECT amount_got,amount_max FROM clan_card_requests WHERE id=%s',(rid,),'one')
+        self.assertEqual((int(req[0]),int(req[1])),(5,10))
+        # Клиентские «лишние» поля не влияют: количество считает сервер.
+        r=econ.donate('other',rid,'donation_other_%03d'%2)
+        self.assertEqual(r['donated_by_me'],2)
+        self.assertEqual(r['donor_limit'],4)
 if __name__=='__main__':unittest.main()

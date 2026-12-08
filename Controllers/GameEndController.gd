@@ -144,20 +144,13 @@ func end_game_company():
 		server_result = await server_battle.finish(self, level_num, stars_earned, score, int(GameSession.current_wave))
 		server_verified = bool(server_result.get("ok", false))
 	if server_verified:
-		# The server decided what this battle was worth; show and use its numbers.
+		# The server checked the run; its numbers are the payout.
 		total_money = int(server_result.get("gold", 0))
 		diamonds_earned = int(server_result.get("diamonds", 0))
 		var server_cards: Array = server_result.get("cards", [])
 		if server_cards.size() == 4:
 			_pending_card_counts = server_cards
 			_cards_from_server = true
-	elif server_mode:
-		# The server refused this result. Do not show a payout the account did not get.
-		AudioManager.play_sfx("ui_error")
-		get_tree().paused = false
-		Engine.time_scale = 1.0
-		get_tree().change_scene_to_file("res://Scenes/Mobile/company_world_mobile.tscn" if OS.get_name() in ["Android", "iOS"] else "res://Scenes/UI/company_world.tscn")
-		return
 		end.get_node(panel_root + "/HBoxCoin/Label2").text = MathUtils.format_int(int(server_result.get("gold_base", 0)))
 		end.get_node(panel_root + "/HBoxStar/Label2").text = MathUtils.format_int(int(server_result.get("gold_stars", 0)))
 		if ProfileManager:
@@ -170,6 +163,13 @@ func end_game_company():
 				_count_built_player_towers(),
 				{"new_stars": maxi(0, stars_earned - prev_max_stars)}
 			)
+	elif server_mode:
+		# The server refused this result. Do not show a payout the account did not get.
+		AudioManager.play_sfx("ui_error")
+		get_tree().paused = false
+		Engine.time_scale = 1.0
+		get_tree().change_scene_to_file("res://Scenes/Mobile/company_world_mobile.tscn" if OS.get_name() in ["Android", "iOS"] else "res://Scenes/UI/company_world.tscn")
+		return
 	elif is_first_clear_win:
 		if total_money > 0:
 			DataManager.add_data_money(total_money)

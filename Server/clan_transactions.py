@@ -12,10 +12,13 @@ import time
 import chat_store as db
 import server_rewards
 
+# Mirror of GameConstants.DATA_TOWER: the catalogue is keyed by the same
+# Turret_N T1 ids and the same rarities the client shows in the shop.
+# `Tests/server/test_tower_catalog.py` fails the build if the two drift apart.
 RARITIES = {f'Turret_{n}T1': 'common' for n in (1,3,4,5,6,16,17,18)}
 RARITIES.update({f'Turret_{n}T1': 'rare' for n in (2,7,8,14,19)})
 RARITIES.update({f'Turret_{n}T1': 'epic' for n in (9,12,13,15)})
-RARITIES.update({f'Turret_{n}T1': 'legendary' for n in (10,11,20)})
+RARITIES.update({f'Turret_{n}T1': 'legendary' for n in (10,11,20)})  # 20 = Эхоархив
 OP_RE = re.compile(r'^[A-Za-z0-9_-]{16,80}$')
 
 class EconomyError(Exception): pass
@@ -44,6 +47,15 @@ def _ensure():
     db._exec('CREATE TABLE IF NOT EXISTS exchange_limits (uid TEXT NOT NULL, offer_id TEXT NOT NULL, week BIGINT NOT NULL, count INTEGER NOT NULL DEFAULT 0, PRIMARY KEY(uid,offer_id,week))')
     campaign_waves.seed(db)
     db._commit()
+
+def _ensure_profile(uid):
+    """На player_profiles.uid висят внешние ключи: строка профиля нужна до
+    записи в кошелёк, карты и чеки."""
+    try:
+        db._ensure_profile_row(uid)
+    except Exception as exc:
+        print(f"[econ] профиль не создан: {exc}")
+
 
 @contextmanager
 def _transaction():
@@ -77,6 +89,7 @@ def _finish(uid,op_id,fingerprint,result):
     return result
 
 def register(uid):
+    _ensure_profile(_uid(uid))
     uid=_uid(uid)
     with _transaction():
         existing=db._exec('SELECT 1 FROM economy_players WHERE uid=%s',(uid,),'one')
@@ -102,12 +115,25 @@ def snapshot(uid):
     uid=_uid(uid)
     with _transaction(): return _snapshot(uid)
 
-def create(uid,nick,name,op_id):
+def create(uid,nick,name,op_id,profile=None):
+    """Создание клана: 100 алмазов, 5-й уровень кампании, витрина из формы.
+
+    profile — description/emblem/type/required_trophies/region из экрана
+    «Создать». Все значения нормализуются общей таблицей чата (chat_store),
+    поэтому клиент не может записать в базу произвольный тип клана.
+    """
+    _ensure_profile(_uid(uid))
     uid=_uid(uid)
     if not isinstance(name,str) or not 3<=len(name.strip())<=24 or not isinstance(nick,str) or len(nick)>32: raise EconomyError('invalid_name')
-    name=name.strip(); nick=nick.strip() or 'Player'
+    name=' '.join(name.split()); nick=nick.strip() or 'Player'
+    profile = profile if isinstance(profile,dict) else {}
+    description = db._clan_norm_text(profile.get('description'), db.CLAN_DESC_MAX)
+    emblem = db._clan_norm_emblem(profile.get('emblem'))
+    clan_type = db._clan_norm_type(profile.get('type', profile.get('clan_type')))
+    region = db._clan_norm_region(profile.get('region'))
+    required = db._clan_norm_trophies(profile.get('required_trophies'))
     with _transaction():
-        fp,replay=_begin(uid,op_id,{'action':'create','name':name,'nick':nick})
+        fp,replay=_begin(uid,op_id,{'action':'create','name':name,'nick':nick,'profile':profile})
         if replay is not None: return replay
         acc=_snapshot(uid)
         if not acc['campaign5']: raise EconomyError('campaign_required')
@@ -115,16 +141,29 @@ def create(uid,nick,name,op_id):
         if db._exec('SELECT 1 FROM clan_members WHERE uid=%s',(uid,),'one'): raise EconomyError('already_in_clan')
         if db._exec('SELECT 1 FROM clans WHERE LOWER(name)=LOWER(%s)',(name,),'one'): raise EconomyError('name_taken')
         now=int(time.time())
+        columns='(name,owner_uid,created_at,description,emblem,clan_type,required_trophies,region)'
+        values=(name,uid,now,description,emblem,clan_type,required,region)
         if db._MODE=='postgres':
-            cid=int(db._exec('INSERT INTO clans(name,owner_uid,created_at) VALUES (%s,%s,%s) RETURNING id',(name,uid,now),'one')[0])
+            cid=int(db._exec('INSERT INTO clans'+columns+' VALUES (%s,%s,%s,%s,%s,%s,%s,%s) RETURNING id',values,'one')[0])
         else:
-            db._exec('INSERT INTO clans(name,owner_uid,created_at) VALUES (%s,%s,%s)',(name,uid,now))
+            db._exec('INSERT INTO clans'+columns+' VALUES (%s,%s,%s,%s,%s,%s,%s,%s)',values)
             cid=int(db._exec('SELECT last_insert_rowid()',(),'one')[0])
-        db._exec("INSERT INTO clan_members(clan_id,uid,nick,role,joined_at) VALUES (%s,%s,%s,'owner',%s)",(cid,uid,nick,now))
+        db._exec("INSERT INTO clan_members(clan_id,uid,nick,role,joined_at,trophies,last_seen) VALUES (%s,%s,%s,'owner',%s,0,%s)",(cid,uid,nick,now,now))
+        # Игрок мог быть приглашён в чужие кланы — эти приглашения больше не нужны.
+        db._exec('DELETE FROM clan_invites WHERE uid=%s',(uid,))
+        db._exec('DELETE FROM clan_requests WHERE uid=%s',(uid,))
+        # Код приглашения и плашка «клан создан» — те же, что в chat_store.clan_create.
+        for _ in range(8):
+            code = db._clan_code_new()
+            if db._clan_code_is_free(code):
+                db._clan_code_store(cid, code)
+                break
+        db._clan_event(cid, 'create', nick, '', uid)
         db._exec('UPDATE reward_wallets SET diamonds=diamonds-100, revision=revision+1 WHERE uid=%s',(uid,))
         return _finish(uid,op_id,fp,{'ok':True,'clan_id':cid,'diamonds':acc['diamonds']-100})
 
 def request_card(uid,nick,card_id,op_id,now=None):
+    _ensure_profile(_uid(uid))
     uid=_uid(uid)
     if not isinstance(nick,str) or len(nick)>32 or card_id not in RARITIES or RARITIES[card_id] not in ('common','rare'): raise EconomyError('invalid_card')
     nick=nick.strip() or 'Player';now=int(time.time() if now is None else now)
@@ -146,8 +185,16 @@ def request_card(uid,nick,card_id,op_id,now=None):
         return _finish(uid,op_id,fp,{'ok':True,'request_id':rid,'max':amount,'rarity':rarity})
 
 def donate(uid,request_id,op_id):
+    """Отдать одну карту по заявке клана.
+
+    Клиент присылает только request_id: и карту, и количество, и получателя
+    сервер берёт из базы. Больше CLAN_DONOR_LIMIT_PER_REQUEST карт в одну
+    заявку один участник отдать не может.
+    """
+    _ensure_profile(_uid(uid))
     uid=_uid(uid)
     if type(request_id) is not int or request_id<=0 or request_id>=2**31: raise EconomyError('invalid_request')
+    limit = db.CLAN_DONOR_LIMIT_PER_REQUEST
     with _transaction():
         fp,replay=_begin(uid,op_id,{'action':'donate','request_id':request_id})
         if replay is not None:return replay
@@ -158,15 +205,23 @@ def donate(uid,request_id,op_id):
         if target==uid: raise EconomyError('self_donate')
         if int(req[3])>=int(req[4]): raise EconomyError('full')
         if not db._exec('SELECT 1 FROM clan_members WHERE uid=%s AND clan_id=%s',(target,int(member[0])),'one'): raise EconomyError('recipient_not_in_clan')
+        donated=db._exec('SELECT amount FROM clan_card_donations WHERE request_id=%s AND uid=%s',(request_id,uid),'one')
+        donated=int(donated[0]) if donated else 0
+        if donated>=limit: raise EconomyError('donation_limit')
         available=db._exec('SELECT amount FROM economy_cards WHERE uid=%s AND card_id=%s',(uid,card_id),'one')
         if not available or int(available[0])<1: raise EconomyError('insufficient_cards')
         if not db._exec('SELECT 1 FROM economy_players WHERE uid=%s',(target,),'one'):raise EconomyError('account_not_registered')
         db._exec('UPDATE economy_cards SET amount=amount-1 WHERE uid=%s AND card_id=%s',(uid,card_id))
         db._exec('INSERT INTO economy_cards(uid,card_id,unlocked,amount) VALUES (%s,%s,1,1) ON CONFLICT(uid,card_id) DO UPDATE SET amount=economy_cards.amount+1',(target,card_id))
         db._exec('UPDATE clan_card_requests SET amount_got=amount_got+1 WHERE id=%s',(request_id,))
+        db._exec(
+            'INSERT INTO clan_card_donations(request_id,uid,amount,created_at) VALUES (%s,%s,1,%s) '
+            'ON CONFLICT(request_id,uid) DO UPDATE SET amount=clan_card_donations.amount+1',
+            (request_id,uid,int(time.time())))
         db._exec('UPDATE reward_wallets SET revision=revision+1 WHERE uid=%s',(uid,))
         db._exec('UPDATE reward_wallets SET revision=revision+1 WHERE uid=%s',(target,))
-        return _finish(uid,op_id,fp,{'ok':True,'card_id':card_id,'remaining':int(available[0])-1})
+        return _finish(uid,op_id,fp,{'ok':True,'card_id':card_id,'remaining':int(available[0])-1,
+                                     'donated_by_me':donated+1,'donor_limit':limit})
 
 
 # Immutable server catalog; never accept costs or rewards from the client.
@@ -180,6 +235,7 @@ EXCHANGE_OFFERS = {
 }
 
 def exchange(uid, offer_id, op_id, now=None):
+    _ensure_profile(_uid(uid))
     uid=_uid(uid)
     if not isinstance(offer_id,str) or offer_id not in EXCHANGE_OFFERS: raise EconomyError('invalid_offer')
     source,cost,dest,reward,limit=EXCHANGE_OFFERS[offer_id]
@@ -247,6 +303,7 @@ def _campaign_gold(level,stars,score):
 
 
 def battle_start(uid, level, started_at, op_id):
+    _ensure_profile(_uid(uid))
     """Open a fresh battle attempt; any older attempt for the level is void."""
     uid=_uid(uid)
     if not isinstance(level,int) or not 1<=level<=50: raise EconomyError('invalid_level')
@@ -259,6 +316,7 @@ def battle_start(uid, level, started_at, op_id):
 
 
 def battle_finish(uid, level, stars, score, waves, op_id, now=None):
+    _ensure_profile(_uid(uid))
     """Validate a campaign result and pay it exactly once, server-side."""
     uid=_uid(uid)
     for name,value,lo,hi in (('level',level,1,50),('stars',stars,0,3),('score',score,0,10**7),('waves',waves,0,200)):
@@ -315,6 +373,7 @@ TOWER_PRICES = {
 }
 
 def tower_main(uid,card_id,op_id):
+    _ensure_profile(_uid(uid))
     """Unlock or upgrade, deriving every price and state from the server."""
     uid=_uid(uid)
     if not isinstance(card_id,str) or card_id not in RARITIES: raise EconomyError('invalid_card')

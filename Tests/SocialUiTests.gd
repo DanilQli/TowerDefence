@@ -21,6 +21,20 @@ func _ready() -> void:
 		check(actions.size() == 5, "five vertically arranged milestones: " + str(mobile))
 		if actions.size() == 5:
 			check(actions[0].disabled and not actions[1].disabled and actions[3].disabled, "claimed, ready and locked states: " + str(mobile))
+			# У каждого задания свой медальон-иконка: раньше строки отличались
+			# только текстом, и найти нужное задание глазами было тяжело.
+			var icons: Array = card.find_children("*", "TextureRect", true, false)
+			var distinct := {}
+			for icon in icons:
+				if icon.texture != null:
+					distinct[icon.texture.resource_path] = true
+			check(distinct.size() >= 5, "each milestone has its own icon: " + str(mobile) + " (" + str(distinct.size()) + ")")
+			# Медальоны нарисованы панелями с золотой рамкой у готовых наград.
+			var medals := 0
+			for node in card.find_children("*", "PanelContainer", true, false):
+				if node.custom_minimum_size.x >= 40.0 and node.custom_minimum_size.x <= 60.0:
+					medals += 1
+			check(medals >= 5, "milestone medals rendered: " + str(mobile) + " (" + str(medals) + ")")
 		panel.queue_free()
 		await get_tree().process_frame
 	print("SOCIAL_UI_TESTS ", "PASS" if failures == 0 else "FAIL")

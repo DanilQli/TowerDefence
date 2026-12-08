@@ -1,6 +1,7 @@
 extends Node
 const SERVICE = preload("res://Systems/ServerEconomy.gd")
 const SKINS = preload("res://Systems/SkinService.gd")
+const SpellCatalog = preload("res://Systems/SpellCatalog.gd")
 var errors := 0
 func check(ok: bool, label: String) -> void:
 	if ok: print("PASS: ", label)
@@ -41,11 +42,16 @@ func _ready() -> void:
 	DataManager.data.erase("ServerCardBankApplied")
 	var bank_snapshot := {"gold": 1300, "diamonds": 9, "skins": [], "revision": 10, "tokens": 0, "card_bank": {"common": 7, "rare": 3}}
 	check(SERVICE.apply_reward_snapshot(bank_snapshot), "apply reward card bank")
+	# Сундук может выдать карту заклинания вместо башни, поэтому считаем
+	# и карты башен, и карты заклинаний той же редкости.
 	var common_total := 0
 	for tower_key in DataManager.tower_data.keys():
 		var tidx: int = int(str(tower_key).get_slice("_", 1).get_slice("T", 0)) - 1
 		if tidx >= 0 and tidx < GameConstants.DATA_TOWER.size() and int(GameConstants.DATA_TOWER[tidx].type) == GameConstants.Rarity.COMMON:
 			common_total += int(DataManager.tower_data[tower_key].get("cards", 0))
+	for spell_key in DataManager.spell_data.keys():
+		if int(SpellCatalog.SPELLS.get(spell_key, {}).get("rarity", -1)) == GameConstants.Rarity.COMMON:
+			common_total += int(DataManager.spell_data[spell_key].get("cards", 0))
 	check(common_total >= 7, "banked common cards distributed (%d)" % common_total)
 	var common_after := common_total
 	check(SERVICE.apply_reward_snapshot(bank_snapshot), "reapply bank snapshot")
@@ -54,6 +60,9 @@ func _ready() -> void:
 		var tidx2: int = int(str(tower_key).get_slice("_", 1).get_slice("T", 0)) - 1
 		if tidx2 >= 0 and tidx2 < GameConstants.DATA_TOWER.size() and int(GameConstants.DATA_TOWER[tidx2].type) == GameConstants.Rarity.COMMON:
 			common_again += int(DataManager.tower_data[tower_key].get("cards", 0))
+	for spell_key in DataManager.spell_data.keys():
+		if int(SpellCatalog.SPELLS.get(spell_key, {}).get("rarity", -1)) == GameConstants.Rarity.COMMON:
+			common_again += int(DataManager.spell_data[spell_key].get("cards", 0))
 	check(common_again == common_after, "repeated snapshot does not duplicate cards")
 	check(not SERVICE.apply_reward_snapshot({"gold": 1, "diamonds": 1, "skins": [], "revision": 11, "card_bank": {"common": "many"}}), "reject malformed card bank")
 	print("SERVER_ECONOMY_TESTS ", "PASS" if errors == 0 else "FAIL")

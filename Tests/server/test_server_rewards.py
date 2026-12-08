@@ -1,4 +1,4 @@
-import importlib, os, sys, tempfile, time, unittest
+import importlib, json, os, sys, tempfile, time, unittest
 from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
 from unittest.mock import patch
@@ -22,9 +22,58 @@ class RewardTests(unittest.TestCase):
     def test_retry_after_expiration_is_identical_no_double_grant(self):
         first=server_rewards.redeem('alice','BUNNYHUG2027',self.expires-1)
         second=server_rewards.redeem('alice','BUNNYHUG2027',self.expires+10)
-        self.assertEqual(first,second)
+        # Повтор отдаёт тот же чек, но помечен: клиент не должен начислить
+        # карты второй раз (иначе стопки карт удваиваются на каждом нажатии).
+        self.assertTrue(second[2].get('already_redeemed'))
+        self.assertFalse(first[2].get('already_redeemed',False))
+        self.assertEqual(first[0],second[0]); self.assertEqual(first[1],second[1])
+        self.assertEqual({k:v for k,v in second[2].items() if k!='already_redeemed'},first[2])
         self.assertEqual(server_rewards.snapshot('alice'),{'gold':500,'diamonds':20,'skins':[server_rewards.SKIN]})
         self.assertEqual(server_rewards.redeem('bob','BUNNYHUG2027',self.expires)[1],'expired')
+    def _set_cards(self, cards: str):
+        chat_store._exec('UPDATE promo_codes SET reward_cards=%s WHERE code=%s',(cards,'BUNNYHUG2027'))
+        chat_store._commit()
+
+    def test_cards_granted_and_idempotent(self):
+        """Промокод с картами: 20 карт каждой башни и каждого заклинания."""
+        cards={f'Turret_{i}T1':20 for i in range(1,21)}
+        cards.update({f'spell_{i}':20 for i in range(1,26)})
+        self._set_cards(json.dumps(cards))
+        ok,reason,receipt=server_rewards.redeem('alice','BUNNYHUG2027')
+        self.assertTrue(ok,reason)
+        self.assertEqual(len(receipt['cards']),45)
+        self.assertEqual(sum(receipt['cards'].values()),900)
+        self.assertEqual(receipt['cards']['Turret_20T1'],20)
+        self.assertEqual(receipt['cards']['spell_25'],20)
+        total=chat_store._exec('SELECT SUM(amount) FROM economy_cards WHERE uid=%s',('alice',),'one')[0]
+        self.assertEqual(int(total),900)
+        # Повтор не удваивает карты ни в чеке, ни в таблице.
+        ok2,_,repeat=server_rewards.redeem('alice','BUNNYHUG2027')
+        self.assertTrue(ok2); self.assertTrue(repeat['already_redeemed'])
+        total2=chat_store._exec('SELECT SUM(amount) FROM economy_cards WHERE uid=%s',('alice',),'one')[0]
+        self.assertEqual(int(total2),900)
+        self.assertEqual(sum(repeat['cards'].values()),900)
+
+    def test_cards_validation(self):
+        """Мусор в картах не должен попадать ни в чек, ни в базу."""
+        for bad in ['{"Turret_99T1":20}', '{"Turret_1T1":-5}', '{"Turret_1T1":100000}',
+                    '{"weapon_1":20}', '{"spell_0":20}', '{"spell_26":20}',
+                    json.dumps({f'Turret_{i}T1':20 for i in range(1,21)} | {f'extra_{i}':1 for i in range(200)})]:
+            self._set_cards(bad)
+            ok,reason,_=server_rewards.redeem('bob','BUNNYHUG2027')
+            self.assertFalse(ok,'принят мусор: '+bad[:40])
+            self.assertIn(reason,('invalid_reward','unsupported_reward'))
+            self.assertEqual(int(chat_store._exec('SELECT COUNT(*) FROM economy_cards WHERE uid=%s',('bob',),'one')[0]),0)
+            chat_store._exec('DELETE FROM promo_redemptions WHERE uid=%s',('bob',)); chat_store._commit()
+
+    def test_cards_zero_amount_dropped(self):
+        """Нулевые количества не создают пустых строк в выдаче."""
+        self._set_cards(json.dumps({'Turret_1T1':0,'Turret_2T1':5}))
+        ok,_,receipt=server_rewards.redeem('carol','BUNNYHUG2027')
+        self.assertTrue(ok)
+        self.assertEqual(receipt['cards'],{'Turret_2T1':5})
+        self.assertEqual(int(chat_store._exec('SELECT COUNT(*) FROM economy_cards WHERE uid=%s',('carol',),'one')[0]),1)
+
     def test_crash_rolls_back_everything(self):
         orig=chat_store._exec
         def fail(sql,params=(),fetch='none'):

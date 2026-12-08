@@ -47,7 +47,7 @@ class ServerExchangeTests(unittest.TestCase):
   self.assertTrue(server_rewards.redeem('fresh',provision_promo.CODE,provision_promo.EXPIRY-1)[0])
   first=econ.register('fresh');second=econ.register('fresh')
   self.assertEqual(first,second)
-  self.assertEqual((first['gold'],first['diamonds']),(1000,20))
+  self.assertEqual((first['gold'],first['diamonds']),(500+provision_promo.GOLD,provision_promo.DIAMONDS))
   self.assertEqual(first['skins'],[server_rewards.SKIN])
  def test_default_account_is_granted_only_once(self):
   a=econ.register('new'); b=econ.register('new')

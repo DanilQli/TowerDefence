@@ -23,7 +23,21 @@ import websockets
 ROOT = Path(__file__).resolve().parents[2]
 SERVER = ROOT / "Server" / "pvp_server.py"
 GRACE = 2.0
-PROTOCOL_VERSION = 2
+
+
+def _server_protocol_version() -> int:
+    """Актуальная версия протокола сервера, а не забытая копия в тесте.
+
+    Раньше здесь стояла константа 2, и после перехода сервера на 3 тест
+    «сервер сообщает актуальную версию протокола» падал не по делу.
+    """
+    import re
+    source = SERVER.read_text(encoding="utf-8", errors="replace")
+    match = re.search(r'PVP_PROTOCOL_VERSION"\s*,\s*"(\d+)"', source)
+    return int(match.group(1)) if match else 1
+
+
+PROTOCOL_VERSION = _server_protocol_version()
 
 results = []
 
@@ -734,7 +748,11 @@ async def test_wave_generation(port):
     early = [i + 1 for i, wave in enumerate(first) if i + 1 < 8 and "BOSS_1" in _bosses_of(wave)]
     check(not early, "окаменение (BOSS_1) не появляется до 8-й волны (нарушения: %s)" % early)
 
-    tail = [wave for i, wave in enumerate(first) if i + 1 > 25]
+    # Порог парных боссов берём из самого сервера: в тесте он был зашит как 25,
+    # а сервер открывает второго босса с DOUBLE_BOSS_FROM_WAVE (=20), из-за чего
+    # проверка падала на 21-й волне, хотя правило соблюдено.
+    pair_from_wave = int(getattr(mod, "DOUBLE_BOSS_FROM_WAVE", 20))
+    tail = [wave for i, wave in enumerate(first) if i + 1 >= pair_from_wave]
     pairs = [wave for wave in tail if len(_bosses_of(wave)) > 1]
     banned_second = []
     for wave in pairs:
@@ -749,8 +767,8 @@ async def test_wave_generation(port):
                 banned_second.append(second_id)
     check(not banned_second, "вторым боссом не идут запрещённые (нарушения: %s)" % banned_second)
 
-    early_pairs = [i + 1 for i, wave in enumerate(first) if i + 1 <= 25 and len(_bosses_of(wave)) > 1]
-    check(not early_pairs, "до 25-й волны пар боссов нет (нарушения: %s)" % early_pairs)
+    early_pairs = [i + 1 for i, wave in enumerate(first) if i + 1 < pair_from_wave and len(_bosses_of(wave)) > 1]
+    check(not early_pairs, "до %d-й волны пар боссов нет (нарушения: %s)" % (pair_from_wave, early_pairs))
 
     # Сквозная проверка: комнату наполняет именно генератор по сиду комнаты.
     a = await Client.connect(port)
@@ -778,6 +796,10 @@ async def test_auth_required():
     print("[auth]")
     port = free_port()
     env = dict(os.environ, PVP_REQUIRE_AUTH="1", PVP_FIREBASE_API_KEY="", PVP_GRACE_SECONDS=str(GRACE))
+    # Проверка «перезапуск закрыт, если токен не задан» должна быть герметичной:
+    # иначе токен из окружения машины просачивается в дочерний сервер и
+    # перезапуск законно открывается — тест падает не по делу.
+    env.pop("PVP_STATS_TOKEN", None)
     log = open("/tmp/pvp_server_auth.log", "w")
     proc = subprocess.Popen([sys.executable, str(SERVER), "--port", str(port), "--host", "127.0.0.1"],
                             env=env, stdout=log, stderr=subprocess.STDOUT)

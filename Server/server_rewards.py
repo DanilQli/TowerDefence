@@ -12,6 +12,11 @@ import chat_store as db
 
 SKIN = 'skin:Turret_2T1:promo_star_bunny'
 CODE_RE = re.compile(r'^[A-Z0-9_-]{3,15}$')
+# Награда «карты» — словарь card_id -> количество. card_id это `Turret_NT1`
+# (башня) или `spell_N` (заклинание) — те же ключи, что в сейве клиента.
+CARD_KEY_RE = re.compile(r'^(Turret_([1-9]|1[0-9]|20)T1|spell_([1-9]|1[0-9]|2[0-5]))$')
+MAX_CARD_KINDS = 120
+MAX_CARD_AMOUNT = 1000
 
 def _ensure():
     db._init_db()
@@ -33,6 +38,10 @@ def _ensure():
             db._exec('ALTER TABLE reward_wallets ADD COLUMN critical_damage INTEGER NOT NULL DEFAULT 100 CHECK (critical_damage >= 100)')
     db._exec('CREATE TABLE IF NOT EXISTS reward_skins (uid TEXT NOT NULL, skin TEXT NOT NULL, PRIMARY KEY (uid,skin))')
     db._exec('CREATE TABLE IF NOT EXISTS reward_receipts (code TEXT NOT NULL, uid TEXT NOT NULL, reward_json TEXT NOT NULL, PRIMARY KEY (code,uid))')
+    # Карты из награды: серверный инвентарь. Таблица создаётся здесь (а не в
+    # момент выдачи), чтобы при повторной активации не выполнять DDL внутри
+    # транзакции и чтобы она существовала и в SQLite-режиме.
+    db._exec('CREATE TABLE IF NOT EXISTS economy_cards (uid TEXT NOT NULL, card_id TEXT NOT NULL, unlocked INTEGER NOT NULL DEFAULT 0, amount BIGINT NOT NULL DEFAULT 0, level INTEGER NOT NULL DEFAULT 0, PRIMARY KEY (uid,card_id))')
     db._commit()
 
 def redeem(uid, code, now=None):
@@ -43,6 +52,13 @@ def redeem(uid, code, now=None):
     now = int(time.time() if now is None else now)
     with db._LOCK:
         _ensure()
+        # На player_profiles.uid висят внешние ключи: строка профиля должна быть.
+        # Делаем это под тем же локом, иначе в SQLite чужой INSERT остаётся
+        # открытой транзакцией и BEGIN IMMEDIATE падает.
+        try:
+            db._ensure_profile_row(uid)
+        except Exception as exc:
+            print(f"[rewards] профиль не создан: {exc}")
         pg = db._MODE == 'postgres'
         conn = db._PG_CONN if pg else db._SQLITE_CONN
         if pg: conn.autocommit=False
@@ -53,7 +69,12 @@ def redeem(uid, code, now=None):
                 conn.rollback(); return False,'not_found',{}
             receipt = db._exec('SELECT reward_json FROM reward_receipts WHERE code=%s AND uid=%s',(code,uid),'one')
             if receipt:
-                result = json.loads(receipt[0]); conn.commit()
+                # Повторная активация: отдаём тот же чек, но с пометкой. Без неё
+                # клиент начислял карты ещё раз — кошелёк не менялся, а стопки
+                # карт удваивались при каждом нажатии «Применить».
+                result = json.loads(receipt[0])
+                result['already_redeemed'] = True
+                conn.commit()
                 return True,'ok',result
             gold, diamonds, cards, cosmetics, expiry, limit, count, active = row
             if not active:
@@ -64,7 +85,20 @@ def redeem(uid, code, now=None):
                 conn.rollback(); return False,'limit_reached',{}
             try:
                 cards = json.loads(cards or '{}'); cosmetics = json.loads(cosmetics or '[]')
-                if not isinstance(cards,dict) or cards or not isinstance(cosmetics,list) or any(x != SKIN for x in cosmetics) or len(cosmetics)!=len(set(cosmetics)):
+                if not isinstance(cards,dict) or len(cards) > MAX_CARD_KINDS:
+                    raise ValueError('unsupported_reward')
+                clean_cards = {}
+                for card_id, amount in cards.items():
+                    if not CARD_KEY_RE.match(str(card_id)):
+                        raise ValueError('unsupported_reward')
+                    if isinstance(amount, bool) or not isinstance(amount, int):
+                        raise ValueError('invalid_reward')
+                    if not 0 <= int(amount) <= MAX_CARD_AMOUNT:
+                        raise ValueError('invalid_reward')
+                    if int(amount) > 0:
+                        clean_cards[str(card_id)] = int(amount)
+                cards = clean_cards
+                if not isinstance(cosmetics,list) or any(x != SKIN for x in cosmetics) or len(cosmetics)!=len(set(cosmetics)):
                     raise ValueError('unsupported_reward')
                 gold=int(gold); diamonds=int(diamonds)
                 if not 0 <= gold <= 1000000 or not 0 <= diamonds <= 1000000: raise ValueError('invalid_reward')
@@ -73,13 +107,20 @@ def redeem(uid, code, now=None):
             # Existing legacy redemption has no durable receipt: do not grant twice.
             if db._exec('SELECT 1 FROM promo_redemptions WHERE code=%s AND uid=%s',(code,uid),'one'):
                 conn.rollback(); return False,'legacy_redemption',{}
-            receipt={'code':code,'gold':gold,'diamonds':diamonds,'skins':cosmetics}
+            receipt={'code':code,'gold':gold,'diamonds':diamonds,'skins':cosmetics,'cards':cards}
             db._exec('INSERT INTO reward_wallets(uid,gold,diamonds,revision) VALUES (%s,%s,%s,1) ON CONFLICT(uid) DO UPDATE SET gold=reward_wallets.gold+excluded.gold, diamonds=reward_wallets.diamonds+excluded.diamonds, revision=reward_wallets.revision+1',(uid,gold,diamonds))
             for skin in cosmetics:
                 db._exec('INSERT INTO reward_skins(uid,skin) VALUES (%s,%s) ON CONFLICT(uid,skin) DO NOTHING',(uid,skin))
+            # Карты кладём в серверный инвентарь: клиент показывает их из своего
+            # сейва, но сервер обязан знать, что игрок их получил.
+            for card_id, amount in cards.items():
+                db._exec('INSERT INTO economy_cards(uid,card_id,unlocked,amount,level) VALUES (%s,%s,1,%s,0) '
+                         'ON CONFLICT (uid,card_id) DO UPDATE SET amount=economy_cards.amount+excluded.amount, unlocked=1',
+                         (uid, card_id, amount))
             db._exec('INSERT INTO promo_redemptions(code,uid,redeemed_at) VALUES (%s,%s,%s)',(code,uid,now))
             db._exec('INSERT INTO reward_receipts(code,uid,reward_json) VALUES (%s,%s,%s)',(code,uid,json.dumps(receipt,separators=(',',':'))))
-            db._exec('UPDATE promo_codes SET uses_count=uses_count+1 WHERE code=%s',(code,))
+            # uses_count — производное значение: пересчитываем из promo_redemptions.
+            db._exec('UPDATE promo_codes SET uses_count=(SELECT COUNT(*) FROM promo_redemptions WHERE code=%s) WHERE code=%s',(code,code))
             conn.commit()
             return True,'ok',receipt
         except BaseException:

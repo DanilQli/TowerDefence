@@ -37,8 +37,15 @@ class ClanStoreTests(unittest.TestCase):
         self.assertEqual(self.c.clan_search('does not exist'), [])
         self.assertFalse(self.c.clan_chat_send('outsider', 'O', 'hello')[0])
         self.assertTrue(self.c.clan_chat_send('member', 'M', 'hello')[0])
-        self.assertEqual(self.c.clan_my('owner')['messages'][0]['text'], 'hello')
+        chat = [m for m in self.c.clan_my('owner')['messages'] if m['kind'] == 'chat']
+        self.assertEqual(chat[0]['text'], 'hello')
+        events = [m['event'] for m in self.c.clan_my('owner')['messages'] if m['kind'] == 'system']
+        self.assertIn('create', events)
+        self.assertIn('join', events)
         self.assertFalse(self.c.clan_promote('member', 'other')[0])
+        # Лестница: участник → ветеран → офицер. Право исключать появляется
+        # только на офицере, поэтому повышаем дважды.
+        self.assertTrue(self.c.clan_promote('owner', 'member')[0])
         self.assertTrue(self.c.clan_promote('owner', 'member')[0])
         self.assertFalse(self.c.clan_kick('member', 'owner')[0])
         self.assertTrue(self.c.clan_kick('member', 'other')[0])
@@ -53,6 +60,7 @@ class ClanStoreTests(unittest.TestCase):
 
     def test_leader_transfer_rolls_back_on_failure(self):
         self.assertTrue(self.c.clan_promote('owner', 'member')[0])
+        self.assertTrue(self.c.clan_promote('owner', 'member')[0])
         original = self.c._exec
         def failing(sql, params=(), fetch='none'):
             if sql.startswith('UPDATE clans SET owner_uid'):
@@ -66,6 +74,7 @@ class ClanStoreTests(unittest.TestCase):
         self.assertEqual(self.c.clan_my('member')['clan']['owner_uid'], 'owner')
 
     def test_owner_succession_and_delete_empty_clan(self):
+        self.assertTrue(self.c.clan_promote('owner', 'member')[0])
         self.assertTrue(self.c.clan_promote('owner', 'member')[0])
         self.assertTrue(self.c.clan_leave('owner')[0])
         self.assertEqual(self.c.clan_my('member')['clan']['my_role'], 'owner')

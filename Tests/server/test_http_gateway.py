@@ -44,7 +44,8 @@ class GatewayTests(unittest.IsolatedAsyncioTestCase):
     async def test_clan_actions_and_impersonation(self):
         code,_=await self.post('/api/clan/join','member',{'clan_id':self.cid,'nick':'Member','uid':'owner'}); self.assertEqual(code,200)
         code,_=await self.post('/api/clan/chat/send','member',{'nick':'Member','text':'Hello','uid':'owner'}); self.assertEqual(code,200)
-        self.assertEqual(chat_store.clan_my('owner')['messages'][0]['from_uid'],'member')
+        chat_msgs = [m for m in chat_store.clan_my('owner')['messages'] if m['kind'] == 'chat']
+        self.assertEqual(chat_msgs[0]['from_uid'],'member')
         code,payload=await self.post('/api/clan/promote','member',{'target_uid':'member','uid':'owner'}); self.assertEqual((code,payload['error']),(400,'forbidden'))
         code,_=await self.post('/api/clan/promote','owner',{'target_uid':'member'}); self.assertEqual(code,200)
         code,_=await self.post('/api/clan/leave','member',{}); self.assertEqual(code,200)
@@ -68,11 +69,16 @@ class GatewayTests(unittest.IsolatedAsyncioTestCase):
             provision_promo.provision()
             code, response = await self.post('/api/promo/redeem','owner',{'code':provision_promo.CODE,'uid':'member','gold':999999})
             self.assertEqual(code,200)
-            self.assertEqual(response['wallet']['gold'],1000)
-            self.assertEqual(response['wallet']['diamonds'],20)
+            # 500 стартовых + награда промокода (5000 монет, 999 алмазов).
+            self.assertEqual(response['wallet']['gold'],500+provision_promo.GOLD)
+            self.assertEqual(response['wallet']['diamonds'],provision_promo.DIAMONDS)
             code, retry = await self.post('/api/promo/redeem','owner',{'code':provision_promo.CODE})
-            self.assertEqual(retry['reward'],response['reward'])
-            self.assertEqual(retry['wallet']['gold'],1000)
+            # Повтор отдаёт тот же чек плюс пометку already_redeemed, чтобы
+            # клиент не начислил карты второй раз.
+            self.assertTrue(retry['reward'].get('already_redeemed'))
+            self.assertEqual({k:v for k,v in retry['reward'].items() if k!='already_redeemed'},
+                             response['reward'])
+            self.assertEqual(retry['wallet']['gold'],500+provision_promo.GOLD)
             code, result = await self.post('/api/clan/create','owner',{'name':'Other Clan','nick':'Owner','op_id':'create_operation_01','campaign5':True,'diamonds':1000})
             self.assertEqual((code,result['error']),(400,'campaign_required'))
             code, _ = await self.post('/api/economy/grant','owner',{'gold':100000})

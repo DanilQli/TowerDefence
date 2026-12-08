@@ -50,7 +50,7 @@ FriendsService="*res://Systems/FriendsService.gd"
 ProgressSync="*res://Systems/ProgressSync.gd"
 DuelInvites="*res://Systems/DuelInvites.gd"
 Firebase="*res://addons/godot-firebase/firebase/firebase.tscn"
-SessionGuard="*res://Systems/SessionGuard.gd"
+ApiClient="*res://Systems/ApiClient.gd"
 
 [display]
 

@@ -81,6 +81,33 @@ GRACE_SECONDS = float(os.environ.get("PVP_GRACE_SECONDS", "20"))
 PROTOCOL_VERSION = int(os.environ.get("PVP_PROTOCOL_VERSION", "3"))
 MIN_SUPPORTED_VERSION = int(os.environ.get("PVP_MIN_PROTOCOL_VERSION", "1"))
 
+## Настройки из файла рядом со скриптом.
+##
+## Панель alwaysdata не даёт API для переменных окружения процесса, а без них
+## сервер стартует в «локальном» режиме: без Firebase-проверки токенов и с
+## SQLite вместо PostgreSQL. Здесь читаем pvp.env из папки скрипта; переменные
+## окружения, заданные снаружи, всегда главнее файла.
+def load_env_file(path: str | None = None) -> None:
+    import pathlib
+    target = pathlib.Path(path or (pathlib.Path(__file__).resolve().parent / "pvp.env"))
+    try:
+        if not target.is_file():
+            return
+        for raw in target.read_text(encoding="utf-8").splitlines():
+            line = raw.strip()
+            if not line or line.startswith("#") or "=" not in line:
+                continue
+            key, value = line.split("=", 1)
+            key = key.strip()
+            value = value.strip().strip('"').strip("'")
+            if key and key not in os.environ:
+                os.environ[key] = value
+    except OSError:
+        pass
+
+
+load_env_file()
+
 FIREBASE_API_KEY = (os.environ.get("PVP_FIREBASE_API_KEY") or os.environ.get("FIREBASE_API_KEY") or "").strip()
 REQUIRE_AUTH = os.environ.get("PVP_REQUIRE_AUTH", "1" if FIREBASE_API_KEY else "0") == "1"
 ALLOW_GUESTS = os.environ.get("PVP_ALLOW_GUESTS", "1") == "1"
@@ -1371,7 +1398,7 @@ async def handle_hello(ws, session_id: str, data: dict) -> str:
     if auth_kind == "guest":
         METRICS["guests"] += 1
 
-    # один активный сокет на аккаунт: старое соединение закрываем, новое пускаем
+    # Один активный сокет на аккаунт: старое соединение закрываем, новое пускаем.
     if uid and uid in UID_CONNECTIONS:
         old_pid = UID_CONNECTIONS[uid]
         old_ws = CONNECTED_CLIENTS.get(old_pid)
@@ -1388,6 +1415,33 @@ async def handle_hello(ws, session_id: str, data: dict) -> str:
     meta["uid"] = uid
     if uid:
         UID_CONNECTIONS[uid] = player_id
+        # «Кто где играет» — в PostgreSQL, чтобы состояние переживало
+        # перезапуск сервиса и было видно из HTTP-эндпоинтов.
+        # Устройство приходит в hello: device_id и device_name.
+        try:
+            import chat_store as _sessions
+            _sessions.ensure_game_tables()
+            state = _sessions.session_touch(
+                uid,
+                str(data.get("device_id", "") or "")[:128],
+                str(data.get("device_name", "") or "")[:80],
+                str(data.get("platform", "") or "")[:40],
+            )
+            _sessions.profile_upsert(
+                uid,
+                nick=str(meta.get("nick", "") or ""),
+                rating=int(RATINGS.get(player_id, {}).get("rating", 0) or 0),
+            )
+            if state.get("replaced"):
+                # Аккаунт был активен на другом устройстве по данным базы,
+                # хотя сокета в памяти уже нет (например, после рестарта).
+                log("session_replaced", uid=uid, device=state.get("previous_device", ""))
+                await send_json(ws, {
+                    "type": "replaced_by_new_connection",
+                    "previous_device": str(state.get("previous_device", "")),
+                })
+        except Exception as exc:
+            log("session_touch_failed", uid=uid, error=str(exc))
 
     was_known = player_id in RATINGS
     old_nick = str(RATINGS.get(player_id, {}).get("nick", ""))
@@ -1781,6 +1835,13 @@ async def cleanup_session(player_id: str, session_id: str, websocket) -> None:
     uid = str(PLAYER_META.get(player_id, {}).get("uid", ""))
     if uid and UID_CONNECTIONS.get(uid) == player_id:
         UID_CONNECTIONS.pop(uid, None)
+        # Аккаунт ушёл из игры: помечаем офлайн, чтобы диалог «вы вошли на
+        # другом устройстве» не срабатывал на давно закрытую сессию.
+        try:
+            import chat_store as _sessions
+            _sessions.session_end(uid)
+        except Exception as exc:
+            log("session_end_failed", uid=uid, error=str(exc))
 
     for mode in drop_from_queues(player_id):
         if is_duel_mode(mode):
@@ -2262,7 +2323,13 @@ async def process_request(connection, request):
             else:
                 params = parse_qs(query, keep_blank_values=False)
                 q = str(params.get("q", [""])[0])[:100]
-                data = {"ok": True, "items": chat_store.clan_search(q)}
+                want_type = str(params.get("type", [""])[0])[:16]
+                want_region = str(params.get("region", [""])[0])[:16]
+                try:
+                    max_required = int(str(params.get("max_trophies", ["-1"])[0]))
+                except ValueError:
+                    max_required = -1
+                data = {"ok": True, "items": chat_store.clan_search(q, want_type, want_region, max_required)}
             return http_response(connection, 200, json.dumps(data, ensure_ascii=False), "application/json; charset=utf-8")
         except Exception:
             log("clan_read_failed")
@@ -2348,12 +2415,15 @@ async def process_request(connection, request):
                     body = json.loads((await request.text()) or "{}")
                 except Exception:
                     body = {}
+                milestone_id = str(body.get("milestone_id", ""))
                 ok, reason = chat_store.referral_claim(
-                    uid, str(body.get("invitee_uid", "")), str(body.get("milestone_id", ""))
+                    uid, str(body.get("invitee_uid", "")), milestone_id
                 )
                 if not ok:
                     return self._json_response(400, {"ok": False, "error": reason})
-                return self._json_response(200, {"ok": True})
+                # Награду начисляет сервер (referral_claim); в ответе отдаём
+                # состав выплаты, чтобы клиент мог показать ровно то, что пришло.
+                return self._json_response(200, {"ok": True, "reward": chat_store.referral_reward(milestone_id)})
             if route == "/api/clan/my":
                 auth_res = await self._require_auth(request)
                 if not auth_res.get("ok"):
@@ -2486,6 +2556,24 @@ async def main() -> None:
                             "пускать будем только гостей при ALLOW_GUESTS")
     if not FIREBASE_API_KEY:
         log("warn", message="PVP_FIREBASE_API_KEY не задан — аутентификация по Firebase выключена")
+
+    # Таблицы главного хранилища создаём заранее: без них первый же игрок
+    # получал бы «database_unavailable» вместо понятной ошибки в логе.
+    try:
+        import chat_store as _store
+        if _store._pg_dsn():
+            _store.ensure_game_tables()
+            if _store._MODE == "postgres":
+                log("storage_ready", mode="postgres")
+            else:
+                log("warn", message="CHAT_DATABASE_URL задан, но PostgreSQL недоступен — "
+                                    "прогресс и друзья работать не будут")
+        else:
+            _store._init_db()
+            log("warn", message="CHAT_DATABASE_URL не задан — хранилище в SQLite "
+                                "(только для локальной разработки)")
+    except Exception as exc:
+        log("storage_init_failed", error=str(exc))
 
     load_ratings()
     asyncio.create_task(sweeper())

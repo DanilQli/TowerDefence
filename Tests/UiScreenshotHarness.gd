@@ -14,6 +14,18 @@ func _ready() -> void:
 			shot_id = arg.substr(7)
 	await get_tree().process_frame
 	match shot_id:
+		"referral_rules":
+			await _shot_referral(false)
+		"referral_rules_mobile":
+			await _shot_referral(true)
+		"friends_screen":
+			await _shot_simple("res://Scenes/UI/FriendsScreen.tscn")
+		"friends_screen_mobile":
+			await _shot_simple("res://Scenes/Mobile/FriendsScreen_mobile.tscn")
+		"daily_tasks":
+			await _shot_simple("res://Scenes/Mobile/daily_tasks_mobile.tscn")
+		"daily_tasks_desktop":
+			await _shot_simple("res://Scenes/SupportScenes/daily_tasks.tscn")
 		"modes":
 			await _shot_modes()
 		"guide_modifiers":
@@ -32,6 +44,38 @@ func _ready() -> void:
 			await _shot_game()
 		"search_modifiers":
 			await _shot_search_modifiers()
+		"promo_reward":
+			await _shot_promo_reward(false, 1.2)
+		"promo_reward_page2":
+			await _shot_promo_reward(false, 5.0)
+		"promo_reward_mobile":
+			await _shot_promo_reward(true, 1.2)
+		"bind_dialog_login":
+			await _shot_bind_dialog("login")
+		"clan_members":
+			await _shot_clan("members", "godot-owner", "owner-token")
+		"clan_chat":
+			await _shot_clan("chat", "godot-member", "member-token")
+		"clan_find":
+			await _shot_clan("find", "godot-guest", "guest-token")
+		"clan_create":
+			await _shot_clan("create", "godot-new", "new-token")
+		"clan_members_donor":
+			await _shot_clan("members", "godot-member", "member-token")
+		"clan_members_donor_mobile":
+			await _shot_clan("members", "godot-member", "member-token", true)
+		"clan_members_mobile":
+			await _shot_clan("members", "godot-owner", "owner-token", true)
+		"clan_create_mobile":
+			await _shot_clan("create", "godot-new", "new-token", true)
+		"clan_chat_mobile":
+			await _shot_clan("chat", "godot-owner", "owner-token", true)
+		"clan_emblem_picker":
+			await _shot_clan("emblem", "godot-new", "new-token")
+		"clan_emblem_picker_mobile":
+			await _shot_clan("emblem", "godot-new", "new-token", true)
+		"bind_dialog_register":
+			await _shot_bind_dialog("register")
 		_:
 			print("unknown shot id: ", shot_id)
 	await _wait_frames(10)
@@ -39,6 +83,142 @@ func _ready() -> void:
 	image.save_png(out_path)
 	print("screenshot saved to %s (size=%s)" % [out_path, str(image.get_size())])
 	get_tree().quit()
+
+## Кланы: вкладки «Участники», «Чат», «Найти», «Создать».
+## Данные берутся с локального тестового сервера (PVP_SERVER), токены —
+## подставные, как в ClanEndToEndTests: проверяется отрисовка, а не Firebase.
+func _shot_clan(kind: String, uid: String, token: String, mobile: bool = false) -> void:
+	var backdrop := ColorRect.new()
+	backdrop.color = Color(0.03, 0.06, 0.09)
+	backdrop.set_anchors_preset(Control.PRESET_FULL_RECT)
+	add_child(backdrop)
+	AuthService.current_user = {"uid": uid, "is_registered": true}
+	AuthService.is_authenticated = true
+	AuthService.is_guest = false
+	var fake := Node.new()
+	fake.set_script(load("res://Tests/FakePromoAuth.gd"))
+	fake.auth = {"localid": uid, "idtoken": token}
+	add_child(fake)
+	AuthService._plugin_auth = fake
+	var dialog := CanvasLayer.new()
+	dialog.set_script(load("res://Systems/ClanDialog.gd"))
+	dialog.set_meta("is_mobile", mobile)
+	add_child(dialog)
+	for i in 600:
+		if not dialog._my_data.is_empty(): break
+		await get_tree().process_frame
+	match kind:
+		"members":
+			dialog._set_tab("members")
+		"chat":
+			dialog._set_tab("chat")
+		"find":
+			dialog._search_clans("")
+			dialog._set_tab("find")
+		"emblem":
+			dialog._set_tab("create")
+			await get_tree().process_frame
+			dialog._open_emblem_picker()
+			await get_tree().create_timer(0.4).timeout
+		"create":
+			dialog._set_tab("create")
+			dialog._emblem = "crown"
+			dialog._clan_type = "closed"
+			dialog._region = "ru"
+			dialog._render_active()
+			await get_tree().process_frame
+			if is_instance_valid(dialog._form_name):
+				dialog._form_name.text = "Ночной дозор"
+			if is_instance_valid(dialog._form_desc):
+				dialog._form_desc.text = "Играем вечерами, помогаем с картами и вместе идём в рейтинг."
+			if is_instance_valid(dialog._form_trophies):
+				dialog._form_trophies.text = "400"
+	await get_tree().create_timer(0.8).timeout
+
+
+## Экран прогресса при входе/регистрации (ProgressBindDialog).
+func _shot_bind_dialog(mode: String) -> void:
+	var backdrop := ColorRect.new()
+	backdrop.color = Color(0.06, 0.09, 0.15)
+	backdrop.set_anchors_preset(Control.PRESET_FULL_RECT)
+	add_child(backdrop)
+	await _wait_frames(3)
+	var dialog: CanvasLayer = load("res://Systems/ProgressBindDialog.gd").new()
+	dialog.call("setup",
+		{"levels": 14, "stars": 36, "coins": 357842, "glory": 10},
+		{"levels": 9, "stars": 21, "coins": 120500, "glory": 4},
+		1764000000, mode)
+	add_child(dialog)
+	await get_tree().create_timer(0.5).timeout
+
+
+## Лента наград промокода (RewardReveal): иконки выезжают снизу, как в DBD.
+## Награды собираются той же логикой, что и в диалоге промокода: каждая карта —
+## отдельная карточка со своей иконкой и количеством.
+func _shot_promo_reward(mobile: bool, wait: float) -> void:
+	if mobile:
+		_force_viewport(Vector2i(720, 1600))
+	var backdrop := ColorRect.new()
+	backdrop.color = Color(0.06, 0.09, 0.15)
+	backdrop.set_anchors_preset(Control.PRESET_FULL_RECT)
+	add_child(backdrop)
+	await _wait_frames(3)
+	var dialog: Node = load("res://Systems/PromoCodeDialog.gd").new()
+	var cards := {}
+	for i in range(1, 21):
+		cards["Turret_%dT1" % i] = 20
+	for i in range(1, 26):
+		cards["spell_%d" % i] = 20
+	var items: Array = [
+		{"icon": load("res://Assets/Button/money.png"), "amount": "+5000", "caption": "Монеты", "accent": Color("ffd76a")},
+		{"icon": load("res://Assets/UI/diamond.png"), "amount": "+999", "caption": "Алмазы", "accent": Color("78dcef")},
+		# Скин — обычная карточка предмета: иконка скина и «Скин N».
+		{"icon": dialog.call("_skin_texture", "skin:Turret_2T1:promo_star_bunny"), "amount": "+1",
+			"caption": "Скин 1", "accent": Color("ffb7e6")},
+	]
+	items.append_array(dialog.call("_card_reward_items", cards))
+	dialog.free()
+	(load("res://Systems/RewardReveal.gd") as GDScript).call("show_items", items, "Промокод активирован!")
+	await get_tree().create_timer(wait).timeout
+
+
+func _force_viewport(size: Vector2i) -> void:
+	get_window().size = size
+	await get_tree().process_frame
+
+
+## Панель «Вместе сильнее» в хосте на весь экран + открытый диалог заданий.
+## Так же, как её показывает реальный экран друзей (панель в контейнере,
+## диалог всплывает поверх).
+func _shot_referral(mobile: bool) -> void:
+	var backdrop := ColorRect.new()
+	backdrop.color = Color(0.05, 0.08, 0.14)
+	backdrop.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	add_child(backdrop)
+	var host := Control.new()
+	host.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	add_child(host)
+	var panel := VBoxContainer.new()
+	panel.set_script(load("res://Systems/ReferralPanel.gd"))
+	panel.call("setup", host, mobile)
+	host.add_child(panel)
+	await _wait_frames(6)
+	panel.call("_show_rules_dialog")
+	await _wait_frames(10)
+
+
+func _shot_simple(path: String) -> void:
+	var backdrop := ColorRect.new()
+	backdrop.color = Color(0.05, 0.08, 0.14)
+	backdrop.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	add_child(backdrop)
+	if not ResourceLoader.exists(path):
+		print("missing scene: ", path)
+		return
+	var scene: Node = load(path).instantiate()
+	add_child(scene)
+	await _wait_frames(8)
+
 
 func _wait_frames(count: int) -> void:
 	for i in range(count):

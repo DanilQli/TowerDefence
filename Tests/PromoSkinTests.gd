@@ -37,5 +37,17 @@ func _ready() -> void:
 		DataManager.write_file()
 		tab.queue_free()
 		await get_tree().process_frame
+	# Снимок кошелька управляет только промо-скинами: купленный за алмазы скин
+	# не должен исчезать при синхронизации (в т.ч. при пустом списке скинов).
+	var economy = load("res://Systems/ServerEconomy.gd")
+	DataManager.data["Skins"] = {"owned": {}, "selected": {}}
+	check(SERVICE.grant_promo_skin(tid, sid), "prefill promo skin")
+	DataManager.data["Skins"]["owned"]["Turret_2T1"].append("skin_01")
+	DataManager.write_file()
+	check(economy.apply_reward_snapshot({"gold": 300, "diamonds": 30, "skins": ["skin:Turret_2T1:promo_star_bunny"]}), "snapshot with promo skin")
+	check(SERVICE.is_owned(tid, sid) and SERVICE.is_owned(tid, "skin_01"), "both skins kept")
+	check(economy.apply_reward_snapshot({"gold": 300, "diamonds": 30, "skins": []}), "snapshot without promo skin")
+	check(not SERVICE.is_owned(tid, sid), "promo skin revoked by snapshot")
+	check(SERVICE.is_owned(tid, "skin_01"), "bought skin survives snapshot")
 	print("PROMO_SKIN_TESTS ", "PASS" if errors == 0 else "FAIL")
 	get_tree().quit(0 if errors == 0 else 1)
