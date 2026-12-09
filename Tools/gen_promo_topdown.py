@@ -320,6 +320,12 @@ def draw_barrels(canvas, stage):
     if stage >= 6:
         for (cy, h) in tubes:
             line(canvas, (196, cy - h / 2), (196, cy + h / 2), GOLD, 2.4)
+    if stage >= 7:
+        # дульный тормоз: у 7–8 уровня стволы «тяжёлые», с утолщением на конце
+        for (cy, h) in tubes:
+            paste_mask(canvas, rr_mask((204, cy - h / 2 - 3, 218, cy + h / 2 + 3), 5),
+                       METAL_HI, METAL_DK, OUTLINE, 1.8)
+            line(canvas, (207, cy - h / 2 - 1), (215, cy - h / 2 - 1), (255, 255, 255, 160), 1.6)
 
 
 def draw_sparkles(canvas, stage):
@@ -330,62 +336,87 @@ def draw_sparkles(canvas, stage):
         star(canvas, c, r * 0.45, (255, 255, 255, 245))
 
 
+# ------------------------------------------------ стадийные надстройки ------
+
+def rotated(canvas, draw_fn, angle, center=(128.0, 132.0)):
+    """Рисуем деталь на отдельном слое и поворачиваем вокруг центра корпуса."""
+    layer = new_layer()
+    draw_fn(layer)
+    if angle:
+        layer = layer.rotate(angle, resample=Image.BICUBIC,
+                             center=(sx(center[0]), px(center[1])))
+    canvas.alpha_composite(layer)
+
+
+def _pod(canvas, x0, x1, y0, y1, royal=False):
+    """Броневой пилон: корпус + золотая кромка + гнёзда."""
+    paste_mask(canvas, rr_mask((x0, y0, x1, y1), 9), PINK_HI, PINK_DK, OUTLINE, 2.2)
+    paste_mask(canvas, rr_mask((x0 + 4, y0 + 3, x1 - 6, y1 - 3), 7),
+               (255, 244, 250, 255), (240, 176, 206, 255), None)
+    d = ImageDraw.Draw(canvas)
+    d.rounded_rectangle((sx(x0), px(y0), sx(x1), px(y1)), radius=9 * SS * SCALE,
+                        outline=GOLD_HI, width=max(1, int(1.5 * SS * SCALE)))
+    cy = (y0 + y1) / 2.0
+    holes = 2 if not royal else 3
+    for i in range(holes):
+        hx = x0 + 12 + i * 13
+        dot(canvas, (hx, cy), 5.0, (74, 58, 74, 255), METAL_HI, 1.3)
+        if royal:
+            glow = radial((14 * SS, 14 * SS), CORE, 0.75)
+            canvas.alpha_composite(glow, (int(sx(hx) - glow.width / 2),
+                                          int(px(cy) - glow.height / 2)))
+    # наконечник
+    tip_x = x1 + 2
+    d.polygon([(sx(tip_x), px(cy - 6)), (sx(tip_x + 13), px(cy)), (sx(tip_x), px(cy + 6))],
+              fill=GOLD_HI, outline=GOLD_DK)
+
+
 def draw_wings(canvas, stage):
-    """Стадия 6+: броневые крылья-пилоны с ракетами — силуэт перестаёт быть «кружком»."""
-    if stage < 6:
-        return
-    for (y0, y1, tip_dir) in ((72, 88, -1), (174, 190, 1)):
-        paste_mask(canvas, rr_mask((86, y0, 162, y1), 9), PINK_HI, PINK_DK, OUTLINE, 2.2)
-        paste_mask(canvas, rr_mask((90, y0 + 3, 156, y1 - 3), 7), (255, 242, 249, 255),
-                   (240, 176, 206, 255), None)
-        # золотая кромка крыла
-        d = ImageDraw.Draw(canvas)
-        d.rounded_rectangle((sx(86), px(y0), sx(162), px(y1)), radius=9 * SS * SCALE,
-                            outline=GOLD_HI, width=max(1, int(1.4 * SS * SCALE)))
-        # ракетные гнёзда
-        for xx in (100, 122, 144):
-            dot(canvas, (xx, (y0 + y1) / 2.0), 4.6, METAL_DK, METAL_HI, 1.2)
-            dot(canvas, (xx, (y0 + y1) / 2.0), 2.2, GOLD, None)
-        # кончик-наконечник
-        cx_tip = 156
-        cy_tip = (y0 + y1) / 2.0
-        d.polygon([(sx(cx_tip), px(cy_tip - 6)), (sx(cx_tip + 12), px(cy_tip)),
-                   (sx(cx_tip), px(cy_tip + 6))], fill=GOLD_HI, outline=GOLD_DK)
+    """6 — два тяжелых пилона сверху/снизу; 7 — четыре диагональных стабилизатора;
+    8 — те же стабилизаторы плюс четыре коротких шипа (силуэт-«звезда»)."""
+    if stage == 6:
+        _pod(canvas, 86, 160, 70, 92)
+        _pod(canvas, 86, 160, 172, 194)
+    elif stage >= 7:
+        # Пилоны ближе к центру: при повороте на 45° силуэт остаётся в рамках
+        # общей метрики (иначе 7–8 уровни вылезали за границы и «росли»).
+        def upper(layer):
+            _pod(layer, 112, 152, 68, 90, royal=(stage >= 8))
+        rotated(canvas, upper, 0)
+        rotated(canvas, upper, 90)
+        rotated(canvas, upper, 180)
+        rotated(canvas, upper, 270)
     if stage >= 8:
-        for (y0, y1) in ((72, 88), (174, 190)):
-            for xx in (100, 122, 144):
-                glow = radial((26 * SS, 26 * SS), CORE, 0.8)
-                canvas.alpha_composite(glow, (int(sx(xx) - glow.width / 2),
-                                              int(px((y0 + y1) / 2.0) - glow.height / 2)))
+        def spike(layer):
+            d = ImageDraw.Draw(layer)
+            cx, cy = sx(128), px(132)
+            d.polygon([(cx - 9 * SS, cy - 44 * SS), (cx + 9 * SS, cy - 44 * SS),
+                       (cx, cy - 66 * SS)], fill=GOLD_HI, outline=GOLD_DK)
+        rotated(canvas, spike, 45)
+        rotated(canvas, spike, 135)
+        rotated(canvas, spike, 225)
+        rotated(canvas, spike, 315)
 
 
 def draw_laurel(canvas, stage):
-    """Стадия 7+: золотой лавр по ободу платформы — «элитность» без пересечения силуэта."""
-    if stage < 7:
+    """Стадия 8: золотой лавр по ободу платформы (у 7-го роль акцента играют руны)."""
+    if stage < 8:
         return
     for side in (-1, 1):
         for i in range(5):
             a = math.pi * 0.5 + side * (0.45 + i * 0.30)
-            c = (128 + math.cos(a) * 60, 132 + math.sin(a) * 60)
-            rx, ry = 7.0, 4.0
+            c = (128 + math.cos(a) * 58, 132 + math.sin(a) * 58)
             d = ImageDraw.Draw(canvas)
-            d.ellipse((sx(c[0]) - rx * SS, px(c[1]) - ry * SS,
-                       sx(c[0]) + rx * SS, px(c[1]) + ry * SS),
+            d.ellipse((sx(c[0]) - 7 * SS, px(c[1]) - 4 * SS,
+                       sx(c[0]) + 7 * SS, px(c[1]) + 4 * SS),
                       fill=GOLD_HI, outline=GOLD_DK)
-    if stage >= 8:
-        # заряженные стволы: свечение в дульных срезах
-        for cy_b in (114, 132, 150):
-            dot(canvas, (210, cy_b), 3.0, CORE_HI, None)
-            glow = radial((14 * SS, 14 * SS), CORE, 0.85)
-            canvas.alpha_composite(glow, (int(sx(210) - glow.width / 2),
-                                          int(px(cy_b) - glow.height / 2)))
 
 
 def draw_rune_ring(canvas, stage):
     """Стадия 7+: парящее кольцо золотых рун вокруг корпуса."""
     if stage < 7:
         return
-    ring = Image.new("RGBA", (W * SS, W * SS), (0, 0, 0, 0))
+    ring = new_layer()
     rd = ImageDraw.Draw(ring)
     cx, cy = sx(134), px(132)
     rx, ry = 44 * SS * SCALE, 42 * SS * SCALE
@@ -398,102 +429,28 @@ def draw_rune_ring(canvas, stage):
     canvas.alpha_composite(ring.filter(ImageFilter.GaussianBlur(SS * 0.6)))
 
 
+def draw_crown(canvas, stage):
+    """Стадия 8: настоящая корона — три золотых зубца с камнями."""
+    if stage < 8:
+        return
+    d = ImageDraw.Draw(canvas)
+    base_y = 160
+    for dx, h in ((-16, 14), (0, 20), (16, 14)):
+        x = 128 + dx
+        d.polygon([(sx(x - 7), px(base_y)), (sx(x + 7), px(base_y)),
+                   (sx(x), px(base_y - h))], fill=GOLD_HI, outline=GOLD_DK)
+        dot(canvas, (x, base_y - h + 2), 2.6, CORE_HI, GOLD_DK, 1.0)
+    d.rounded_rectangle((sx(108), px(base_y - 2), sx(148), px(base_y + 5)),
+                        radius=4 * SS, fill=GOLD, outline=GOLD_DK,
+                        width=max(1, int(1.3 * SS * SCALE)))
+
+
 def draw_aura(canvas, stage):
     """Стадия 8: тёплое свечение вокруг всего скина (рисуется ПОД корпусом)."""
     if stage < 8:
         return
-    glow = radial((int(150 * SS * SCALE), int(150 * SS * SCALE)), (255, 214, 150, 90), 0.85)
+    glow = radial((int(160 * SS * SCALE), int(160 * SS * SCALE)), (255, 206, 140, 80), 0.85)
     canvas.alpha_composite(glow, (int(sx(128) - glow.width / 2), int(px(132) - glow.height / 2)))
-
-
-def draw_sparkles(canvas, stage):
-    if stage < 8:
-        return
-    for (c, r) in (((58, 76), 6), ((202, 84), 5), ((62, 188), 5), ((196, 188), 6)):
-        star(canvas, c, r, (255, 236, 172, 235))
-        star(canvas, c, r * 0.45, (255, 255, 255, 245))
-
-
-def draw_wings(canvas, stage):
-    """Стадия 6+: броневые крылья-пилоны с ракетами — силуэт перестаёт быть «кружком»."""
-    if stage < 6:
-        return
-    for (y0, y1, tip_dir) in ((72, 88, -1), (174, 190, 1)):
-        paste_mask(canvas, rr_mask((86, y0, 162, y1), 9), PINK_HI, PINK_DK, OUTLINE, 2.2)
-        paste_mask(canvas, rr_mask((90, y0 + 3, 156, y1 - 3), 7), (255, 242, 249, 255),
-                   (240, 176, 206, 255), None)
-        # золотая кромка крыла
-        d = ImageDraw.Draw(canvas)
-        d.rounded_rectangle((sx(86), px(y0), sx(162), px(y1)), radius=9 * SS * SCALE,
-                            outline=GOLD_HI, width=max(1, int(1.4 * SS * SCALE)))
-        # ракетные гнёзда
-        for xx in (100, 122, 144):
-            dot(canvas, (xx, (y0 + y1) / 2.0), 4.6, METAL_DK, METAL_HI, 1.2)
-            dot(canvas, (xx, (y0 + y1) / 2.0), 2.2, GOLD, None)
-        # кончик-наконечник
-        cx_tip = 156
-        cy_tip = (y0 + y1) / 2.0
-        d.polygon([(sx(cx_tip), px(cy_tip - 6)), (sx(cx_tip + 12), px(cy_tip)),
-                   (sx(cx_tip), px(cy_tip + 6))], fill=GOLD_HI, outline=GOLD_DK)
-    if stage >= 8:
-        for (y0, y1) in ((72, 88), (174, 190)):
-            for xx in (100, 122, 144):
-                glow = radial((26 * SS, 26 * SS), CORE, 0.8)
-                canvas.alpha_composite(glow, (int(sx(xx) - glow.width / 2),
-                                              int(px((y0 + y1) / 2.0) - glow.height / 2)))
-
-
-def draw_crown(canvas, stage):
-    """Стадия 7+: золотая корона-шипы и парящее кольцо рун вокруг корпуса."""
-    if stage < 7:
-        return
-    d = ImageDraw.Draw(canvas)
-    for yy in (104, 132, 160):
-        d.polygon([(sx(100), px(yy - 7)), (sx(80), px(yy)), (sx(100), px(yy + 7))],
-                  fill=GOLD_HI, outline=GOLD_DK)
-        dot(canvas, (94, yy), 2.6, CORE_HI, None)
-    # кольцо рун: восемь золотых насечек по эллипсу вокруг корпуса
-    ring = Image.new("RGBA", (W * SS, W * SS), (0, 0, 0, 0))
-    rd = ImageDraw.Draw(ring)
-    cx, cy = sx(134), px(132)
-    rx, ry = 46 * SS * SCALE, 42 * SS * SCALE
-    for i in range(8):
-        a0 = math.pi * 2 * i / 8
-        a1 = a0 + 0.34
-        pts = []
-        for k in range(7):
-            a = a0 + (a1 - a0) * k / 6
-            pts.append((cx + math.cos(a) * rx, cy + math.sin(a) * ry))
-        rd.line(pts, fill=(255, 232, 158, 220), width=int(2.6 * SS * SCALE))
-    ring = ring.filter(ImageFilter.GaussianBlur(SS * 0.8))
-    canvas.alpha_composite(ring)
-    # заряженные стволы
-    for cy_b in (114, 132, 150):
-        dot(canvas, (211, cy_b), 3.0, CORE_HI, None)
-        glow = radial((16 * SS, 16 * SS), CORE, 0.8)
-        canvas.alpha_composite(glow, (int(sx(211) - glow.width / 2), int(px(cy_b) - glow.height / 2)))
-
-
-def draw_halo(canvas, stage):
-    """Стадия 8: второе гало с лепестками и звёзды-спутники."""
-    if stage < 8:
-        return
-    cx, cy = sx(128), px(132)
-    rx, ry = 72 * SS * SCALE, 60 * SS * SCALE
-    halo = Image.new("RGBA", (W * SS, W * SS), (0, 0, 0, 0))
-    hd = ImageDraw.Draw(halo)
-    hd.ellipse((cx - rx, cy - ry, cx + rx, cy + ry), outline=(255, 226, 150, 190),
-               width=int(2.2 * SS * SCALE))
-    for i in range(16):
-        a = math.pi * 2 * i / 16 + 0.1
-        px_, py_ = cx + math.cos(a) * rx, cy + math.sin(a) * ry
-        r = (3.4 if i % 2 else 5.2) * SS * SCALE
-        hd.ellipse((px_ - r, py_ - r, px_ + r, py_ + r), fill=(255, 238, 178, 210))
-    halo = halo.filter(ImageFilter.GaussianBlur(SS * 0.6))
-    canvas.alpha_composite(halo)
-    for (c, r) in (((200, 106), 6), ((200, 158), 6), ((78, 106), 5), ((78, 158), 5)):
-        star(canvas, c, r, (255, 240, 190, 240))
-        star(canvas, c, r * 0.4, (255, 255, 255, 250))
 
 
 def render_stage(stage: int) -> Image.Image:
@@ -505,6 +462,7 @@ def render_stage(stage: int) -> Image.Image:
     draw_wings(canvas, stage)
     draw_barrels(canvas, stage)
     draw_hull(canvas, stage)
+    draw_crown(canvas, stage)
     draw_laurel(canvas, stage)
     draw_rune_ring(canvas, stage)
     draw_sparkles(canvas, stage)

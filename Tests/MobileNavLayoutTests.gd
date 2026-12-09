@@ -152,7 +152,7 @@ func _test_promo_visibility() -> void:
 	_check(is_instance_valid(holder), "RightSideButtons найден")
 	if not is_instance_valid(holder):
 		return
-	var deck_btn := _menu.get_node_or_null("BottomBar/HBoxContainer/BtnNavArsenal") as Button
+	var deck_btn := _menu.get_node_or_null("BottomBar/HBoxContainer/BtnNavDeck") as Button
 	var glory_btn := _menu.get_node_or_null("BottomBar/HBoxContainer/BtnNavGlory") as Button
 	if is_instance_valid(deck_btn):
 		deck_btn.emit_signal("pressed")

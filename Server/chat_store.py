@@ -9,12 +9,12 @@ Server/chat_store.py — Постоянное хранилище чатов ме
 
 from __future__ import annotations
 
-import json
 import os
-import secrets
 import sqlite3
 import threading
 import time
+import json
+import secrets
 from typing import Any
 
 MAX_MESSAGE_LEN = 400
@@ -22,12 +22,11 @@ DEFAULT_MESSAGES_LIMIT = 50
 DEFAULT_CONVERSATIONS_LIMIT = 20
 
 _LOCK = threading.RLock()
-_CLAN_TX = threading.local()
 _PG_CONN: Any = None
 _SQLITE_CONN: sqlite3.Connection | None = None
 _MODE: str = ""  # "postgres" | "sqlite"
-# Схема проверяется один раз на процесс: иначе каждый запрос к API делал бы
-# десяток CREATE TABLE IF NOT EXISTS, а это десяток круглых поездок к БД.
+
+_CLAN_TX = threading.local()
 _SCHEMA_READY: set[str] = set()
 
 
@@ -45,29 +44,62 @@ def make_chat_id(uid_a: str, uid_b: str) -> str:
 
 
 # --------------------------------------------------------------- профиль ----
-# Ник — единственный источник правды в player_profiles. В таблицах переписки,
-# заявок, подарков и кланов он лежит как быстрый кэш для сортировок и выдачи
-# без джойнов, но при смене ника кэш обновляется (см. _propagate_nick), а при
-# чтении ник всё равно перекрывается актуальным значением (_current_nicks).
-# Поэтому смена ника сразу видна везде, включая старую переписку.
+# Публичная витрина игрока: ник, аватар, рамка. Единственный источник правды
+# о нике — player_profiles; клановые таблицы хранят ник как кэш и перекрывают
+# его при чтении. Никакой экономики и прогресса на сервере НЕТ и не будет:
+# трофеи клана берутся из PvP ratings.json, не из профиля.
+
+def _ensure_player_profiles() -> None:
+    """Минимальная таблица профиля: ник, аватар, рамка. Без рейтинга и экономики."""
+    if _schema_ready("player_profiles_min"):
+        return
+    _init_db()
+    if _MODE == "postgres":
+        assert _PG_CONN is not None
+        with _PG_CONN.cursor() as cur:
+            cur.execute(
+                "CREATE TABLE IF NOT EXISTS player_profiles ("
+                "uid VARCHAR(80) PRIMARY KEY, "
+                "nick VARCHAR(64) NOT NULL DEFAULT '', "
+                "avatar_id INTEGER NOT NULL DEFAULT 1, "
+                "cosmetic_frame VARCHAR(64) NOT NULL DEFAULT 'frame_default', "
+                "cosmetic_title VARCHAR(64) NOT NULL DEFAULT '', "
+                "cosmetic_banner VARCHAR(64) NOT NULL DEFAULT 'banner_default', "
+                "friend_code VARCHAR(32) NOT NULL DEFAULT '', "
+                "created_at BIGINT NOT NULL DEFAULT 0, "
+                "last_online BIGINT NOT NULL DEFAULT 0)"
+            )
+        _PG_CONN.commit()
+    else:
+        assert _SQLITE_CONN is not None
+        _SQLITE_CONN.execute(
+            "CREATE TABLE IF NOT EXISTS player_profiles ("
+            "uid TEXT PRIMARY KEY, nick TEXT NOT NULL DEFAULT '', "
+            "avatar_id INTEGER NOT NULL DEFAULT 1, "
+            "cosmetic_frame TEXT NOT NULL DEFAULT 'frame_default', "
+            "cosmetic_title TEXT NOT NULL DEFAULT '', "
+            "cosmetic_banner TEXT NOT NULL DEFAULT 'banner_default', "
+            "friend_code TEXT NOT NULL DEFAULT '', "
+            "created_at INTEGER NOT NULL DEFAULT 0, "
+            "last_online INTEGER NOT NULL DEFAULT 0)"
+        )
+        _SQLITE_CONN.commit()
+    _mark_schema_ready("player_profiles_min")
+
 
 def _ensure_profile_row(uid: str, nick: str = "", now: int | None = None) -> None:
-    """Гарантирует строку профиля: на неё ссылаются внешние ключи."""
+    """Гарантирует строку профиля: на неё опирается чтение ника/аватара."""
     uid = str(uid or "").strip()
     if not uid:
         return
     _init_db()
-    if _MODE != "postgres":
-        # В SQLite (локальная разработка) внешних ключей нет, а лишний INSERT
-        # внутри открытой транзакции ломает конкурентные тесты.
-        return
-    _ensure_progress_tables()
+    _ensure_player_profiles()
     ts = int(time.time() if now is None else now)
     _exec(
         "INSERT INTO player_profiles(uid, nick, avatar_id, cosmetic_frame, cosmetic_title, "
-        "cosmetic_banner, friend_code, rating, created_at, last_online) "
-        "VALUES (%s,%s,%s,%s,%s,%s,%s,%s,%s,%s) ON CONFLICT (uid) DO NOTHING",
-        (uid, str(nick or "")[:64], 1, "frame_default", "", "banner_default", "", 0, ts, ts),
+        "cosmetic_banner, friend_code, created_at, last_online) "
+        "VALUES (%s,%s,%s,%s,%s,%s,%s,%s,%s) ON CONFLICT (uid) DO NOTHING",
+        (uid, str(nick or "")[:64], 1, "frame_default", "", "banner_default", "", ts, ts),
     )
     _commit()
 
@@ -77,13 +109,52 @@ def _ensure_profiles(*uids: str) -> None:
         _ensure_profile_row(str(uid or "").strip())
 
 
+def profile_touch(uid: str, nick: str = "", avatar_id: Any = None, frame_id: str = "") -> None:
+    """Клиент присылает актуальные ник/аватар/рамку — сохраняем (аватары/рамки
+    в кланах и чате всегда свежие). Тихо игнорирует мусор."""
+    uid = str(uid or "").strip()
+    if not uid:
+        return
+    _init_db()
+    _ensure_player_profiles()
+    try:
+        aid: int | None = int(avatar_id) if avatar_id is not None else None
+    except (TypeError, ValueError):
+        aid = None
+    if aid is not None and not (1 <= aid <= 500):
+        aid = None
+    frame = str(frame_id or "").strip()[:64]
+    if frame and any(not (c.isalnum() or c in "_-") for c in frame):
+        frame = ""
+    now = int(time.time())
+    _ensure_profile_row(uid, nick)
+    sets = ["last_online = %s"]
+    args: list[Any] = [now]
+    nick_n = str(nick or "").strip()[:64]
+    if nick_n:
+        sets.append("nick = %s")
+        args.append(nick_n)
+    if aid is not None:
+        sets.append("avatar_id = %s")
+        args.append(aid)
+    if frame:
+        sets.append("cosmetic_frame = %s")
+        args.append(frame)
+    args.append(uid)
+    _exec(f"UPDATE player_profiles SET {', '.join(sets)} WHERE uid = %s", tuple(args))
+    if nick_n:
+        _propagate_nick(uid, nick_n)
+    else:
+        _commit()
+
+
 def _current_nicks(uids) -> dict[str, str]:
     """Актуальные ники для набора uid (пустые/несуществующие пропускаем)."""
     ids = sorted({str(u).strip() for u in uids if str(u or "").strip()})
     if not ids:
         return {}
     _init_db()
-    _ensure_progress_tables()
+    _ensure_player_profiles()
     placeholders = ",".join(["%s"] * len(ids))
     rows = _exec(
         f"SELECT uid, nick FROM player_profiles WHERE uid IN ({placeholders})",
@@ -94,12 +165,12 @@ def _current_nicks(uids) -> dict[str, str]:
 
 
 def _current_profiles(uids) -> dict[str, dict[str, Any]]:
-    """Ник + аватар + рамка: чат и список участников рисуют ту же иконку, что и профиль."""
+    """Ник + аватар + рамка: чат и состав показывают ту же иконку, что и профиль."""
     ids = sorted({str(u).strip() for u in uids if str(u or "").strip()})
     if not ids:
         return {}
     _init_db()
-    _ensure_progress_tables()
+    _ensure_player_profiles()
     placeholders = ",".join(["%s"] * len(ids))
     out: dict[str, dict[str, Any]] = {}
     try:
@@ -119,13 +190,12 @@ def _current_profiles(uids) -> dict[str, dict[str, Any]]:
     return out
 
 
-def _apply_profiles(items: list[dict[str, Any]], id_key: str = "uid", nick_key: str = "nick") -> list[dict[str, Any]]:
+def _apply_profiles(items, id_key: str = "uid", nick_key: str = "nick"):
     """Подставляет актуальные ник, аватар и рамку вместо сохранённых в клане."""
     if not items:
         return items
     profiles = _current_profiles([str(i.get(id_key, "")) for i in items])
     for item in items:
-        # Поля аватара есть всегда: клиент не должен проверять их наличие.
         item.setdefault("avatar_id", 1)
         item.setdefault("cosmetic_frame", "frame_default")
         prof = profiles.get(str(item.get(id_key, "")))
@@ -153,8 +223,7 @@ NICK_MIRRORS = (
 
 
 def _propagate_nick(uid: str, nick: str) -> None:
-    """Смена ника должна сразу отражаться в кэшах: игрок видит свой новый ник
-    и в старой переписке, и в заявках, и в списке клана."""
+    """Смена ника сразу видна везде, включая старые сообщения и заявки."""
     uid = str(uid or "").strip()
     nick = str(nick or "").strip()[:64]
     if not uid or not nick:
@@ -168,7 +237,7 @@ def _propagate_nick(uid: str, nick: str) -> None:
     _commit()
 
 
-def _apply_current_nicks(items: list[dict[str, Any]], id_key: str, nick_key: str) -> list[dict[str, Any]]:
+def _apply_current_nicks(items, id_key: str, nick_key: str):
     """Перекрыть сохранённый ник актуальным из профиля."""
     if not items:
         return items
@@ -266,9 +335,6 @@ def send_message(from_uid: str, to_uid: str, text: str, from_nick: str = "") -> 
         raise ValueError("invalid_participants")
     if not clean_text:
         raise ValueError("empty_message")
-    # Профили нужны и для внешних ключей, и для актуальных ников.
-    _ensure_profile_row(from_uid, clean_nick)
-    _ensure_profile_row(to_uid)
 
     chat_id = make_chat_id(from_uid, to_uid)
     now = int(time.time())
@@ -371,8 +437,6 @@ def get_messages(uid: str, peer_uid: str, limit: int = DEFAULT_MESSAGES_LIMIT) -
                 }
                 for r in rows
             ]
-    # Ник мог измениться после отправки — показываем актуальный.
-    items = _apply_current_nicks(items, "from_uid", "from_nick")
     items.reverse()
     return items
 
@@ -489,8 +553,6 @@ def get_conversations(uid: str, limit: int = DEFAULT_CONVERSATIONS_LIMIT) -> lis
 
 
 def _ensure_promo_tables() -> None:
-    if _schema_ready("promo"):
-        return
     _init_db()
     if _MODE == "postgres":
         with _PG_CONN.cursor() as cur:
@@ -526,7 +588,6 @@ def _ensure_promo_tables() -> None:
                 reward_gold INTEGER NOT NULL DEFAULT 0,
                 reward_diamonds INTEGER NOT NULL DEFAULT 0,
                 reward_cards TEXT NOT NULL DEFAULT '{}',
-                reward_cosmetics TEXT NOT NULL DEFAULT '[]',
                 expires_at INTEGER NOT NULL DEFAULT 0,
                 max_uses INTEGER NOT NULL DEFAULT 0,
                 uses_count INTEGER NOT NULL DEFAULT 0,
@@ -540,15 +601,10 @@ def _ensure_promo_tables() -> None:
             );
             """
         )
-        columns = {str(row[1]) for row in _SQLITE_CONN.execute("PRAGMA table_info(promo_codes)").fetchall()}
-        if "reward_cosmetics" not in columns:
-            _SQLITE_CONN.execute("ALTER TABLE promo_codes ADD COLUMN reward_cosmetics TEXT NOT NULL DEFAULT '[]'")
-        _commit()
-    _mark_schema_ready("promo")
+        _SQLITE_CONN.commit()
 
 
 def redeem_promo_code(uid: str, code: str) -> tuple[bool, str, dict[str, Any]]:
-    """Atomically reserve one redemption. Reward delivery still needs a durable outbox."""
     import json
     uid = str(uid or "").strip()
     code = str(code or "").strip().upper()
@@ -557,60 +613,90 @@ def redeem_promo_code(uid: str, code: str) -> tuple[bool, str, dict[str, Any]]:
     now = int(time.time())
     with _LOCK:
         _ensure_promo_tables()
-        # На promo_redemptions.uid висит внешний ключ на профиль.
-        _ensure_profile_row(uid)
-        conn = _PG_CONN if _MODE == "postgres" else _SQLITE_CONN
-        assert conn is not None
-        is_pg = _MODE == "postgres"
-        if is_pg:
-            conn.autocommit = False
+        if _MODE == "postgres":
+            with _PG_CONN.cursor() as cur:
+                cur.execute(
+                    "SELECT reward_gold, reward_diamonds, reward_cards, COALESCE(reward_cosmetics, '[]'), expires_at, max_uses, uses_count, active FROM promo_codes WHERE code = %s",
+                    (code,),
+                )
+                row = cur.fetchone()
+                if not row:
+                    return False, "not_found", {}
+                gold, diamonds, cards_raw, cosmetics_raw, expires_at, max_uses, uses_count, active = row
+                if not active:
+                    return False, "inactive", {}
+                if int(expires_at or 0) > 0 and now > int(expires_at):
+                    return False, "expired", {}
+                if int(max_uses or 0) > 0 and int(uses_count or 0) >= int(max_uses):
+                    return False, "limit_reached", {}
+                cur.execute(
+                    "SELECT 1 FROM promo_redemptions WHERE code = %s AND uid = %s",
+                    (code, uid),
+                )
+                if cur.fetchone():
+                    return False, "already_redeemed", {}
+                cur.execute(
+                    "INSERT INTO promo_redemptions (code, uid, redeemed_at) VALUES (%s, %s, %s)",
+                    (code, uid, now),
+                )
+                cur.execute(
+                    "UPDATE promo_codes SET uses_count = uses_count + 1 WHERE code = %s",
+                    (code,),
+                )
+            _PG_CONN.commit()
         else:
-            conn.execute("BEGIN IMMEDIATE")
-        try:
-            sql = "SELECT reward_gold,reward_diamonds,reward_cards,reward_cosmetics,expires_at,max_uses,uses_count,active FROM promo_codes WHERE code = %s" + (" FOR UPDATE" if is_pg else "")
-            row = _exec(sql, (code,), "one")
+            assert _SQLITE_CONN is not None
+            cur = _SQLITE_CONN.execute(
+                "SELECT reward_gold, reward_diamonds, reward_cards, expires_at, max_uses, uses_count, active FROM promo_codes WHERE code = ?",
+                (code,),
+            )
+            row = cur.fetchone()
             if not row:
-                conn.rollback()
                 return False, "not_found", {}
-            gold, diamonds, cards_raw, cosmetics_raw, expires_at, max_uses, uses_count, active = row
-            if not bool(active):
-                conn.rollback()
+            gold, diamonds, cards_raw, expires_at, max_uses, uses_count, active = row
+            if not int(active or 0):
                 return False, "inactive", {}
-            if int(expires_at or 0) > 0 and now >= int(expires_at):
-                conn.rollback()
+            if int(expires_at or 0) > 0 and now > int(expires_at):
                 return False, "expired", {}
-            if _exec("SELECT 1 FROM promo_redemptions WHERE code = %s AND uid = %s", (code, uid), "one"):
-                conn.rollback()
-                return False, "already_redeemed", {}
-            if int(max_uses or 0) > 0 and int(uses_count) >= int(max_uses):
-                conn.rollback()
+            if int(max_uses or 0) > 0 and int(uses_count or 0) >= int(max_uses):
                 return False, "limit_reached", {}
-            try:
-                cards = json.loads(str(cards_raw or "{}"))
-                cosmetics = json.loads(str(cosmetics_raw or "[]"))
-            except (ValueError, TypeError):
-                conn.rollback()
-                return False, "invalid_reward", {}
-            if not isinstance(cards, dict) or not isinstance(cosmetics, list):
-                conn.rollback()
-                return False, "invalid_reward", {}
-            _exec("INSERT INTO promo_redemptions (code, uid, redeemed_at) VALUES (%s,%s,%s)", (code, uid, now))
-            # uses_count — производное от promo_redemptions: пересчитываем, чтобы
-            # счётчик не мог разойтись с историей использования кодов.
-            _exec("UPDATE promo_codes SET uses_count=(SELECT COUNT(*) FROM promo_redemptions WHERE code = %s) WHERE code = %s", (code, code))
-            conn.commit()
-            return True, "ok", {"code": code, "reward_gold": int(gold), "reward_diamonds": int(diamonds), "reward_cards": cards, "reward_cosmetics": cosmetics}
+            dup = _SQLITE_CONN.execute(
+                "SELECT 1 FROM promo_redemptions WHERE code = ? AND uid = ?",
+                (code, uid),
+            ).fetchone()
+            if dup:
+                return False, "already_redeemed", {}
+            _SQLITE_CONN.execute(
+                "INSERT INTO promo_redemptions (code, uid, redeemed_at) VALUES (?, ?, ?)",
+                (code, uid, now),
+            )
+            _SQLITE_CONN.execute(
+                "UPDATE promo_codes SET uses_count = uses_count + 1 WHERE code = ?",
+                (code,),
+            )
+            _SQLITE_CONN.commit()
+        try:
+            cards = json.loads(str(cards_raw or "{}"))
+            if not isinstance(cards, dict):
+                cards = {}
         except Exception:
-            conn.rollback()
-            raise
-        finally:
-            if is_pg:
-                conn.autocommit = True
+            cards = {}
+        try:
+            cosmetics = json.loads(str(cosmetics_raw or "[]"))
+            if not isinstance(cosmetics, list):
+                cosmetics = []
+        except Exception:
+            cosmetics = []
+        return True, "ok", {
+            "code": code,
+            "reward_gold": int(gold or 0),
+            "reward_diamonds": int(diamonds or 0),
+            "reward_cards": cards,
+            "reward_cosmetics": cosmetics,
+        }
 
 
 def _ensure_referral_tables() -> None:
-    if _schema_ready("referral"):
-        return
     _init_db()
     if _MODE == "postgres":
         with _PG_CONN.cursor() as cur:
@@ -670,12 +756,9 @@ def _ensure_referral_tables() -> None:
             """
         )
         _SQLITE_CONN.commit()
-    _mark_schema_ready("referral")
 
 
 def referral_bind(invitee_uid: str, inviter_uid: str, invitee_nick: str = "Player") -> tuple[bool, str]:
-    _ensure_profile_row(str(invitee_uid or "").strip(), str(invitee_nick or ""))
-    _ensure_profile_row(str(inviter_uid or "").strip())
     invitee_uid = str(invitee_uid or "").strip()
     inviter_uid = str(inviter_uid or "").strip()
     invitee_nick = str(invitee_nick or "Player").strip()[:32] or "Player"
@@ -705,7 +788,6 @@ def referral_bind(invitee_uid: str, inviter_uid: str, invitee_nick: str = "Playe
                 (invitee_uid, inviter_uid, invitee_nick, now),
             )
             _SQLITE_CONN.commit()
-        _pay_referral_starter_bonus(invitee_uid)
     return True, "ok"
 
 
@@ -714,7 +796,6 @@ def referral_sync(uid: str, nick: str, campaign_3stars: int, glory_level: int, p
     if not uid:
         return
     nick = str(nick or "Player").strip()[:32] or "Player"
-    _ensure_profile_row(uid, nick)
     now = int(time.time())
     with _LOCK:
         _ensure_referral_tables()
@@ -826,86 +907,7 @@ def referral_status(uid: str) -> dict[str, Any]:
         }
 
 
-# Награды за задания друга. Раньше /api/referral/claim только фиксировал факт
-# получения, а «награду» рисовал клиент у себя локально — при следующей
-# синхронизации кошелька с сервером она исчезала. Теперь платит сервер, и
-# выплата идемпотентна: строку в referral_claims вставляет только первый вызов.
-REFERRAL_REWARDS: dict[str, dict[str, Any]] = {
-    "m1": {"diamonds": 5},
-    "m2": {"bank": ("common", 10)},
-    "m3": {"diamonds": 5},
-    "m4": {"gold": 1000},
-    "m5": {"diamonds": 10},
-    "main_10": {"bank": ("legendary", 10)},
-}
-
-
-def _ensure_reward_tables() -> None:
-    if _schema_ready("reward"):
-        return
-    _exec("CREATE TABLE IF NOT EXISTS reward_wallets (uid TEXT PRIMARY KEY, gold BIGINT NOT NULL DEFAULT 0, diamonds BIGINT NOT NULL DEFAULT 0, revision BIGINT NOT NULL DEFAULT 0)")
-    _exec("CREATE TABLE IF NOT EXISTS economy_card_bank (uid TEXT NOT NULL, rarity TEXT NOT NULL, amount BIGINT NOT NULL DEFAULT 0, PRIMARY KEY (uid,rarity))")
-    _commit()
-    _mark_schema_ready("reward")
-
-
-REFERRAL_STARTER_BONUS: dict[str, Any] = {"gold": 500, "diamonds": 10, "common": 5, "rare": 1}
-
-
-def _pay_referral_starter_bonus(invitee_uid: str) -> None:
-    """Бонус приглашённому за ввод кода: монеты, алмазы и карты.
-
-    Раньше это начислял только клиент — и писал в несуществующие ключи, так что
-    бонус не приходил вообще. Теперь платит сервер, один раз на привязку.
-    """
-    _ensure_reward_tables()
-    _exec(
-        "INSERT INTO reward_wallets(uid,gold,diamonds,revision) VALUES (%s,%s,%s,1) "
-        "ON CONFLICT(uid) DO UPDATE SET gold=reward_wallets.gold+excluded.gold, "
-        "diamonds=reward_wallets.diamonds+excluded.diamonds, revision=reward_wallets.revision+1",
-        (invitee_uid, int(REFERRAL_STARTER_BONUS["gold"]), int(REFERRAL_STARTER_BONUS["diamonds"])),
-    )
-    for rarity, amount in (("common", int(REFERRAL_STARTER_BONUS["common"])), ("rare", int(REFERRAL_STARTER_BONUS["rare"]))):
-        _exec(
-            "INSERT INTO economy_card_bank(uid,rarity,amount) VALUES (%s,%s,%s) "
-            "ON CONFLICT(uid,rarity) DO UPDATE SET amount=economy_card_bank.amount+excluded.amount",
-            (invitee_uid, rarity, amount),
-        )
-    _commit()
-
-
-def referral_reward(milestone_id: str) -> dict[str, int]:
-    """Что платит сервер за конкретную веху (нули для неизвестных)."""
-    r = REFERRAL_REWARDS.get(str(milestone_id or "").strip(), {})
-    return {"gold": int(r.get("gold", 0)), "diamonds": int(r.get("diamonds", 0)), "cards": int(r["bank"][1]) if "bank" in r else 0}
-
-
-def _pay_referral_reward(inviter_uid: str, milestone_id: str) -> dict[str, Any]:
-    r = REFERRAL_REWARDS.get(str(milestone_id or "").strip())
-    if not r:
-        return {"gold": 0, "diamonds": 0, "cards": 0}
-    gold = int(r.get("gold", 0))
-    diamonds = int(r.get("diamonds", 0))
-    if gold or diamonds:
-        _exec(
-            "INSERT INTO reward_wallets(uid,gold,diamonds,revision) VALUES (%s,%s,%s,1) "
-            "ON CONFLICT(uid) DO UPDATE SET gold=reward_wallets.gold+excluded.gold, "
-            "diamonds=reward_wallets.diamonds+excluded.diamonds, revision=reward_wallets.revision+1",
-            (inviter_uid, gold, diamonds),
-        )
-    cards = 0
-    if "bank" in r:
-        rarity, cards = r["bank"][0], int(r["bank"][1])
-        _exec(
-            "INSERT INTO economy_card_bank(uid,rarity,amount) VALUES (%s,%s,%s) "
-            "ON CONFLICT(uid,rarity) DO UPDATE SET amount=economy_card_bank.amount+excluded.amount",
-            (inviter_uid, rarity, cards),
-        )
-    return {"gold": gold, "diamonds": diamonds, "cards": cards}
-
-
 def referral_claim(inviter_uid: str, invitee_uid: str, milestone_id: str) -> tuple[bool, str]:
-    _ensure_profile_row(str(inviter_uid or "").strip())
     inviter_uid = str(inviter_uid or "").strip()
     invitee_uid = str(invitee_uid or "").strip()
     milestone_id = str(milestone_id or "").strip()
@@ -940,116 +942,21 @@ def referral_claim(inviter_uid: str, invitee_uid: str, milestone_id: str) -> tup
     now = int(time.time())
     with _LOCK:
         _ensure_referral_tables()
-        _ensure_reward_tables()
         if _MODE == "postgres":
             with _PG_CONN.cursor() as cur:
                 cur.execute(
                     "INSERT INTO referral_claims (inviter_uid, invitee_uid, milestone_id, claimed_at) VALUES (%s, %s, %s, %s) ON CONFLICT DO NOTHING",
                     (inviter_uid, invitee_uid, milestone_id, now),
                 )
-                granted = cur.rowcount > 0
             _PG_CONN.commit()
         else:
             assert _SQLITE_CONN is not None
-            cur = _SQLITE_CONN.execute(
+            _SQLITE_CONN.execute(
                 "INSERT OR IGNORE INTO referral_claims (inviter_uid, invitee_uid, milestone_id, claimed_at) VALUES (?, ?, ?, ?)",
                 (inviter_uid, invitee_uid, milestone_id, now),
             )
-            granted = cur.rowcount > 0
             _SQLITE_CONN.commit()
-        # Платим только за реально новую строку: повторный запрос денег не даёт.
-        if granted:
-            _pay_referral_reward(inviter_uid, milestone_id)
-            _commit()
     return True, "ok"
-
-
-# ------------------------------------------------------------------ подарки --
-# Ежедневные подарки раньше жили только в локальном сейве: переустановка игры
-# или второе устройство сбрасывали серию, а «получено сегодня» можно было
-# обойти. Теперь сервер хранит состояние серии и сам фиксирует факт получения.
-DAILY_GIFT_CYCLE = 91
-
-
-def _ensure_daily_tables() -> None:
-    if _schema_ready("daily"):
-        return
-    _exec(
-        "CREATE TABLE IF NOT EXISTS daily_gifts (uid TEXT PRIMARY KEY, claimed_count INTEGER NOT NULL DEFAULT 0, "
-        "last_claim_utc_day BIGINT NOT NULL DEFAULT -1, total_claims INTEGER NOT NULL DEFAULT 0, "
-        "cycles_completed INTEGER NOT NULL DEFAULT 0, streak_lost_from INTEGER NOT NULL DEFAULT 0, "
-        "updated_at BIGINT NOT NULL DEFAULT 0)"
-    )
-    _commit()
-    _mark_schema_ready("daily")
-
-
-def _utc_day_now() -> int:
-    return int(time.time() // 86400)
-
-
-def _daily_state_row(uid: str) -> tuple:
-    _ensure_daily_tables()
-    _ensure_profile_row(uid)
-    row = _exec(
-        "SELECT claimed_count,last_claim_utc_day,total_claims,cycles_completed,streak_lost_from "
-        "FROM daily_gifts WHERE uid=%s", (uid,), "one",
-    )
-    if not row:
-        _exec(
-            "INSERT INTO daily_gifts(uid,claimed_count,last_claim_utc_day,total_claims,cycles_completed,streak_lost_from,updated_at) "
-            "VALUES (%s,0,-1,0,0,0,%s) ON CONFLICT(uid) DO NOTHING", (uid, int(time.time())),
-        )
-        _commit()
-        row = (0, -1, 0, 0, 0)
-    return tuple(int(v) for v in row)
-
-
-def daily_state(uid: str) -> dict[str, Any]:
-    """Состояние серии ежедневных подарков на сервере."""
-    uid = str(uid or "").strip()
-    if not uid:
-        return {}
-    with _LOCK:
-        claimed, last_day, total, cycles, lost_from = _daily_state_row(uid)
-    today = _utc_day_now()
-    return {
-        "claimed_count": claimed,
-        "last_claim_utc_day": last_day,
-        "total_claims": total,
-        "cycles_completed": cycles,
-        "streak_lost_from": lost_from,
-        "utc_day": today,
-        "can_claim": last_day != today,
-        "next_day": (claimed % DAILY_GIFT_CYCLE) + 1,
-    }
-
-
-def daily_claim(uid: str, expect_day: int = -1, now_day: int = -1) -> tuple[bool, str, dict[str, Any]]:
-    """Фиксирует получение подарка за сегодня. Ровно один раз в сутки (UTC)."""
-    uid = str(uid or "").strip()
-    if not uid:
-        return False, "invalid_request", {}
-    today = _utc_day_now() if now_day < 0 else int(now_day)
-    _ensure_profile_row(uid)
-    with _LOCK:
-        claimed, last_day, total, cycles, _lost = _daily_state_row(uid)
-        if last_day == today:
-            return False, "already_claimed_today", daily_state(uid)
-        next_day = (claimed % DAILY_GIFT_CYCLE) + 1
-        if expect_day >= 0 and int(expect_day) != next_day:
-            return False, "day_mismatch", daily_state(uid)
-        claimed += 1
-        total += 1
-        if claimed % DAILY_GIFT_CYCLE == 0:
-            cycles += 1
-        _exec(
-            "UPDATE daily_gifts SET claimed_count=%s,last_claim_utc_day=%s,total_claims=%s,"
-            "cycles_completed=%s,streak_lost_from=0,updated_at=%s WHERE uid=%s",
-            (claimed, today, total, cycles, int(time.time()), uid),
-        )
-        _commit()
-    return True, "ok", daily_state(uid)
 
 
 def _q(sql: str) -> str:
@@ -1552,14 +1459,15 @@ def clan_find_by_code(code: Any) -> dict[str, Any] | None:
         return None
     row = _exec(
         "SELECT " + _clan_profile_columns() + ", "
-        "(SELECT COUNT(*) FROM clan_members m WHERE m.clan_id = c.id) "
+        "(SELECT COUNT(*) FROM clan_members m WHERE m.clan_id = c.id), "
+        "(SELECT COALESCE(SUM(m.trophies), 0) FROM clan_members m WHERE m.clan_id = c.id) "
         "FROM clans c WHERE upper(replace(c.invite_code, '#', '')) = %s",
         (norm.replace("#", ""),),
         "one",
     )
     if not row:
         return None
-    return _clan_profile_dict(row[:9], int(row[9] or 0))
+    return _clan_profile_dict(row[:9], int(row[9] or 0), int(row[10] or 0))
 
 
 def clan_join_by_code(uid: str, nick: str, code: Any) -> tuple[bool, str]:
@@ -1660,8 +1568,8 @@ def _clan_profile_columns() -> str:
     return "c.id, c.name, c.owner_uid, c.description, c.emblem, c.clan_type, c.required_trophies, c.region, c.created_at"
 
 
-def _clan_profile_dict(row, members_count: int = 0) -> dict[str, Any]:
-    trophies = 0
+def _clan_profile_dict(row, members_count: int = 0, trophies_sum: int = 0) -> dict[str, Any]:
+    trophies = int(trophies_sum or 0)
     return {
         "id": int(row[0]),
         "name": str(row[1]),
@@ -1674,39 +1582,52 @@ def _clan_profile_dict(row, members_count: int = 0) -> dict[str, Any]:
         "created_at": int(row[8] or 0),
         "members_count": int(members_count),
         "max_members": CLAN_MAX_MEMBERS,
-        "level": 1 + int(trophies) // 500,
+        "level": 1 + trophies // 500,
         "is_full": int(members_count) >= CLAN_MAX_MEMBERS,
     }
 
 
 def _clan_presence(clan_id: int, uid: str = "", now: int | None = None) -> None:
-    """Обновляет «был в сети» и трофеи участников из общих таблиц.
+    """«Был в сети» + реальные трофеи участников (PvP ratings.json).
 
-    player_sessions/player_profiles есть только на PostgreSQL-сервере; в
-    локальной SQLite-базе их нет, поэтому любые ошибки чтения здесь не фатальны
-    — список участников просто покажет нули.
+    Участников ≤50 — читаем файл один раз и обновляем только изменившиеся строки.
     """
     ts = int(time.time() if now is None else now)
     try:
-        if _MODE == "postgres":
-            _exec(
-                "UPDATE clan_members m SET "
-                "trophies = COALESCE((SELECT p.rating FROM player_profiles p WHERE p.uid = m.uid), m.trophies) "
-                "WHERE m.clan_id = %s",
-                (int(clan_id),),
-            )
-            _exec(
-                "UPDATE clan_members m SET "
-                "last_seen = COALESCE((SELECT s.last_seen FROM player_sessions s WHERE s.uid = m.uid), m.last_seen) "
-                "WHERE m.clan_id = %s",
-                (int(clan_id),),
-            )
+        ratings = _ratings()
+        rows = _exec(
+            "SELECT uid, trophies FROM clan_members WHERE clan_id = %s",
+            (int(clan_id),),
+            "all",
+        ) or []
+        changed = False
+        for row in rows:
+            mu = str(row[0])
+            cur = int(row[1] or 0)
+            rec = ratings.get("u_" + mu)
+            if isinstance(rec, dict):
+                newv = int(rec.get("r", 0) or 0)
+            elif rec is not None:
+                try:
+                    newv = int(rec)
+                except (TypeError, ValueError):
+                    newv = cur
+            else:
+                # Нет в рейтингах — оставляем то, что было (не обнуляем).
+                newv = cur
+            if newv != cur:
+                _exec(
+                    "UPDATE clan_members SET trophies = %s WHERE clan_id = %s AND uid = %s",
+                    (newv, int(clan_id), mu),
+                )
+                changed = True
+        if changed:
             _commit()
     except Exception:
         pass
     if uid:
         try:
-            _exec("UPDATE clan_members SET last_seen = %s WHERE uid = %s", (ts, uid))
+            _exec("UPDATE clan_members SET last_seen = %s WHERE uid = %s", (ts, str(uid)))
             _commit()
         except Exception:
             pass
@@ -1739,7 +1660,7 @@ def clan_my(uid: str) -> dict[str, Any]:
         )
         req_rows = _exec(
             "SELECT id, uid, nick, card_id, rarity, amount_got, amount_max, created_at FROM clan_card_requests "
-            "WHERE clan_id = %s AND amount_got < amount_max ORDER BY id DESC LIMIT 20",
+            "WHERE clan_id = %s ORDER BY id DESC LIMIT 50",
             (cid,),
             "all",
         )
@@ -1847,16 +1768,15 @@ def clan_my(uid: str) -> dict[str, Any]:
         profile["invite_code"] = _clan_ensure_code(cid)
         _clan_presence(cid, uid)
         # Трофеи участников могли обновиться в _clan_presence — отдаём свежие.
-        if _MODE == "postgres":
-            try:
-                fresh = _exec(
-                    "SELECT uid, trophies FROM clan_members WHERE clan_id = %s", (cid,), "all"
-                )
-                by_uid = {str(r[0]): int(r[1] or 0) for r in fresh}
-                for member in members:
-                    member["trophies"] = by_uid.get(member["uid"], member["trophies"])
-            except Exception:
-                pass
+        try:
+            fresh = _exec(
+                "SELECT uid, trophies FROM clan_members WHERE clan_id = %s", (cid,), "all"
+            )
+            by_uid = {str(r[0]): int(r[1] or 0) for r in fresh}
+            for member in members:
+                member["trophies"] = by_uid.get(member["uid"], member["trophies"])
+        except Exception:
+            pass
         profile["trophies"] = sum(int(member.get("trophies", 0)) for member in members)
         profile["level"] = 1 + int(profile["trophies"]) // 500
         return {
@@ -1907,7 +1827,8 @@ def clan_search(query: str = "", clan_type: str = "", region: str = "", max_requ
     q_str = "%" + str(query or "").strip() + "%"
     sql = (
         "SELECT " + _clan_profile_columns() + ", "
-        "(SELECT COUNT(*) FROM clan_members m WHERE m.clan_id = c.id) "
+        "(SELECT COUNT(*) FROM clan_members m WHERE m.clan_id = c.id), "
+        "(SELECT COALESCE(SUM(m.trophies), 0) FROM clan_members m WHERE m.clan_id = c.id) "
         "FROM clans c WHERE LOWER(c.name) LIKE LOWER(%s)"
     )
     args: list[Any] = [q_str]
@@ -1931,7 +1852,7 @@ def clan_search(query: str = "", clan_type: str = "", region: str = "", max_requ
     with _LOCK:
         _ensure_clan_tables()
         rows = _exec(sql, tuple(args), "all")
-        return [_clan_profile_dict(row[:9], int(row[9] or 0)) for row in rows]
+        return [_clan_profile_dict(row[:9], int(row[9] or 0), int(row[10] or 0)) for row in rows]
 
 
 def clan_create(
@@ -1976,8 +1897,8 @@ def clan_create(
             cid = int(_exec("SELECT last_insert_rowid()", (), "one")[0])
         _exec(
             "INSERT INTO clan_members (clan_id, uid, nick, role, joined_at, trophies, last_seen) "
-            "VALUES (%s, %s, %s, 'owner', %s, 0, %s)",
-            (cid, uid, nick, now, now),
+            "VALUES (%s, %s, %s, 'owner', %s, %s, %s)",
+            (cid, uid, nick, now, _clan_player_trophies(uid), now),
         )
         _exec("DELETE FROM clan_invites WHERE uid = %s", (uid,))
         _exec("DELETE FROM clan_requests WHERE uid = %s", (uid,))
@@ -2004,8 +1925,8 @@ def _clan_join_core(uid: str, nick: str, clan_id: int) -> tuple[bool, str]:
         return False, "clan_full"
     _exec(
         "INSERT INTO clan_members (clan_id, uid, nick, role, joined_at, trophies, last_seen) "
-        "VALUES (%s, %s, %s, 'member', %s, 0, %s)",
-        (int(clan_id), uid, nick, now, now),
+        "VALUES (%s, %s, %s, 'member', %s, %s, %s)",
+        (int(clan_id), uid, nick, now, _clan_player_trophies(uid), now),
     )
     _exec("DELETE FROM clan_requests WHERE uid = %s", (uid,))
     _exec("DELETE FROM clan_invites WHERE uid = %s", (uid,))
@@ -2014,11 +1935,44 @@ def _clan_join_core(uid: str, nick: str, clan_id: int) -> tuple[bool, str]:
     return True, "ok"
 
 
-def _clan_player_trophies(uid: str) -> int:
-    """Трофеи игрока: PvP-рейтинг из профиля, иначе 0."""
+_RATINGS_CACHE: dict[str, Any] = {"mtime": 0.0, "data": {}}
+
+
+def _ratings() -> dict[str, Any]:
+    """Рейтинги PvP из ratings.json (env PVP_RATING_FILE), ключ u_<uid>, поле r.
+
+    Файл перезаписывается PvP-сервером на каждом матче — читаем с mtime-кэшем.
+    """
+    path = os.path.expanduser(os.environ.get("PVP_RATING_FILE", "~/pvp_stats/ratings.json") or "~/pvp_stats/ratings.json")
     try:
-        row = _exec("SELECT rating FROM player_profiles WHERE uid = %s", (uid,), "one")
-        return int(row[0] or 0) if row else 0
+        mtime = os.path.getmtime(path)
+    except OSError:
+        return dict(_RATINGS_CACHE["data"] or {})
+    cache = _RATINGS_CACHE
+    if cache.get("mtime") != mtime or not cache.get("data"):
+        try:
+            with open(path, "r", encoding="utf-8") as fh:
+                data = json.load(fh)
+            # PvP-сервер пишет {"updated":..., "players": {"u_<uid>": {...}}};
+            # поддерживаем и плоский формат {"u_<uid>": {...}} для совместимости.
+            if isinstance(data, dict) and isinstance(data.get("players"), dict):
+                data = data["players"]
+            cache["data"] = data if isinstance(data, dict) else {}
+            cache["mtime"] = mtime
+        except Exception:
+            pass
+    return dict(cache.get("data") or {})
+
+
+def _clan_player_trophies(uid: str) -> int:
+    """Трофеи игрока = рейтинг Elo из PvP (ratings.json), иначе 0."""
+    try:
+        rec = _ratings().get("u_" + str(uid or "").strip())
+        if isinstance(rec, dict):
+            return int(rec.get("r", 0) or 0)
+        if rec is not None:
+            return int(rec)
+        return 0
     except Exception:
         return 0
 
@@ -2400,9 +2354,74 @@ def clan_cards_request(uid: str, nick: str, card_id: str, rarity: str) -> tuple[
 
 
 def clan_cards_donate(uid: str, req_id: int) -> tuple[bool, str, str]:
-    # The old implementation only incremented a counter and did not transfer cards.
-    # Fail closed until inventory transfers are transactional across cloud saves.
-    return False, "card_transfer_unavailable", ""
+    """Помочь заявке: +1 карта в заявку, учёт донатов донора на сервере.
+
+    Сама карта списывается на клиенте (локальное сохранение, как вся экономика
+    старого проекта) — сервер гарантирует только: свой клан, не своя заявка,
+    заявка не заполнена, и лимит не больше 4 карт на донора; списание и донора
+    инкрементируем атомарно под advisory lock (_atomic_clan_mutation).
+    """
+    uid = str(uid or "").strip()
+    try:
+        req_id = int(req_id)
+    except (TypeError, ValueError):
+        return False, "invalid_request", ""
+    if not uid or req_id <= 0:
+        return False, "invalid_request", ""
+    with _LOCK:
+        _ensure_clan_tables()
+        m = _exec("SELECT clan_id FROM clan_members WHERE uid = %s", (uid,), "one")
+        if not m:
+            return False, "not_in_clan", ""
+        clan_id = int(m[0])
+        r = _exec(
+            "SELECT uid, card_id, amount_got, amount_max FROM clan_card_requests WHERE id = %s AND clan_id = %s",
+            (req_id, clan_id),
+            "one",
+        )
+        if not r:
+            return False, "not_found", ""
+        requester, card_id = str(r[0]), str(r[1])
+        got, cap = int(r[2]), int(r[3])
+        if requester == uid:
+            return False, "self_donate", ""
+        if got >= cap:
+            return False, "full", ""
+        if not _exec(
+            "SELECT 1 FROM clan_members WHERE uid = %s AND clan_id = %s",
+            (requester, clan_id),
+            "one",
+        ):
+            return False, "recipient_not_in_clan", ""
+        d = _exec(
+            "SELECT amount FROM clan_card_donations WHERE request_id = %s AND uid = %s",
+            (req_id, uid),
+            "one",
+        )
+        donated = int(d[0]) if d else 0
+        if donated >= CLAN_DONOR_LIMIT_PER_REQUEST:
+            return False, "donor_limit", ""
+        _exec(
+            "UPDATE clan_card_requests SET amount_got = amount_got + 1 "
+            "WHERE id = %s AND amount_got < amount_max",
+            (req_id,),
+        )
+        check = _exec("SELECT amount_got FROM clan_card_requests WHERE id = %s", (req_id,), "one")
+        if check is None or int(check[0]) != got + 1:
+            # Под advisory lock невозможно — значит сломана инварианта: откатываемся.
+            raise RuntimeError("clan_card_donate: счётчик заявки изменился во время доната")
+        if d:
+            _exec(
+                "UPDATE clan_card_donations SET amount = amount + 1 WHERE request_id = %s AND uid = %s",
+                (req_id, uid),
+            )
+        else:
+            _exec(
+                "INSERT INTO clan_card_donations (request_id, uid, amount, created_at) VALUES (%s, %s, 1, %s)",
+                (req_id, uid, int(time.time())),
+            )
+        _commit()
+        return True, "ok", card_id
 
 
 # All clan mutations share a database transaction and a PostgreSQL advisory
@@ -2451,1064 +2470,4 @@ clan_invite = _atomic_clan_mutation(clan_invite)
 clan_invite_resolve = _atomic_clan_mutation(clan_invite_resolve)
 clan_chat_send = _atomic_clan_mutation(clan_chat_send)
 clan_cards_request = _atomic_clan_mutation(clan_cards_request)
-
-
-# ==============================================================================
-# Перенос данных игры из Firestore в PostgreSQL.
-#
-# Что здесь лежит (все таблицы — часть «главного хранилища» на alwaysdata):
-#   player_sessions   — кто сейчас играет и с какого устройства (замена
-#                       users/{uid}/progress/session из Firestore);
-#   player_progress   — снимок прогресса игрока (башни, кампания, задания,
-#                       скины, кошелёк) вместо users/{uid}/progress/save;
-#   player_profiles   — публичный профиль (ник, рамка, титул, аватар, код);
-#   friend_links      — двусторонние связи друзей вместо коллекции friends;
-#   friend_requests   — заявки в друзья вместо коллекции friend_requests;
-#   friend_gifts      — подарки вместо gifts/{uid}/inbox/{id};
-#   duel_invites_db   — приглашения на дуэль вместо duel_invites/{uid}/inbox.
-#
-# Оставлено в Firebase только: Firebase Auth (вход), users (профиль для
-# правил безопасности), friend_codes (поиск по коду без входа).
-# ==============================================================================
-
-PROGRESS_MAX_CHARS = 900_000       # один снимок прогресса, запас под 1 МиБ Firestore
-DEVICE_NAME_MAX = 80
-SESSION_IDLE_SECONDS = 300         # без heartbeat дольше — считаем офлайн
-SESSION_HEARTBEAT_MIN = 30         # минимальный интервал записи heartbeat
-
-
-def _ensure_session_table() -> None:
-    """Кто в игре и с какого устройства. Одна строка на аккаунт."""
-    if _schema_ready("session"):
-        return
-    if _MODE == "postgres":
-        _exec(
-            """
-            CREATE TABLE IF NOT EXISTS player_sessions (
-                uid           VARCHAR(128) PRIMARY KEY,
-                device_id     VARCHAR(128) NOT NULL DEFAULT '',
-                device_name   VARCHAR(80)  NOT NULL DEFAULT '',
-                platform      VARCHAR(40)  NOT NULL DEFAULT '',
-                online        BOOLEAN      NOT NULL DEFAULT FALSE,
-                last_seen     BIGINT       NOT NULL DEFAULT 0,
-                connected_at  BIGINT       NOT NULL DEFAULT 0,
-                kicked_at     BIGINT       NOT NULL DEFAULT 0,
-                kick_count    INTEGER      NOT NULL DEFAULT 0
-            )
-            """
-        )
-        _exec("CREATE INDEX IF NOT EXISTS idx_ps_online ON player_sessions (online, last_seen)")
-    else:
-        _exec(
-            """
-            CREATE TABLE IF NOT EXISTS player_sessions (
-                uid           TEXT PRIMARY KEY,
-                device_id     TEXT NOT NULL DEFAULT '',
-                device_name   TEXT NOT NULL DEFAULT '',
-                platform      TEXT NOT NULL DEFAULT '',
-                online        INTEGER NOT NULL DEFAULT 0,
-                last_seen     INTEGER NOT NULL DEFAULT 0,
-                connected_at  INTEGER NOT NULL DEFAULT 0,
-                kicked_at     INTEGER NOT NULL DEFAULT 0,
-                kick_count    INTEGER NOT NULL DEFAULT 0
-            )
-            """
-        )
-        _exec("CREATE INDEX IF NOT EXISTS idx_ps_online ON player_sessions (online, last_seen)")
-    _commit()
-    _mark_schema_ready("session")
-
-
-def _ensure_progress_tables() -> None:
-    """Прогресс, профиль, друзья, заявки, подарки, дуэли."""
-    if _schema_ready("progress"):
-        return
-    if _MODE == "postgres":
-        _exec(
-            """
-            CREATE TABLE IF NOT EXISTS player_progress (
-                uid          VARCHAR(128) PRIMARY KEY,
-                payload      TEXT         NOT NULL,
-                revision     BIGINT       NOT NULL DEFAULT 1,
-                updated_at   BIGINT       NOT NULL DEFAULT 0,
-                device_id    VARCHAR(128) NOT NULL DEFAULT ''
-            )
-            """
-        )
-        _exec(
-            """
-            CREATE TABLE IF NOT EXISTS player_profiles (
-                uid            VARCHAR(128) PRIMARY KEY,
-                nick           VARCHAR(64)  NOT NULL DEFAULT '',
-                avatar_id      INTEGER      NOT NULL DEFAULT 1,
-                cosmetic_frame VARCHAR(64)  NOT NULL DEFAULT 'frame_default',
-                cosmetic_title VARCHAR(64)  NOT NULL DEFAULT '',
-                cosmetic_banner VARCHAR(64) NOT NULL DEFAULT 'banner_default',
-                friend_code    VARCHAR(16)  NOT NULL DEFAULT '',
-                rating         INTEGER      NOT NULL DEFAULT 0,
-                created_at     BIGINT       NOT NULL DEFAULT 0,
-                last_online    BIGINT       NOT NULL DEFAULT 0
-            )
-            """
-        )
-        # Нормализованный код — производное значение от friend_code, поэтому
-        # храним его не колонкой (это нарушало 3НФ), а индексом по выражению.
-        _exec("CREATE INDEX IF NOT EXISTS idx_pp_code ON player_profiles (upper(replace(friend_code, '#', '')))")
-        _exec("CREATE INDEX IF NOT EXISTS idx_pp_rating ON player_profiles (rating DESC)")
-        _exec(
-            """
-            CREATE TABLE IF NOT EXISTS friend_links (
-                uid_a      VARCHAR(128) NOT NULL,
-                uid_b      VARCHAR(128) NOT NULL,
-                created_at BIGINT       NOT NULL DEFAULT 0,
-                PRIMARY KEY (uid_a, uid_b)
-            )
-            """
-        )
-        _exec("CREATE INDEX IF NOT EXISTS idx_fl_b ON friend_links (uid_b)")
-        _exec(
-            """
-            CREATE TABLE IF NOT EXISTS friend_requests (
-                from_uid   VARCHAR(128) NOT NULL,
-                to_uid     VARCHAR(128) NOT NULL,
-                from_nick  VARCHAR(64)  NOT NULL DEFAULT '',
-                created_at BIGINT       NOT NULL DEFAULT 0,
-                PRIMARY KEY (from_uid, to_uid)
-            )
-            """
-        )
-        _exec("CREATE INDEX IF NOT EXISTS idx_fr_to ON friend_requests (to_uid)")
-        _exec(
-            """
-            CREATE TABLE IF NOT EXISTS friend_gifts (
-                id         BIGSERIAL    PRIMARY KEY,
-                gift_key   VARCHAR(160) NOT NULL UNIQUE,
-                from_uid   VARCHAR(128) NOT NULL,
-                from_nick  VARCHAR(64)  NOT NULL DEFAULT '',
-                to_uid     VARCHAR(128) NOT NULL,
-                gift_type  VARCHAR(32)  NOT NULL DEFAULT 'gold',
-                gift_amount INTEGER     NOT NULL DEFAULT 0,
-                claimed    BOOLEAN      NOT NULL DEFAULT FALSE,
-                created_at BIGINT       NOT NULL DEFAULT 0
-            )
-            """
-        )
-        _exec("CREATE INDEX IF NOT EXISTS idx_fg_inbox ON friend_gifts (to_uid, claimed, id DESC)")
-        _exec("CREATE INDEX IF NOT EXISTS idx_fg_cooldown ON friend_gifts (from_uid, to_uid, created_at DESC)")
-        _exec(
-            """
-            CREATE TABLE IF NOT EXISTS duel_invites_db (
-                invite_key VARCHAR(160) PRIMARY KEY,
-                from_uid   VARCHAR(128) NOT NULL,
-                from_nick  VARCHAR(64)  NOT NULL DEFAULT '',
-                to_uid     VARCHAR(128) NOT NULL,
-                mode       VARCHAR(40)  NOT NULL DEFAULT '',
-                code       VARCHAR(32)  NOT NULL DEFAULT '',
-                created_at BIGINT       NOT NULL DEFAULT 0
-            )
-            """
-        )
-        _exec("CREATE INDEX IF NOT EXISTS idx_di_inbox ON duel_invites_db (to_uid, created_at DESC)")
-    else:
-        _exec(
-            """
-            CREATE TABLE IF NOT EXISTS player_progress (
-                uid          TEXT PRIMARY KEY,
-                payload      TEXT NOT NULL,
-                revision     INTEGER NOT NULL DEFAULT 1,
-                updated_at   INTEGER NOT NULL DEFAULT 0,
-                device_id    TEXT NOT NULL DEFAULT ''
-            )
-            """
-        )
-        _exec(
-            """
-            CREATE TABLE IF NOT EXISTS player_profiles (
-                uid            TEXT PRIMARY KEY,
-                nick           TEXT NOT NULL DEFAULT '',
-                avatar_id      INTEGER NOT NULL DEFAULT 1,
-                cosmetic_frame TEXT NOT NULL DEFAULT 'frame_default',
-                cosmetic_title TEXT NOT NULL DEFAULT '',
-                cosmetic_banner TEXT NOT NULL DEFAULT 'banner_default',
-                friend_code    TEXT NOT NULL DEFAULT '',
-                rating         INTEGER NOT NULL DEFAULT 0,
-                created_at     INTEGER NOT NULL DEFAULT 0,
-                last_online    INTEGER NOT NULL DEFAULT 0
-            )
-            """
-        )
-        # Нормализованный код — производное значение от friend_code, поэтому
-        # храним его не колонкой (это нарушало 3НФ), а индексом по выражению.
-        _exec("CREATE INDEX IF NOT EXISTS idx_pp_code ON player_profiles (upper(replace(friend_code, '#', '')))")
-        _exec("CREATE INDEX IF NOT EXISTS idx_pp_rating ON player_profiles (rating DESC)")
-        _exec(
-            """
-            CREATE TABLE IF NOT EXISTS friend_links (
-                uid_a TEXT NOT NULL, uid_b TEXT NOT NULL,
-                created_at INTEGER NOT NULL DEFAULT 0,
-                PRIMARY KEY (uid_a, uid_b)
-            )
-            """
-        )
-        _exec("CREATE INDEX IF NOT EXISTS idx_fl_b ON friend_links (uid_b)")
-        _exec(
-            """
-            CREATE TABLE IF NOT EXISTS friend_requests (
-                from_uid TEXT NOT NULL, to_uid TEXT NOT NULL,
-                from_nick TEXT NOT NULL DEFAULT '',
-                created_at INTEGER NOT NULL DEFAULT 0,
-                PRIMARY KEY (from_uid, to_uid)
-            )
-            """
-        )
-        _exec("CREATE INDEX IF NOT EXISTS idx_fr_to ON friend_requests (to_uid)")
-        _exec(
-            """
-            CREATE TABLE IF NOT EXISTS friend_gifts (
-                id INTEGER PRIMARY KEY AUTOINCREMENT,
-                gift_key TEXT NOT NULL UNIQUE,
-                from_uid TEXT NOT NULL,
-                from_nick TEXT NOT NULL DEFAULT '',
-                to_uid TEXT NOT NULL,
-                gift_type TEXT NOT NULL DEFAULT 'gold',
-                gift_amount INTEGER NOT NULL DEFAULT 0,
-                claimed INTEGER NOT NULL DEFAULT 0,
-                created_at INTEGER NOT NULL DEFAULT 0
-            )
-            """
-        )
-        _exec("CREATE INDEX IF NOT EXISTS idx_fg_inbox ON friend_gifts (to_uid, claimed, id DESC)")
-        _exec("CREATE INDEX IF NOT EXISTS idx_fg_cooldown ON friend_gifts (from_uid, to_uid, created_at DESC)")
-        _exec(
-            """
-            CREATE TABLE IF NOT EXISTS duel_invites_db (
-                invite_key TEXT PRIMARY KEY,
-                from_uid TEXT NOT NULL,
-                from_nick TEXT NOT NULL DEFAULT '',
-                to_uid TEXT NOT NULL,
-                mode TEXT NOT NULL DEFAULT '',
-                code TEXT NOT NULL DEFAULT '',
-                created_at INTEGER NOT NULL DEFAULT 0
-            )
-            """
-        )
-        _exec("CREATE INDEX IF NOT EXISTS idx_di_inbox ON duel_invites_db (to_uid, created_at DESC)")
-    _commit()
-    _mark_schema_ready("progress")
-
-
-# ------------------------------------------------------------------ Сессии ----
-
-def session_touch(uid: str, device_id: str = "", device_name: str = "",
-                  platform: str = "") -> dict[str, Any]:
-    """Отметить, что аккаунт сейчас играет с этого устройства.
-
-    Возвращает {"online": bool, "replaced": bool, "previous_device": str}:
-    replaced = True, если до этого аккаунт был активен на ДРУГОМ устройстве —
-    вызывающий должен выкинуть старое соединение.
-    """
-    uid = str(uid or "").strip()
-    if not uid:
-        return {"online": False, "replaced": False, "previous_device": ""}
-    device_id = str(device_id or "").strip()[:128]
-    device_name = str(device_name or "").strip()[:DEVICE_NAME_MAX]
-    platform = str(platform or "").strip()[:40]
-    _ensure_profile_row(uid)
-    now = int(time.time())
-    with _LOCK:
-        row = _exec(
-            "SELECT device_id, device_name, online, last_seen FROM player_sessions WHERE uid=%s",
-            (uid,),
-            "one",
-        )
-        replaced = False
-        previous_device = ""
-        if row:
-            prev_device, prev_name, was_online, last_seen = row[0], row[1], bool(row[2]), int(row[3] or 0)
-            previous_device = str(prev_name or prev_device or "")
-            fresh = (now - last_seen) <= SESSION_IDLE_SECONDS
-            if was_online and fresh and device_id and prev_device and prev_device != device_id:
-                replaced = True
-        if row:
-            _exec(
-                "UPDATE player_sessions SET device_id=%s, device_name=%s, platform=%s, "
-                "online=%s, last_seen=%s, connected_at=CASE WHEN online THEN connected_at ELSE %s END, "
-                "kicked_at=%s, kick_count=kick_count+%s WHERE uid=%s",
-                (device_id, device_name, platform, True, now, now,
-                 now if replaced else int(row[3] and 0), 1 if replaced else 0, uid),
-            )
-        else:
-            _exec(
-                "INSERT INTO player_sessions(uid, device_id, device_name, platform, online, "
-                "last_seen, connected_at, kicked_at, kick_count) VALUES (%s,%s,%s,%s,%s,%s,%s,0,0)",
-                (uid, device_id, device_name, platform, True, now, now),
-            )
-        _commit()
-    return {"online": True, "replaced": replaced, "previous_device": previous_device}
-
-
-def session_heartbeat(uid: str) -> bool:
-    """Продлить «онлайн». Дешёвая запись, дергается из hello и при отключении."""
-    uid = str(uid or "").strip()
-    if not uid:
-        return False
-    now = int(time.time())
-    with _LOCK:
-        _exec("UPDATE player_sessions SET online=%s, last_seen=%s WHERE uid=%s", (True, now, uid))
-        _commit()
-    return True
-
-
-def session_end(uid: str) -> None:
-    """Пометить аккаунт офлайн. Не удаляем строку: device_id нужен для вытеснения."""
-    uid = str(uid or "").strip()
-    if not uid:
-        return
-    now = int(time.time())
-    with _LOCK:
-        _exec("UPDATE player_sessions SET online=%s, last_seen=%s WHERE uid=%s", (False, now, uid))
-        _commit()
-
-
-def session_state(uid: str) -> dict[str, Any]:
-    """Текущее состояние: онлайн ли, с какого устройства, когда видели."""
-    uid = str(uid or "").strip()
-    if not uid:
-        return {"online": False}
-    now = int(time.time())
-    with _LOCK:
-        row = _exec(
-            "SELECT device_id, device_name, platform, online, last_seen, kick_count "
-            "FROM player_sessions WHERE uid=%s",
-            (uid,),
-            "one",
-        )
-    if not row:
-        return {"online": False, "device_id": "", "device_name": "", "platform": "",
-                "last_seen": 0, "kick_count": 0}
-    last_seen = int(row[4] or 0)
-    online = bool(row[3]) and (now - last_seen) <= SESSION_IDLE_SECONDS
-    return {
-        "online": online,
-        "device_id": str(row[0] or ""),
-        "device_name": str(row[1] or ""),
-        "platform": str(row[2] or ""),
-        "last_seen": last_seen,
-        "kick_count": int(row[5] or 0),
-        "seconds_ago": max(0, now - last_seen),
-    }
-
-
-# ----------------------------------------------------------------- Прогресс ---
-
-def progress_get(uid: str) -> dict[str, Any]:
-    """Снимок прогресса. Пустой payload = у игрока ещё нет сохранения."""
-    uid = str(uid or "").strip()
-    if not uid:
-        return {"payload": "", "revision": 0, "updated_at": 0}
-    with _LOCK:
-        row = _exec(
-            "SELECT payload, revision, updated_at FROM player_progress WHERE uid=%s",
-            (uid,),
-            "one",
-        )
-    if not row:
-        return {"payload": "", "revision": 0, "updated_at": 0}
-    return {"payload": str(row[0] or ""), "revision": int(row[1] or 0), "updated_at": int(row[2] or 0)}
-
-
-def progress_put(uid: str, payload: str, device_id: str = "", client_revision: int = -1) -> dict[str, Any]:
-    """Сохранить прогресс.
-
-    client_revision — ревизия, на которой основывался клиент. Если сервер уже
-    ушёл вперёд, возвращаем conflict=True и текущий снимок: молча затирать
-    чужое сохранение нельзя, иначе игра на двух устройствах теряет прогресс.
-    client_revision = -1 значит «сохранить в любом случае» (первая запись).
-    """
-    uid = str(uid or "").strip()
-    payload = str(payload or "")
-    if not uid:
-        return {"ok": False, "error": "invalid_uid"}
-    if len(payload) > PROGRESS_MAX_CHARS:
-        return {"ok": False, "error": "payload_too_large", "max": PROGRESS_MAX_CHARS}
-    # На player_progress.uid висит внешний ключ на профиль.
-    _ensure_profile_row(uid)
-    now = int(time.time())
-    with _LOCK:
-        row = _exec("SELECT revision FROM player_progress WHERE uid=%s", (uid,), "one")
-        current = int(row[0] or 0) if row else 0
-        if row and client_revision >= 0 and client_revision != current:
-            return {
-                "ok": False,
-                "conflict": True,
-                "error": "revision_conflict",
-                "revision": current,
-                "payload": str(_exec(
-                    "SELECT payload FROM player_progress WHERE uid=%s", (uid,), "one")[0] or ""),
-            }
-        revision = current + 1
-        if row:
-            _exec(
-                "UPDATE player_progress SET payload=%s, revision=%s, updated_at=%s, device_id=%s WHERE uid=%s",
-                (payload, revision, now, str(device_id)[:128], uid),
-            )
-        else:
-            _exec(
-                "INSERT INTO player_progress(uid, payload, revision, updated_at, device_id) "
-                "VALUES (%s,%s,%s,%s,%s)",
-                (uid, payload, revision, now, str(device_id)[:128]),
-            )
-        _commit()
-    return {"ok": True, "revision": revision, "updated_at": now}
-
-
-# ----------------------------------------------------------------- Профиль ----
-
-def profile_upsert(uid: str, nick: str = "", avatar_id: int = 1, cosmetic_frame: str = "",
-                   cosmetic_title: str = "", cosmetic_banner: str = "", friend_code: str = "",
-                   rating: int = -1) -> dict[str, Any]:
-    """Публичная часть профиля. Обновляем только переданные поля."""
-    uid = str(uid or "").strip()
-    if not uid:
-        return {"ok": False, "error": "invalid_uid"}
-    now = int(time.time())
-    nick_changed = False
-    with _LOCK:
-        row = _exec("SELECT uid, created_at, nick FROM player_profiles WHERE uid=%s", (uid,), "one")
-        if not row:
-            _exec(
-                "INSERT INTO player_profiles(uid, nick, avatar_id, cosmetic_frame, cosmetic_title, "
-                "cosmetic_banner, friend_code, rating, created_at, last_online) "
-                "VALUES (%s,%s,%s,%s,%s,%s,%s,%s,%s,%s)",
-                (uid, str(nick)[:64], int(avatar_id or 1), str(cosmetic_frame or "frame_default")[:64],
-                 str(cosmetic_title or "")[:64], str(cosmetic_banner or "banner_default")[:64],
-                 str(friend_code or "")[:16], max(0, rating if rating >= 0 else 0), now, now),
-            )
-        else:
-            sets = ["last_online=%s"]
-            params: list[Any] = [now]
-            if nick:
-                sets.append("nick=%s"); params.append(str(nick)[:64])
-                nick_changed = str(nick)[:64] != str(row[2] or "")
-            if avatar_id:
-                sets.append("avatar_id=%s"); params.append(int(avatar_id))
-            if cosmetic_frame:
-                sets.append("cosmetic_frame=%s"); params.append(str(cosmetic_frame)[:64])
-            if cosmetic_title:
-                sets.append("cosmetic_title=%s"); params.append(str(cosmetic_title)[:64])
-            if cosmetic_banner:
-                sets.append("cosmetic_banner=%s"); params.append(str(cosmetic_banner)[:64])
-            if friend_code:
-                sets.append("friend_code=%s"); params.append(str(friend_code)[:16])
-            if rating >= 0:
-                sets.append("rating=%s"); params.append(int(rating))
-            params.append(uid)
-            _exec("UPDATE player_profiles SET " + ", ".join(sets) + " WHERE uid=%s", tuple(params))
-        _commit()
-        # Игрок сменил ник — обновляем кэши в переписке, заявках, клане.
-        if nick_changed:
-            _propagate_nick(uid, str(nick)[:64])
-        row = _exec(
-            "SELECT uid, nick, avatar_id, cosmetic_frame, cosmetic_title, cosmetic_banner, "
-            "friend_code, rating, created_at, last_online FROM player_profiles WHERE uid=%s",
-            (uid,),
-            "one",
-        )
-    return {"ok": True, "profile": _profile_row(row)}
-
-
-def _profile_row(row) -> dict[str, Any]:
-    if not row:
-        return {}
-    return {
-        "uid": str(row[0]), "nick": str(row[1] or ""), "avatar_id": int(row[2] or 1),
-        "cosmetic_frame": str(row[3] or "frame_default"),
-        "cosmetic_title": str(row[4] or ""),
-        "cosmetic_banner": str(row[5] or "banner_default"),
-        "friend_code": str(row[6] or ""), "rating": int(row[7] or 0),
-        "created_at": int(row[8] or 0), "last_online": int(row[9] or 0),
-    }
-
-
-def profile_deck_save(uid: str, deck: list, spell: str = "") -> dict[str, Any]:
-    """Колода для копирования друзьями: 4 id башен + активное заклинание."""
-    uid = str(uid or "").strip()
-    if not uid:
-        return {"ok": False, "error": "invalid_uid"}
-    clean = [str(x)[:64] for x in (deck or [])][:4]
-    _ensure_profile_row(uid)
-    with _LOCK:
-        # Таблицу создаём на месте: раньше колода падала на пустой БД.
-        _ensure_deck_table()
-        _exec("INSERT INTO player_decks(uid, deck_json, spell, updated_at) VALUES (%s,%s,%s,%s) "
-              "ON CONFLICT (uid) DO UPDATE SET deck_json=%s, spell=%s, updated_at=%s"
-              if _MODE == "postgres" else
-              "INSERT INTO player_decks(uid, deck_json, spell, updated_at) VALUES (%s,%s,%s,%s) "
-              "ON CONFLICT(uid) DO UPDATE SET deck_json=%s, spell=%s, updated_at=%s",
-              (uid, json.dumps(clean), str(spell or "")[:64], int(time.time()),
-               json.dumps(clean), str(spell or "")[:64], int(time.time())))
-        _commit()
-    return {"ok": True, "deck": clean}
-
-
-def profile_deck_get(uid: str) -> dict[str, Any]:
-    uid = str(uid or "").strip()
-    if not uid:
-        return {"deck": [], "spell": ""}
-    with _LOCK:
-        _ensure_deck_table()
-        row = _exec("SELECT deck_json, spell FROM player_decks WHERE uid=%s", (uid,), "one")
-    if not row:
-        return {"deck": [], "spell": ""}
-    try:
-        deck = json.loads(row[0] or "[]")
-    except (TypeError, ValueError):
-        deck = []
-    return {"deck": deck if isinstance(deck, list) else [], "spell": str(row[1] or "")}
-
-
-def profile_get(uid: str) -> dict[str, Any]:
-    uid = str(uid or "").strip()
-    if not uid:
-        return {}
-    with _LOCK:
-        row = _exec(
-            "SELECT uid, nick, avatar_id, cosmetic_frame, cosmetic_title, cosmetic_banner, "
-            "friend_code, rating, created_at, last_online FROM player_profiles WHERE uid=%s",
-            (uid,),
-            "one",
-        )
-    return _profile_row(row)
-
-
-def profile_batch(uids: list) -> list:
-    """Профили пачкой — для списка друзей, чтобы не ходить в базу N раз."""
-    clean = [str(u).strip() for u in (uids or []) if str(u).strip()][:200]
-    if not clean:
-        return []
-    placeholders = ",".join(["%s"] * len(clean))
-    with _LOCK:
-        rows = _exec(
-            "SELECT uid, nick, avatar_id, cosmetic_frame, cosmetic_title, cosmetic_banner, "
-            "friend_code, rating, created_at, last_online FROM player_profiles "
-            f"WHERE uid IN ({placeholders})",
-            tuple(clean),
-            "all",
-        )
-    return [_profile_row(r) for r in (rows or [])]
-
-
-def profile_top(limit: int = 100) -> list[dict[str, Any]]:
-    """Общий рейтинг: топ игроков по очкам. Раньше это была коллекция
-    leaderboard в Firestore, которую читали целиком на каждом экране."""
-    limit = max(1, min(int(limit or 100), 200))
-    with _LOCK:
-        rows = _exec(
-            "SELECT uid, nick, avatar_id, cosmetic_frame, cosmetic_title, cosmetic_banner, "
-            "friend_code, rating, created_at, last_online FROM player_profiles "
-            "WHERE rating > 0 ORDER BY rating DESC LIMIT %s",
-            (limit,), "all",
-        )
-    return [_profile_row(r) for r in (rows or [])]
-
-
-def profile_find_by_code(code: str) -> dict[str, Any]:
-    norm = str(code or "").replace("#", "").strip()[:16]
-    if not norm:
-        return {}
-    with _LOCK:
-        row = _exec(
-            "SELECT uid, nick, avatar_id, cosmetic_frame, cosmetic_title, cosmetic_banner, "
-            "friend_code, rating, created_at, last_online FROM player_profiles "
-            "WHERE upper(replace(friend_code, '#', ''))=%s",
-            (norm,),
-            "one",
-        )
-    return _profile_row(row)
-
-
-# ------------------------------------------------------------------ Друзья ----
-
-def _friend_pair(uid_a: str, uid_b: str) -> tuple[str, str]:
-    a, b = str(uid_a).strip(), str(uid_b).strip()
-    return (a, b) if a <= b else (b, a)
-
-
-def friend_request_send(from_uid: str, to_uid: str, from_nick: str = "") -> tuple[bool, str]:
-    a, b = str(from_uid or "").strip(), str(to_uid or "").strip()
-    if not a or not b or a == b:
-        return False, "invalid_target"
-    _ensure_profile_row(a, from_nick)
-    _ensure_profile_row(b)
-    now = int(time.time())
-    with _LOCK:
-        if _exec("SELECT 1 FROM friend_links WHERE uid_a=%s AND uid_b=%s",
-                 _friend_pair(a, b), "one"):
-            return False, "already_friends"
-        if _exec("SELECT 1 FROM friend_requests WHERE from_uid=%s AND to_uid=%s", (a, b), "one"):
-            return False, "already_requested"
-        # Встречная заявка = мгновенная дружба, без лишнего шага.
-        if _exec("SELECT 1 FROM friend_requests WHERE from_uid=%s AND to_uid=%s", (b, a), "one"):
-            _exec("DELETE FROM friend_requests WHERE from_uid=%s AND to_uid=%s", (b, a))
-            lo, hi = _friend_pair(a, b)
-            _exec("INSERT INTO friend_links(uid_a, uid_b, created_at) VALUES (%s,%s,%s)",
-                  (lo, hi, now), )
-            _commit()
-            return True, "mutual_friends"
-        _exec("INSERT INTO friend_requests(from_uid, to_uid, from_nick, created_at) VALUES (%s,%s,%s,%s)",
-              (a, b, str(from_nick or "")[:64], now))
-        _commit()
-    return True, "sent"
-
-
-def friend_request_list(uid: str) -> dict[str, list]:
-    """Входящие и исходящие заявки. Поля названы так, как их ждёт клиент
-    (from_uid/to_uid/timestamp/from_nickname), чтобы слой друзей в Godot
-    не переводил два разных формата."""
-    uid = str(uid or "").strip()
-    if not uid:
-        return {"incoming": [], "outgoing": []}
-    with _LOCK:
-        incoming = _exec(
-            "SELECT from_uid, from_nick, created_at FROM friend_requests WHERE to_uid=%s ORDER BY created_at DESC",
-            (uid,), "all")
-        outgoing = _exec(
-            "SELECT to_uid, created_at FROM friend_requests WHERE from_uid=%s ORDER BY created_at DESC",
-            (uid,), "all")
-        nick_rows = _exec(
-            "SELECT uid, nick, friend_code, avatar_id, last_online FROM player_profiles WHERE uid IN ("
-            "SELECT from_uid FROM friend_requests WHERE to_uid=%s) OR uid IN ("
-            "SELECT to_uid FROM friend_requests WHERE from_uid=%s)",
-            (uid, uid), "all")
-    profiles = {str(r[0]): r for r in (nick_rows or [])}
-
-    def _peer_fields(peer_uid: str) -> dict[str, Any]:
-        row = profiles.get(peer_uid)
-        if not row:
-            return {"nick": "", "friend_code": "", "avatar_id": 1, "last_online": 0}
-        return {"nick": str(row[1] or ""), "friend_code": str(row[2] or ""),
-                "avatar_id": int(row[3] or 1), "last_online": int(row[4] or 0)}
-
-    in_items = []
-    for r in (incoming or []):
-        peer = str(r[0])
-        extra = _peer_fields(peer)
-        in_items.append({
-            "from_uid": peer,
-            "from_nickname": extra["nick"] or str(r[1] or ""),
-            "from_code": extra["friend_code"],
-            "from_avatar_id": extra["avatar_id"],
-            "to_uid": uid,
-            "timestamp": int(r[2] or 0),
-        })
-    out_items = []
-    for r in (outgoing or []):
-        peer = str(r[0])
-        extra = _peer_fields(peer)
-        out_items.append({
-            "from_uid": uid,
-            "to_uid": peer,
-            "to_nickname": extra["nick"],
-            "to_code": extra["friend_code"],
-            "timestamp": int(r[1] or 0),
-        })
-    return {"incoming": in_items, "outgoing": out_items}
-
-
-def friend_request_accept(uid: str, from_uid: str) -> tuple[bool, str]:
-    _ensure_profile_row(str(uid or "").strip())
-    _ensure_profile_row(str(from_uid or "").strip())
-    uid, from_uid = str(uid or "").strip(), str(from_uid or "").strip()
-    if not uid or not from_uid:
-        return False, "invalid_target"
-    now = int(time.time())
-    with _LOCK:
-        if not _exec("SELECT 1 FROM friend_requests WHERE from_uid=%s AND to_uid=%s", (from_uid, uid), "one"):
-            return False, "request_not_found"
-        _exec("DELETE FROM friend_requests WHERE from_uid=%s AND to_uid=%s", (from_uid, uid))
-        lo, hi = _friend_pair(uid, from_uid)
-        _exec("INSERT INTO friend_links(uid_a, uid_b, created_at) VALUES (%s,%s,%s) "
-              "ON CONFLICT (uid_a, uid_b) DO NOTHING" if _MODE == "postgres"
-              else "INSERT OR IGNORE INTO friend_links(uid_a, uid_b, created_at) VALUES (%s,%s,%s)",
-              (lo, hi, now))
-        _commit()
-    return True, "accepted"
-
-
-def friend_request_decline(uid: str, from_uid: str) -> tuple[bool, str]:
-    uid, from_uid = str(uid or "").strip(), str(from_uid or "").strip()
-    with _LOCK:
-        _exec("DELETE FROM friend_requests WHERE from_uid=%s AND to_uid=%s", (from_uid, uid))
-        _commit()
-    return True, "declined"
-
-
-def friend_remove(uid: str, other_uid: str) -> tuple[bool, str]:
-    with _LOCK:
-        _exec("DELETE FROM friend_links WHERE uid_a=%s AND uid_b=%s",
-              _friend_pair(uid, other_uid))
-        _commit()
-    return True, "removed"
-
-
-def friend_list(uid: str) -> list[str]:
-    """UID всех друзей одной пачкой."""
-    uid = str(uid or "").strip()
-    if not uid:
-        return []
-    with _LOCK:
-        rows = _exec(
-            "SELECT uid_b FROM friend_links WHERE uid_a=%s "
-            "UNION SELECT uid_a FROM friend_links WHERE uid_b=%s",
-            (uid, uid), "all")
-    return [str(r[0]) for r in (rows or [])]
-
-
-def friend_are_friends(uid_a: str, uid_b: str) -> bool:
-    if not uid_a or not uid_b:
-        return False
-    with _LOCK:
-        return bool(_exec("SELECT 1 FROM friend_links WHERE uid_a=%s AND uid_b=%s",
-                          _friend_pair(uid_a, uid_b), "one"))
-
-
-# ----------------------------------------------------------------- Подарки ----
-
-GIFT_COOLDOWN_SECONDS = 12 * 3600
-GIFT_DAILY_LIMIT = 10
-
-
-def gift_send(from_uid: str, from_nick: str, to_uid: str, gift_type: str = "gold",
-              gift_amount: int = 50, gift_key: str = "") -> tuple[bool, str, dict[str, Any]]:
-    """Подарок другу. Кулдаун и лимит считаем на сервере, клиенту не верим."""
-    from_uid, to_uid = str(from_uid or "").strip(), str(to_uid or "").strip()
-    _ensure_profile_row(from_uid, str(from_nick or ""))
-    _ensure_profile_row(to_uid)
-    if not from_uid or not to_uid or from_uid == to_uid:
-        return False, "invalid_target", {}
-    if not friend_are_friends(from_uid, to_uid):
-        return False, "not_friends", {}
-    now = int(time.time())
-    key = str(gift_key or "").strip()[:160] or f"{from_uid}:{to_uid}:{now}"
-    with _LOCK:
-        if _exec("SELECT 1 FROM friend_gifts WHERE gift_key=%s", (key,), "one"):
-            return False, "duplicate", {}
-        last = _exec("SELECT created_at FROM friend_gifts WHERE from_uid=%s AND to_uid=%s "
-                     "ORDER BY created_at DESC", (from_uid, to_uid), "one")
-        if last and now - int(last[0] or 0) < GIFT_COOLDOWN_SECONDS:
-            return False, "cooldown", {"retry_after": GIFT_COOLDOWN_SECONDS - (now - int(last[0]))}
-        today = _exec("SELECT COUNT(*) FROM friend_gifts WHERE from_uid=%s AND created_at>=%s",
-                      (from_uid, now - 86400), "one")
-        if today and int(today[0] or 0) >= GIFT_DAILY_LIMIT:
-            return False, "daily_limit", {}
-        _exec(
-            "INSERT INTO friend_gifts(gift_key, from_uid, from_nick, to_uid, gift_type, gift_amount, claimed, created_at) "
-            "VALUES (%s,%s,%s,%s,%s,%s,%s,%s)",
-            (key, from_uid, str(from_nick or "")[:64], to_uid, str(gift_type)[:32], int(gift_amount), False, now))
-        _commit()
-    return True, "sent", {"gift_key": key, "created_at": now}
-
-
-def gift_inbox(uid: str, limit: int = 50) -> list[dict[str, Any]]:
-    uid = str(uid or "").strip()
-    if not uid:
-        return []
-    with _LOCK:
-        rows = _exec(
-            "SELECT id, gift_key, from_uid, from_nick, gift_type, gift_amount, created_at "
-            "FROM friend_gifts WHERE to_uid=%s AND claimed=%s ORDER BY id DESC LIMIT %s"
-            if _MODE == "postgres" else
-            "SELECT id, gift_key, from_uid, from_nick, gift_type, gift_amount, created_at "
-            "FROM friend_gifts WHERE to_uid=%s AND claimed=%s ORDER BY id DESC LIMIT %s",
-            (uid, False, int(limit)), "all")
-    # id отдаём и числом, и строкой: клиент хранит gift_id как String,
-    # а claim принимает оба варианта.
-    items = [{"id": int(r[0]), "gift_key": str(r[1]), "from_uid": str(r[2]),
-              "from_nick": str(r[3] or ""), "gift_type": str(r[4]),
-              "gift_amount": int(r[5] or 0), "created_at": int(r[6] or 0),
-              "to_uid": uid} for r in (rows or [])]
-    return _apply_current_nicks(items, "from_uid", "from_nick")
-
-
-def gift_claim(uid: str, gift_id: int) -> tuple[bool, str, dict[str, Any]]:
-    """Забрать подарок. Повторная выдача невозможна: UPDATE ... WHERE claimed=false."""
-    uid = str(uid or "").strip()
-    with _LOCK:
-        row = _exec("SELECT from_uid, from_nick, gift_type, gift_amount, claimed, gift_key "
-                    "FROM friend_gifts WHERE id=%s AND to_uid=%s", (int(gift_id), uid), "one")
-        if not row:
-            return False, "not_found", {}
-        if bool(row[4]):
-            return False, "already_claimed", {}
-        _exec("UPDATE friend_gifts SET claimed=%s WHERE id=%s AND to_uid=%s AND claimed=%s",
-              (True, int(gift_id), uid, False))
-        _commit()
-    return True, "claimed", {"from_uid": str(row[0]), "from_nick": str(row[1] or ""),
-                             "gift_type": str(row[2]), "gift_amount": int(row[3] or 0),
-                             "gift_key": str(row[5])}
-
-
-# ------------------------------------------------------------------- Дуэли ----
-
-DUEL_INVITE_TTL = 600  # 10 минут
-
-
-def duel_invite_send(from_uid: str, from_nick: str, to_uid: str, mode: str = "",
-                     code: str = "", invite_key: str = "") -> tuple[bool, str, dict[str, Any]]:
-    from_uid, to_uid = str(from_uid or "").strip(), str(to_uid or "").strip()
-    _ensure_profile_row(from_uid, str(from_nick or ""))
-    _ensure_profile_row(to_uid)
-    if not from_uid or not to_uid or from_uid == to_uid:
-        return False, "invalid_target", {}
-    now = int(time.time())
-    key = str(invite_key or "").strip()[:160] or f"{from_uid}:{to_uid}:{now}"
-    with _LOCK:
-        _exec("DELETE FROM duel_invites_db WHERE created_at < %s", (now - DUEL_INVITE_TTL,))
-        if _exec("SELECT 1 FROM duel_invites_db WHERE invite_key=%s", (key,), "one"):
-            return False, "duplicate", {}
-        _exec(
-            "INSERT INTO duel_invites_db(invite_key, from_uid, from_nick, to_uid, mode, code, created_at) "
-            "VALUES (%s,%s,%s,%s,%s,%s,%s)",
-            (key, from_uid, str(from_nick or "")[:64], to_uid, str(mode or "")[:40], str(code or "")[:32], now))
-        _commit()
-    return True, "sent", {"invite_key": key, "created_at": now}
-
-
-def duel_invite_inbox(uid: str) -> list[dict[str, Any]]:
-    uid = str(uid or "").strip()
-    if not uid:
-        return []
-    now = int(time.time())
-    with _LOCK:
-        rows = _exec(
-            "SELECT invite_key, from_uid, from_nick, mode, code, created_at "
-            "FROM duel_invites_db WHERE to_uid=%s AND created_at>=%s ORDER BY created_at DESC",
-            (uid, now - DUEL_INVITE_TTL), "all")
-    # to_uid в ответе тоже нужен: клиент фильтрует по нему свою очередь.
-    items = [{"invite_key": str(r[0]), "from_uid": str(r[1]), "from_nick": str(r[2] or ""),
-              "mode": str(r[3] or ""), "code": str(r[4] or ""), "created_at": int(r[5] or 0),
-              "timestamp": int(r[5] or 0), "to_uid": uid}
-             for r in (rows or [])]
-    return _apply_current_nicks(items, "from_uid", "from_nick")
-
-
-def duel_invite_delete(uid: str, invite_key: str) -> tuple[bool, str]:
-    with _LOCK:
-        _exec("DELETE FROM duel_invites_db WHERE invite_key=%s AND (to_uid=%s OR from_uid=%s)",
-              (str(invite_key or "")[:160], str(uid or ""), str(uid or "")))
-        _commit()
-    return True, "deleted"
-
-
-def _ensure_deck_table() -> None:
-    if _schema_ready("deck"):
-        return
-    if _MODE == "postgres":
-        _exec("CREATE TABLE IF NOT EXISTS player_decks ("
-              "uid TEXT PRIMARY KEY, deck_json TEXT NOT NULL DEFAULT '[]', "
-              "spell TEXT NOT NULL DEFAULT '', updated_at BIGINT NOT NULL DEFAULT 0)")
-    else:
-        _exec("CREATE TABLE IF NOT EXISTS player_decks ("
-              "uid TEXT PRIMARY KEY, deck_json TEXT NOT NULL DEFAULT '[]', "
-              "spell TEXT NOT NULL DEFAULT '', updated_at INTEGER NOT NULL DEFAULT 0)")
-    _commit()
-    _mark_schema_ready("deck")
-
-
-# ------------------------------------------------------- внешние ключи ----
-# Ссылочная целостность в базе: без них строка «висела» на несуществующем
-# игроке (например, сообщение от удалённого аккаунта или подарок без профиля).
-# Перед добавлением ограничений строки-сироты либо получают профиль-заглушку,
-# либо удаляются — чтобы миграция не падала на существующих данных.
-
-# Чеки и история активаций — это аудит: если игрока удалили, запись «кто и когда
-# получил награду» обязана остаться. Поэтому для этих таблиц каскада нет.
-HISTORY_TABLES: frozenset[str] = frozenset({"promo_redemptions", "reward_receipts", "economy_receipts"})
-
-
-def _fk_on_delete(table: str) -> str:
-    return "" if table in HISTORY_TABLES else " ON DELETE CASCADE"
-
-
-FK_USER_TABLES: tuple[tuple[str, str], ...] = (
-    ("friend_messages", "from_uid"), ("friend_messages", "to_uid"),
-    ("friend_requests", "from_uid"), ("friend_requests", "to_uid"),
-    ("friend_gifts", "from_uid"), ("friend_gifts", "to_uid"),
-    ("friend_links", "uid_a"), ("friend_links", "uid_b"),
-    ("duel_invites_db", "from_uid"), ("duel_invites_db", "to_uid"),
-    ("player_decks", "uid"), ("player_progress", "uid"), ("player_sessions", "uid"),
-    ("daily_gifts", "uid"),
-    ("referral_progress", "uid"), ("referrals", "invitee_uid"), ("referrals", "inviter_uid"),
-    ("referral_claims", "inviter_uid"), ("referral_claims", "invitee_uid"),
-    ("reward_wallets", "uid"), ("reward_skins", "uid"), ("reward_receipts", "uid"),
-    ("promo_redemptions", "uid"),
-    ("economy_players", "uid"), ("economy_cards", "uid"), ("economy_campaign", "uid"),
-    ("economy_card_bank", "uid"), ("economy_battles", "uid"), ("economy_receipts", "uid"),
-    ("exchange_limits", "uid"),
-    ("clans", "owner_uid"), ("clan_members", "uid"), ("clan_messages", "from_uid"),
-    ("clan_card_requests", "uid"),
-)
-
-FK_OTHER: tuple[tuple[str, str, str, str], ...] = (
-    ("clan_members", "clan_id", "clans", "id"),
-    ("clan_messages", "clan_id", "clans", "id"),
-    ("clan_card_requests", "clan_id", "clans", "id"),
-    ("promo_redemptions", "code", "promo_codes", "code"),
-    ("reward_receipts", "code", "promo_codes", "code"),
-)
-
-
-def _table_exists(name: str) -> bool:
-    if _MODE == "postgres":
-        # Без префикса схемы: имя ищется по search_path (прод — public,
-        # интеграционные тесты — схема td_test).
-        return bool(_exec("SELECT to_regclass(%s)", (name,), "one")[0])
-    return bool(_exec("SELECT 1 FROM sqlite_master WHERE type='table' AND name=%s", (name,), "one"))
-
-
-def _existing_fk_names() -> set[str]:
-    if _MODE != "postgres":
-        return set()
-    # Только текущая схема: в тестовой схеме td_test лежат одноимённые
-    # ограничения, и без фильтра миграция считала бы их уже созданными.
-    rows = _exec(
-        "SELECT conname FROM pg_constraint WHERE contype='f' "
-        "AND connamespace = current_schema()::regnamespace", (), "all") or []
-    return {str(r[0]) for r in rows}
-
-
-def _fix_history_cascades() -> int:
-    """Убирает ON DELETE CASCADE у ограничений на таблицах-историях."""
-    fixed = 0
-    if _MODE != "postgres":
-        return 0
-    for table in HISTORY_TABLES:
-        if not _table_exists(table):
-            continue
-        rows = _exec(
-            "SELECT conname, pg_get_constraintdef(oid) FROM pg_constraint "
-            "WHERE contype='f' AND conrelid = %s::regclass "
-            "AND connamespace = current_schema()::regnamespace",
-            (table,), "all",
-        ) or []
-        for conname, definition in rows:
-            if "CASCADE" not in str(definition).upper():
-                continue
-            try:
-                _exec(f"ALTER TABLE {table} DROP CONSTRAINT {conname}")
-                _exec(f"ALTER TABLE {table} ADD CONSTRAINT {conname} "
-                      f"FOREIGN KEY ({_fk_column(table, str(conname))}) "
-                      f"REFERENCES {_fk_target(str(definition))}")
-                fixed += 1
-                print(f"[ChatStore] {table}.{conname}: CASCADE → NO ACTION (история защищена)")
-            except Exception as exc:
-                print(f"[ChatStore] не удалось поправить {table}.{conname}: {exc}")
-    _commit()
-    return fixed
-
-
-def _fk_column(table: str, conname: str) -> str:
-    if conname.startswith(f"fk_{table}_"):
-        return conname[len(f"fk_{table}_"):]
-    row = _exec(
-        "SELECT a.attname FROM pg_constraint c "
-        "JOIN unnest(c.conkey) k(attnum) ON TRUE "
-        "JOIN pg_attribute a ON a.attrelid = c.conrelid AND a.attnum = k.attnum "
-        "WHERE c.conname = %s AND c.conrelid = %s::regclass", (conname, table), "one",
-    )
-    return str(row[0]) if row else ""
-
-
-def _fk_target(definition: str) -> str:
-    """«FOREIGN KEY (uid) REFERENCES player_profiles(uid) ON DELETE CASCADE»
-    → «player_profiles(uid)»."""
-    text = str(definition)
-    idx = text.upper().find("REFERENCES ")
-    tail = text[idx + len("REFERENCES "):] if idx >= 0 else ""
-    for stop in (" ON DELETE", " ON UPDATE", " NOT DEFERRABLE", " DEFERRABLE"):
-        pos = tail.upper().find(stop)
-        if pos >= 0:
-            tail = tail[:pos]
-    return tail.strip()
-
-
-def ensure_foreign_keys() -> dict[str, Any]:
-    """Приводит базу к ссылочной целостности. Идемпотентно, вызывается на старте."""
-    _init_db()
-    _ensure_progress_tables()
-    if _MODE != "postgres":
-        # SQLite (только локальная разработка) остаётся без FK: там нужна
-        # перестройка таблиц, а данные и так живут в PostgreSQL.
-        return {"mode": _MODE, "added": 0, "backfilled": 0, "skipped": True}
-
-    ts = int(time.time())
-    backfilled = 0
-    for table, col in FK_USER_TABLES:
-        if not _table_exists(table):
-            continue
-        # Заглушка профиля для всех uid, на которые уже кто-то ссылается.
-        with _PG_CONN.cursor() as cur:
-            cur.execute(
-                f"INSERT INTO player_profiles(uid, nick, avatar_id, cosmetic_frame, cosmetic_title, "
-                f"cosmetic_banner, friend_code, rating, created_at, last_online) "
-                f"SELECT DISTINCT t.{col}, '', 1, 'frame_default', '', 'banner_default', '', 0, %s, %s "
-                f"FROM {table} t WHERE COALESCE(t.{col}, '') <> '' "
-                f"AND NOT EXISTS (SELECT 1 FROM player_profiles p WHERE p.uid = t.{col}) "
-                f"ON CONFLICT (uid) DO NOTHING",
-                (ts, ts),
-            )
-            backfilled += max(0, cur.rowcount or 0)
-    _commit()
-
-    added = 0
-    known = _existing_fk_names()
-    # Раньше все ссылки были ON DELETE CASCADE, в том числе на чеки промокодов:
-    # удаление профиля стирало историю «игрок n активировал код m». Исправляем.
-    _fix_history_cascades()
-    for table, col in FK_USER_TABLES:
-        if not _table_exists(table):
-            continue
-        name = f"fk_{table}_{col}"
-        # Строки-сироты удаляем: иначе ALTER TABLE упадёт.
-        _exec(f"DELETE FROM {table} t WHERE COALESCE(t.{col}, '') <> '' "
-              f"AND NOT EXISTS (SELECT 1 FROM player_profiles p WHERE p.uid = t.{col})")
-        if name in known:
-            continue
-        try:
-            _exec(f"ALTER TABLE {table} ADD CONSTRAINT {name} FOREIGN KEY ({col}) "
-                  f"REFERENCES player_profiles(uid){_fk_on_delete(table)}")
-            added += 1
-            known.add(name)
-        except Exception as exc:
-            print(f"[ChatStore] FK {name} не добавлен: {exc}")
-    for table, col, ref_table, ref_col in FK_OTHER:
-        if not (_table_exists(table) and _table_exists(ref_table)):
-            continue
-        name = f"fk_{table}_{col}"
-        _exec(f"DELETE FROM {table} t WHERE t.{col} IS NOT NULL "
-              f"AND NOT EXISTS (SELECT 1 FROM {ref_table} r WHERE CAST(r.{ref_col} AS TEXT) = CAST(t.{col} AS TEXT))")
-        if name in known:
-            continue
-        try:
-            _exec(f"ALTER TABLE {table} ADD CONSTRAINT {name} FOREIGN KEY ({col}) "
-                  f"REFERENCES {ref_table}({ref_col})")
-            added += 1
-            known.add(name)
-        except Exception as exc:
-            print(f"[ChatStore] FK {name} не добавлен: {exc}")
-    _commit()
-    return {"mode": _MODE, "added": added, "backfilled": backfilled}
-
-
-def ensure_game_tables() -> None:
-    """Создать все таблицы игры разом. Вызывается на старте сервера."""
-    _init_db()
-    _ensure_session_table()
-    _ensure_progress_tables()
-    _ensure_deck_table()
-    _ensure_daily_tables()
-    try:
-        # Ссылочная целостность: профили-заглушки + ограничения.
-        ensure_foreign_keys()
-    except Exception as exc:
-        print(f"[ChatStore] Внешние ключи не применены: {exc}")
+clan_cards_donate = _atomic_clan_mutation(clan_cards_donate)

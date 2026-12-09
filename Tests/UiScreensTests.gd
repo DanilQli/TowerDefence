@@ -792,10 +792,9 @@ func _test_leaderboard_artifacts() -> void:
 		_check(false, "сцена рейтинга загружается")
 		return
 	var host := Control.new()
-	host.set_anchors_preset(Control.PRESET_FULL_RECT)
+	host.size = Vector2(1040, 700)
 	_host.add_child(host)
 	await _wait_frames(1)
-	host.size = Vector2(1040, 700)
 	var board := scene.instantiate()
 	host.add_child(board)
 	await _wait_frames(3)
@@ -864,12 +863,11 @@ func _test_leaderboard_artifacts() -> void:
 		_check(medal_label != null and is_equal_approx(medal_label.size.x, medallion.size.x),
 			"цифра места растянута на весь кружок")
 
-	# 6. Панель не вылезает за экран (на мобильной сцене она занимает всю
-	# ширину контейнера, поэтому допускаем ровно ширину хоста).
+	# 6. Панель не шире экрана и не прижата к краю.
 	var panel := board.find_child("Panel", true, false) as Control
 	if panel != null:
-		_check(panel.size.x <= host.size.x + 0.5,
-			"панель не вылезает за экран (%d ≤ %d)" % [int(panel.size.x), int(host.size.x)])
+		_check(panel.size.x <= host.size.x - 20.0,
+			"панель не прижата к краям (%d ≤ %d)" % [int(panel.size.x), int(host.size.x)])
 
 	board.queue_free()
 	host.queue_free()

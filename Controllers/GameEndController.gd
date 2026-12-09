@@ -9,8 +9,6 @@ var main_scene
 var stars_earned := 0
 var _pending_card_counts: Array = []
 var _pending_chest_item_id: int = GameConstants.BATTLE_CHEST_ITEM_ID
-## Server-verified results already credited cards through the card bank.
-var _cards_from_server: bool = false
 var end
 var game_ended := false
 
@@ -94,7 +92,6 @@ func end_game_company():
 	var is_win: bool = health > 0
 	var is_first_clear_win: bool = is_win and (not was_completed)
 
-	_cards_from_server = false
 	if is_first_clear_win:
 		TasksManager.count_end_game_company += 1
 		tasks()
@@ -119,7 +116,10 @@ func end_game_company():
 	_pending_card_counts = GameConstants.get_campaign_card_rewards(level_num, stars_earned, is_first_clear_win)
 	_pending_chest_item_id = GameConstants.get_campaign_chest_item_id(level_num, stars_earned)
 
-	if is_first_clear_win and score > ResourceManager.best_score:
+	# Лучший счёт обновляем при любом финале уровня (победа или поражение) —
+	# как в песочнице и режиме модификаторов; иначе после поражения
+	# на экране результата так и остаётся «Лучший счёт: 0».
+	if score > ResourceManager.best_score:
 		ResourceManager.best_score = score
 		DataManager.data["SettingsGame"]["best_score"] = score
 
@@ -128,55 +128,19 @@ func end_game_company():
 	end.get_node(panel_root + "/HBoxCoin/Label2").text = MathUtils.format_int(base_gold)
 	end.get_node(panel_root + "/HBoxScoreBest/Label2").text = MathUtils.format_int(int(ResourceManager.best_score))
 
-	end.get_node(panel_root + "/HBoxContainer/TextureButton_1").pressed.connect(restart)
-	end.get_node(panel_root + "/HBoxContainer/TextureButton_2").pressed.connect(exit_menu)
+	_configure_end_buttons(end, is_win, level_num)
 
 	main_scene.get_node("UI").add_child(end)
 	AudioManager.on_battle_finished(is_win)
 	_apply_end_theme_and_anim(end, is_win, stars_earned)
 
 	var diamonds_earned := 0
-	var server_battle = load("res://Systems/ServerBattle.gd")
-	var server_result: Dictionary = {}
-	var server_verified: bool = false
-	var server_mode: bool = server_battle.is_enabled()
-	if server_mode:
-		server_result = await server_battle.finish(self, level_num, stars_earned, score, int(GameSession.current_wave))
-		server_verified = bool(server_result.get("ok", false))
-	if server_verified:
-		# The server checked the run; its numbers are the payout.
-		total_money = int(server_result.get("gold", 0))
-		diamonds_earned = int(server_result.get("diamonds", 0))
-		var server_cards: Array = server_result.get("cards", [])
-		if server_cards.size() == 4:
-			_pending_card_counts = server_cards
-			_cards_from_server = true
-		end.get_node(panel_root + "/HBoxCoin/Label2").text = MathUtils.format_int(int(server_result.get("gold_base", 0)))
-		end.get_node(panel_root + "/HBoxStar/Label2").text = MathUtils.format_int(int(server_result.get("gold_stars", 0)))
-		if ProfileManager:
-			ProfileManager.record_battle_result(
-				GameConstants.GameMode.CAMPAIGN,
-				is_win,
-				int(GameSession.current_wave),
-				int(TasksManager.battle_damage),
-				int(GameSession.session_enemies_killed),
-				_count_built_player_towers(),
-				{"new_stars": maxi(0, stars_earned - prev_max_stars)}
-			)
-	elif server_mode:
-		# The server refused this result. Do not show a payout the account did not get.
-		AudioManager.play_sfx("ui_error")
-		get_tree().paused = false
-		Engine.time_scale = 1.0
-		get_tree().change_scene_to_file("res://Scenes/Mobile/company_world_mobile.tscn" if OS.get_name() in ["Android", "iOS"] else "res://Scenes/UI/company_world.tscn")
-		return
-	elif is_first_clear_win:
+	if is_first_clear_win:
 		if total_money > 0:
 			DataManager.add_data_money(total_money)
 			DataManager.data["Resources"]["money"] = DataManager.data_money
 		diamonds_earned = DataManager.grant_campaign_diamonds(level_num)
-		DataManager.record_campaign_level_result(level_num, stars_earned)
-		DataManager.write_file()
+		_persist_campaign_result(level_num, stars_earned, true)
 		if ProfileManager:
 			ProfileManager.record_battle_result(
 				GameConstants.GameMode.CAMPAIGN,
@@ -187,9 +151,12 @@ func end_game_company():
 				_count_built_player_towers(),
 				{"new_stars": maxi(0, stars_earned - prev_max_stars)}
 			)
-	elif is_win and was_completed and stars_earned > prev_max_stars:
-		DataManager.record_campaign_level_result(level_num, stars_earned)
-		DataManager.write_file()
+	elif is_win:
+		# Повторное прохождение: звёзды растут, монеты не выдаются, прогресс сохраняем.
+		_persist_campaign_result(level_num, stars_earned, true)
+	else:
+		# Поражение: снимок попытки сбрасываем на диск и сообщаем облаку.
+		_persist_campaign_result(level_num, 0, false)
 	if diamonds_earned > 0:
 		var gem_label := Label.new()
 		gem_label.name = "DiamondReward"
@@ -232,6 +199,15 @@ func end_game_company():
 		sp_lbl.add_theme_stylebox_override("normal", sp_st)
 		end.get_node(panel_root).add_child(sp_lbl)
 		end.get_node(panel_root).move_child(sp_lbl, 3)
+
+	var end_panel := end.get_node_or_null("Panel") as Control
+	var end_margin := end.get_node_or_null("Panel/MarginContainer") as Control
+	if end_panel != null and end_margin != null:
+		var needed_h: float = maxf(520.0, end_margin.get_combined_minimum_size().y + 16.0)
+		end_panel.custom_minimum_size.y = needed_h
+		end_panel.offset_top = -needed_h * 0.5
+		end_panel.offset_bottom = needed_h * 0.5
+		end_panel.pivot_offset = Vector2(end_panel.size.x * 0.5, needed_h * 0.5)
 
 	GameSession.current_game_score = 0
 
@@ -390,10 +366,93 @@ func _execute_restart() -> void:
 	get_tree().paused = false
 	get_tree().change_scene_to_file("res://Scenes/UI/GameScene.tscn")
 
+## Прогресс кампании на диск: звёзды, снимок попытки, облачная синхронизация.
+## Раньше запись происходила только локально, и после перезапуска игры
+## пройденные уровни выглядели непройденными.
+func _persist_campaign_result(level_num: int, stars: int, is_win: bool) -> void:
+	if is_win:
+		DataManager.record_campaign_level_result(level_num, stars)
+		DataManager.clear_campaign_attempt_snapshot()
+	else:
+		DataManager.discard_campaign_attempt_progress()
+	DataManager.write_file()
+	_flush_cloud_progress()
+
+## Кнопки финала кампании: слева «Выйти», справа — действие по результату.
+## Победа: «Продолжить» (следующий уровень). Проигрыш: «Повторить» (этот же).
+func _configure_end_buttons(modal: Node, is_win: bool, level_num: int) -> void:
+	var row: String = "Panel/MarginContainer/VBoxContainer/HBoxContainer"
+	var is_ru: bool = TranslationServer.get_locale().begins_with("ru")
+	var exit_btn := modal.get_node_or_null(row + "/TextureButton_1") as BaseButton
+	var action_btn := modal.get_node_or_null(row + "/TextureButton_2") as BaseButton
+	if exit_btn != null:
+		exit_btn.pressed.connect(exit_menu)
+		_set_end_button_text(exit_btn, "Выйти" if is_ru else "Exit")
+	if action_btn == null:
+		return
+	if is_win and _next_campaign_level(level_num) > 0:
+		action_btn.pressed.connect(continue_next_level)
+		_set_end_button_text(action_btn, "Продолжить" if is_ru else "Continue")
+	elif is_win:
+		# Кампания пройдена до конца — «продолжать» некуда, ведём на карту.
+		action_btn.pressed.connect(exit_menu)
+		_set_end_button_text(action_btn, "Продолжить" if is_ru else "Continue")
+	else:
+		action_btn.pressed.connect(restart)
+		_set_end_button_text(action_btn, "Повторить" if is_ru else "Retry")
+
+## Результат кампании должен уйти в облако, а не ждать следующего такта.
+func _flush_cloud_progress() -> void:
+	var sync = get_node_or_null("/root/ProgressSync")
+	if sync != null and sync.has_method("flush_now"):
+		sync.call("flush_now")
+
+func _set_end_button_text(btn: BaseButton, text: String) -> void:
+	var label := btn.get_node_or_null("Label") as Label
+	if label != null:
+		label.text = text
+	elif btn is Button:
+		(btn as Button).text = text
+
+## Следующий уровень кампании, если для него есть волны; иначе 0.
+func _next_campaign_level(from_level: int) -> int:
+	var next_level: int = from_level + 1
+	if next_level < 1 or next_level > GameConstants.CAMPAIGN_TOTAL_LEVELS:
+		return 0
+	var waves: Variant = DataManager.data_wave.get("level_%d" % next_level, [])
+	if not (waves is Array) or (waves as Array).is_empty():
+		return 0
+	return next_level
+
+func continue_next_level() -> void:
+	var next_level: int = _next_campaign_level(int(GameSession.current_level))
+	if next_level <= 0:
+		exit_menu()
+		return
+	_flush_cloud_progress()
+	open_chest_pressed(_execute_continue_to.bind(next_level))
+
+func _execute_continue_to(level: int) -> void:
+	DataManager.ensure_campaign_capacity(maxi(GameConstants.CAMPAIGN_TOTAL_LEVELS, level))
+	GameSession.reset_battle_runtime_state()
+	GameSession.current_level = level
+	GameSession.current_wave = 0
+	GameSession.current_game_score = 0
+	GameSession.current_money_in_game_session = GameConstants.get_campaign_starting_money(level)
+	GameSession.start_base_health(10)
+	GameSession.speed_game = GameConstants.SPEED_NORMAL_GAME_SESSION
+	Engine.set_time_scale(GameConstants.SPEED_NORMAL_GAME_SESSION)
+	UiManager.list_open_menu_turrets = []
+	GameSession.game_mode = GameConstants.GameMode.CAMPAIGN
+	get_tree().paused = false
+	get_tree().change_scene_to_file("res://Scenes/UI/GameScene.tscn")
+
 func restart():
+	_flush_cloud_progress()
 	open_chest_pressed(_execute_restart)
 
 func exit_menu():
+	_flush_cloud_progress()
 	open_chest_pressed()
 
 func open_chest_pressed(after_open: Callable = Callable()):
@@ -402,9 +461,6 @@ func open_chest_pressed(after_open: Callable = Callable()):
 	var card_counts: Array = _pending_card_counts if not _pending_card_counts.is_empty() else (
 		[0, 0, 0, 0] if GameSession.game_mode == GameConstants.GameMode.CAMPAIGN else GameConstants.POST_BATTLE_REWARDS.get(stars_earned, [1, 0, 0, 0])
 	)
-	if _cards_from_server:
-		# The server already added these cards to the collection (card bank).
-		card_counts = [0, 0, 0, 0]
 	var total_cards := 0
 	for c in card_counts:
 		total_cards += maxi(0, int(c))

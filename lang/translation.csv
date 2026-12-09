@@ -1716,6 +1716,8 @@ KEY_DG_DETAIL_CHEST_EPIC,Эпический сундук (гарантирова
 KEY_DG_DETAIL_CHEST_LEGENDARY,Легендарный сундук (1–3 легендарные карты),Legendary Chest (1–3 Legendary cards)
 KEY_DG_DETAIL_DIAMONDS,+%d 💎 алмазов,+%d 💎 diamonds
 KEY_ARSENAL,Арсенал,Arsenal
+KEY_SKIN_STAR_BUNNY,Звёздный зайчик,Star Bunny
+KEY_CLAN,Клан,Clan
 KEY_COLLECTION,Коллекция,Collection
 KEY_MARKET_SUBTITLE,Витрина дня · Сундуки · Наборы · Оформление · Казна,Daily Showcase · Chests · Packs · Cosmetics · Treasury
 KEY_SHOP_TAB_SHOWCASE,Витрина дня,Daily Showcase
@@ -1903,7 +1905,3 @@ KEY_NET_KEEP_PLAYING,Продолжить бой,Keep fighting
 KEY_NET_UPDATE_REQUIRED,Игра обновилась на сервере (версия %s). Установите обновление игры.,The game server was updated (version %s). Please update the game.
 KEY_NET_AUTH_FAILED,Сервер не принял вход по аккаунту. Войдите заново.,The server rejected your account session. Please sign in again.
 KEY_HUD_YOU,ВЫ,YOU
-
-KEY_SKIN_STAR_BUNNY,Звёздный зайчик,Star Bunny
-KEY_WEAK_SIGNAL,Слабый сигнал — повторяем отправку…,Weak signal — retrying…
-KEY_SIGNAL_OK,Связь восстановлена,Connection restored

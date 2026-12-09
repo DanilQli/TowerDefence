@@ -10,6 +10,7 @@ import json
 import re
 import time
 import chat_store as db
+import glory_table
 import server_rewards
 
 # Mirror of GameConstants.DATA_TOWER: the catalogue is keyed by the same
@@ -45,6 +46,16 @@ def _ensure():
     import waves as campaign_waves
     db._exec('CREATE TABLE IF NOT EXISTS economy_waves (level INTEGER PRIMARY KEY, waves INTEGER NOT NULL)')
     db._exec('CREATE TABLE IF NOT EXISTS exchange_limits (uid TEXT NOT NULL, offer_id TEXT NOT NULL, week BIGINT NOT NULL, count INTEGER NOT NULL DEFAULT 0, PRIMARY KEY(uid,offer_id,week))')
+    # --- Путь славы -------------------------------------------------------
+    # Опыт славы хранится числом, а уровень и прогресс выводятся из таблицы
+    # порогов (glory_table.GLORY_EXPERIENCE). Клиент не присылает ни уровень,
+    # ни прогресс: иначе «уровень выше прогресса» и подобные накрутки пришлось
+    # бы отсекать эвристиками.
+    db._exec('CREATE TABLE IF NOT EXISTS economy_glory (uid TEXT PRIMARY KEY, xp BIGINT NOT NULL DEFAULT 0 CHECK (xp >= 0), migrated INTEGER NOT NULL DEFAULT 0 CHECK (migrated IN (0,1)), updated_at BIGINT NOT NULL DEFAULT 0)')
+    # Покупка VIP — ровно одна запись на аккаунт: повтор отклоняет сама БД.
+    db._exec('CREATE TABLE IF NOT EXISTS economy_glory_vip (uid TEXT PRIMARY KEY, bought_at BIGINT NOT NULL, diamonds_paid INTEGER NOT NULL)')
+    # Забранные награды: (uid, этап, дорожка) — ключ не даёт забрать дважды.
+    db._exec('CREATE TABLE IF NOT EXISTS economy_glory_rewards (uid TEXT NOT NULL, stage INTEGER NOT NULL CHECK (stage BETWEEN 1 AND 50), track INTEGER NOT NULL CHECK (track IN (0,1)), claimed_at BIGINT NOT NULL, PRIMARY KEY (uid, stage, track))')
     campaign_waves.seed(db)
     db._commit()
 
@@ -109,7 +120,12 @@ def _snapshot(uid):
     skins=db._exec('SELECT skin FROM reward_skins WHERE uid=%s ORDER BY skin',(uid,),'all')
     bank=db._exec('SELECT rarity,amount FROM economy_card_bank WHERE uid=%s ORDER BY rarity',(uid,),'all')
     progress=db._exec('SELECT level,stars FROM economy_campaign WHERE uid=%s ORDER BY level',(uid,),'all')
-    return {'gold':int(wallet[0]),'diamonds':int(wallet[1]),'revision':int(wallet[2]),'tokens':int(wallet[3]),'critical_damage':int(wallet[4]),'campaign5':bool(row[0]),'cards':{r[0]:{'unlocked':bool(r[1]),'amount':int(r[2]),'level':int(r[3])} for r in cards},'skins':[r[0] for r in skins],'card_bank':{r[0]:int(r[1]) for r in bank},'campaign':{str(int(r[0])):int(r[1]) for r in progress}}
+    glory=db._exec('SELECT xp,migrated FROM economy_glory WHERE uid=%s',(uid,),'one')
+    glory_xp=int(glory[0]) if glory else 0
+    glory_level,glory_progress=glory_table.level_from_xp(glory_xp)
+    glory_vip=db._exec('SELECT 1 FROM economy_glory_vip WHERE uid=%s',(uid,),'one') is not None
+    glory_claims=db._exec('SELECT stage,track FROM economy_glory_rewards WHERE uid=%s ORDER BY stage,track',(uid,),'all')
+    return {'gold':int(wallet[0]),'diamonds':int(wallet[1]),'revision':int(wallet[2]),'tokens':int(wallet[3]),'critical_damage':int(wallet[4]),'campaign5':bool(row[0]),'cards':{r[0]:{'unlocked':bool(r[1]),'amount':int(r[2]),'level':int(r[3])} for r in cards},'skins':[r[0] for r in skins],'card_bank':{r[0]:int(r[1]) for r in bank},'campaign':{str(int(r[0])):int(r[1]) for r in progress},'glory':{'level':glory_level,'progress':glory_progress,'xp':glory_xp,'vip':glory_vip,'migrated':bool(glory[1]) if glory else False},'glory_rewards':[[int(r[0]),int(r[1])] for r in glory_claims]}
 
 def snapshot(uid):
     uid=_uid(uid)
@@ -311,6 +327,12 @@ def battle_start(uid, level, started_at, op_id):
     with _transaction():
         fp,replay=_begin(uid,op_id,{'action':'battle_start','level':level,'started_at':started_at})
         if replay is not None: return replay
+        # Первый бой в аккаунте регистрирует серверную экономику целиком:
+        # без строки в economy_players / wallet последующий battle_finish
+        # валидируется, но выплата не начисляется, а снимок кошелька падает
+        # с account_not_registered — клиент видит отказ вместо награды.
+        if not db._exec('SELECT 1 FROM economy_players WHERE uid=%s',(uid,),'one'):
+            register(uid)
         db._exec('INSERT INTO economy_battles(uid,level,started_at) VALUES (%s,%s,%s) ON CONFLICT(uid,level) DO UPDATE SET started_at=excluded.started_at',(uid,level,started_at))
         return _finish(uid,op_id,fp,{'ok':True,'level':level})
 
@@ -360,10 +382,13 @@ def battle_finish(uid, level, stars, score, waves, op_id, now=None):
                     db._exec('INSERT INTO economy_card_bank(uid,rarity,amount) VALUES (%s,%s,%s) ON CONFLICT(uid,rarity) DO UPDATE SET amount=economy_card_bank.amount+excluded.amount',(uid,rarity,amount))
         if win:
             db._exec('INSERT INTO economy_campaign(uid,level,stars) VALUES (%s,%s,%s) ON CONFLICT(uid,level) DO UPDATE SET stars=CASE WHEN excluded.stars>economy_campaign.stars THEN excluded.stars ELSE economy_campaign.stars END',(uid,level,stars))
+        # Опыт пути славы начисляет сервер, а не клиент: иначе уровень можно
+        # накрутить запросом. Первое прохождение уровня даёт больше.
+        glory_xp = _glory_grant_xp(uid, (GLORY_XP_PER_WIN * 2 if first else GLORY_XP_PER_WIN) if win else GLORY_XP_PER_LOSS)
             # The attempt row stays until the next start so that a duplicated
             # finish (retry, concurrent device) reports "already paid" instead
             # of an error. A new attempt always overwrites it.
-        return _finish(uid,op_id,fp,{'ok':True,'first_clear':first,'stars':stars,'gold':gold['total_gold'],'gold_base':gold['base_gold'],'gold_stars':gold['star_bonus'],'diamonds':diamonds,'cards':cards,'wallet':_snapshot(uid)})
+        return _finish(uid,op_id,fp,{'ok':True,'first_clear':first,'stars':stars,'gold':gold['total_gold'],'gold_base':gold['base_gold'],'gold_stars':gold['star_bonus'],'diamonds':diamonds,'cards':cards,'glory_xp':glory_xp,'glory':_glory_state(uid),'wallet':_snapshot(uid)})
 
 TOWER_PRICES = {
  'common': {'open':250,'gold':[0,150,300,500,800,1200,1800,2600,3600,5000], 'cards':[0,2,4,8,15,25,40,60,90,130]},
@@ -396,3 +421,190 @@ def tower_main(uid,card_id,op_id):
         db._exec('INSERT INTO economy_cards(uid,card_id,unlocked,amount,level) VALUES (%s,%s,1,%s,%s) ON CONFLICT(uid,card_id) DO UPDATE SET unlocked=1,amount=excluded.amount,level=excluded.level',(uid,card_id,amount-needed,next_level))
         db._exec('UPDATE reward_wallets SET gold=gold-%s,critical_damage=critical_damage+1,revision=revision+1 WHERE uid=%s',(cost,uid))
         return _finish(uid,op_id,fp,{'ok':True,'action':action,'card_id':card_id,'level':next_level,'gold_cost':cost,'cards_cost':needed})
+
+
+# ---------------------------------------------------------------------------
+# Путь славы, VIP и сундуки
+# ---------------------------------------------------------------------------
+# Раньше всё это жило только в клиентском сейве (PathOfGlory) и в непрозрачном
+# player_progress.payload, то есть сервер не мог ни проверить, ни пересчитать
+# награды. Теперь:
+#   * опыт славы (xp) — единственное хранимое число, уровень и прогресс
+#     выводятся из glory_table.GLORY_EXPERIENCE;
+#   * забранные награды — строки (uid, stage, track) с уникальным ключом, поэтому
+#     повторный запрос физически не может начислить награду второй раз;
+#   * VIP — отдельная таблица с первичным ключом uid: покупка ровно одна.
+# Клиент не присылает ни уровень, ни прогресс, ни список забранного.
+GLORY_XP_PER_WIN = 8
+GLORY_XP_PER_LOSS = 2
+GLORY_MAX_XP = 500000
+
+
+def _glory_int(value, lo, hi, code='invalid_request'):
+    if isinstance(value, bool) or not isinstance(value, (int, float)):
+        raise EconomyError(code)
+    if float(value) != int(value):
+        raise EconomyError(code)
+    value = int(value)
+    if value < lo or value > hi:
+        raise EconomyError(code)
+    return value
+
+
+def _ensure_glory_account(uid):
+    """Строка кошелька нужна для наград. Новому аккаунту выдаём пустой кошелёк
+    (без «стартовых» 500 золота — их выдаёт только register())."""
+    _ensure_profile(uid)
+    if not db._exec('SELECT 1 FROM economy_players WHERE uid=%s', (uid,), 'one'):
+        db._exec('INSERT INTO economy_players(uid,campaign5) VALUES (%s,0)', (uid,))
+    if not db._exec('SELECT 1 FROM reward_wallets WHERE uid=%s', (uid,), 'one'):
+        db._exec('INSERT INTO reward_wallets(uid,gold,diamonds,revision) VALUES (%s,0,0,1)', (uid,))
+
+
+def _glory_xp(uid):
+    row = db._exec('SELECT xp FROM economy_glory WHERE uid=%s', (uid,), 'one')
+    return (int(row[0]) if row else 0), (row is not None)
+
+
+def _glory_grant_xp(uid, amount):
+    """Внутреннее начисление опыта. Вызывается только из серверных обработчиков
+    (бой, PvP, миграция) — публичного маршрута «дай мне опыта» нет."""
+    amount = int(amount)
+    if amount <= 0:
+        return 0
+    xp, exists = _glory_xp(uid)
+    new_xp = min(GLORY_MAX_XP, xp + amount)
+    if exists:
+        db._exec('UPDATE economy_glory SET xp=%s,updated_at=%s WHERE uid=%s', (new_xp, int(time.time()), uid))
+    else:
+        db._exec('INSERT INTO economy_glory(uid,xp,migrated,updated_at) VALUES (%s,%s,0,%s)', (uid, new_xp, int(time.time())))
+    return new_xp - xp
+
+
+def _glory_reward_apply(uid, item, amount):
+    """Начисляет одну награду этапа. item — вид награды из ID_GIFT_GLORY:
+    0 крит. урон, 1 монеты, 2..9 сундук (раскладывается в банк карт по
+    редкостям), 10 жетоны, 11 алмазы."""
+    if item in (2, 3, 4, 5, 6, 7, 8, 9):
+        if not isinstance(amount, (list, tuple)) or len(amount) != 4:
+            raise EconomyError('invalid_gift_table')
+        counts = [_glory_int(value, 0, 1000, 'invalid_gift_table') for value in amount]
+        for rarity, count in zip(('common', 'rare', 'epic', 'legendary'), counts):
+            if count:
+                db._exec('INSERT INTO economy_card_bank(uid,rarity,amount) VALUES (%s,%s,%s) ON CONFLICT(uid,rarity) DO UPDATE SET amount=economy_card_bank.amount+excluded.amount', (uid, rarity, count))
+        return {'kind': 'cards', 'cards': counts}
+    value = _glory_int(amount, 0, 1000000, 'invalid_gift_table')
+    column = {0: 'critical_damage', 1: 'gold', 10: 'tokens', 11: 'diamonds'}.get(item)
+    if column is None:
+        raise EconomyError('invalid_gift_table')
+    # critical_damage — процент, он же «урон башен»; остальное — валюты.
+    db._exec(f'UPDATE reward_wallets SET {column}={column}+%s,revision=revision+1 WHERE uid=%s', (value, uid))
+    return {'kind': column, 'amount': value}
+
+
+def _glory_state(uid):
+    """Состояние пути славы без собственной транзакции: вызывается и снаружи,
+    и изнутри других операций (вложенный BEGIN в SQLite недопустим)."""
+    row = db._exec('SELECT xp,migrated FROM economy_glory WHERE uid=%s', (uid,), 'one')
+    xp = int(row[0]) if row else 0
+    level, progress = glory_table.level_from_xp(xp)
+    vip = db._exec('SELECT 1 FROM economy_glory_vip WHERE uid=%s', (uid,), 'one') is not None
+    claims = db._exec('SELECT stage,track FROM economy_glory_rewards WHERE uid=%s ORDER BY stage,track', (uid,), 'all')
+    return {'level': level, 'progress': progress, 'xp': xp, 'vip': vip,
+            'migrated': bool(row[1]) if row else False,
+            'rewards_level_get': [[int(r[0]), int(r[1])] for r in claims]}
+
+def glory_state(uid):
+    """Уровень, прогресс, VIP и забранные награды — только по серверным данным."""
+    uid = _uid(uid)
+    with _transaction():
+        return _glory_state(uid)
+
+
+def glory_migrate(uid, level, progress, diamonds, op_id, now=None):
+    """Однократный перенос сейва в серверную модель.
+
+    До этой правки опыт славы и алмазы жили только на клиенте, поэтому первый
+    запуск новой версии обязан один раз принять их значения — иначе игрок
+    терял бы прогресс. Повторный вызов отклоняется (migrated=1), накрутить
+    миграцию дважды нельзя.
+    """
+    _uid(uid)
+    level = _glory_int(level, 0, glory_table.GLORY_STAGES)
+    progress = _glory_int(progress, 0, 100000)
+    diamonds = _glory_int(diamonds, 0, 100000000)
+    now = int(now if now is not None else time.time())
+    if level >= glory_table.GLORY_STAGES:
+        progress = 0
+    elif progress >= glory_table.GLORY_EXPERIENCE[level]:
+        # Прогресс выше порога своего уровня — значит уровень меньше реального.
+        raise EconomyError('invalid_glory_progress')
+    with _transaction():
+        fp, replay = _begin(uid, op_id, {'action': 'glory_migrate', 'level': level, 'progress': progress})
+        if replay is not None:
+            return replay
+        _ensure_glory_account(uid)
+        row = db._exec('SELECT migrated FROM economy_glory WHERE uid=%s', (uid,), 'one')
+        if row and int(row[0]):
+            raise EconomyError('already_migrated')
+        xp = glory_table.xp_for(level, progress)
+        if row:
+            db._exec('UPDATE economy_glory SET xp=%s,migrated=1,updated_at=%s WHERE uid=%s', (xp, now, uid))
+        else:
+            db._exec('INSERT INTO economy_glory(uid,xp,migrated,updated_at) VALUES (%s,%s,1,%s)', (uid, xp, now))
+        # Алмазы тоже переносим один раз: без этого купить VIP за 1000 нельзя,
+        # ведь серверный кошелёк у старого игрока пуст.
+        db._exec('UPDATE reward_wallets SET diamonds=CASE WHEN diamonds<%s THEN %s ELSE diamonds END,revision=revision+1 WHERE uid=%s', (diamonds, diamonds, uid))
+        return _finish(uid, op_id, fp, {'ok': True, 'glory': _glory_state(uid), 'wallet': _snapshot(uid)})
+
+
+def glory_claim(uid, stage, track, op_id, now=None):
+    """Забрать награду этапа. Все проверки — по серверным данным."""
+    _uid(uid)
+    stage = _glory_int(stage, 1, glory_table.GLORY_STAGES)
+    track = _glory_int(track, 0, 1)
+    now = int(now if now is not None else time.time())
+    gifts = glory_table.gifts_for(stage)
+    if len(gifts) != 2:
+        raise EconomyError('invalid_stage')
+    with _transaction():
+        fp, replay = _begin(uid, op_id, {'action': 'glory_claim', 'stage': stage, 'track': track})
+        if replay is not None:
+            return replay
+        _ensure_glory_account(uid)
+        xp, _exists = _glory_xp(uid)
+        level, _progress = glory_table.level_from_xp(xp)
+        if stage > level:
+            raise EconomyError('stage_locked')
+        if track == 1 and not db._exec('SELECT 1 FROM economy_glory_vip WHERE uid=%s', (uid,), 'one'):
+            raise EconomyError('vip_required')
+        if db._exec('SELECT 1 FROM economy_glory_rewards WHERE uid=%s AND stage=%s AND track=%s', (uid, stage, track), 'one'):
+            raise EconomyError('already_claimed')
+        item, amount = gifts[track]
+        reward = _glory_reward_apply(uid, item, amount)
+        db._exec('INSERT INTO economy_glory_rewards(uid,stage,track,claimed_at) VALUES (%s,%s,%s,%s)', (uid, stage, track, now))
+        return _finish(uid, op_id, fp, {'ok': True, 'stage': stage, 'track': track, 'item': item, 'reward': reward, 'glory': _glory_state(uid), 'wallet': _snapshot(uid)})
+
+
+def glory_vip_buy(uid, op_id, now=None):
+    """VIP пути славы: 1000 алмазов, навсегда, ровно один раз."""
+    _uid(uid)
+    now = int(now if now is not None else time.time())
+    with _transaction():
+        fp, replay = _begin(uid, op_id, {'action': 'glory_vip_buy'})
+        if replay is not None:
+            return replay
+        _ensure_glory_account(uid)
+        if db._exec('SELECT 1 FROM economy_glory_vip WHERE uid=%s', (uid,), 'one'):
+            raise EconomyError('vip_already_bought')
+        wallet = db._exec('SELECT diamonds FROM reward_wallets WHERE uid=%s', (uid,), 'one')
+        diamonds = int(wallet[0]) if wallet else 0
+        cost = glory_table.GLORY_VIP_COST_DIAMONDS
+        if diamonds < cost:
+            raise EconomyError('not_enough_diamonds')
+        db._exec('UPDATE reward_wallets SET diamonds=diamonds-%s,revision=revision+1 WHERE uid=%s', (cost, uid))
+        try:
+            db._exec('INSERT INTO economy_glory_vip(uid,bought_at,diamonds_paid) VALUES (%s,%s,%s)', (uid, now, cost))
+        except Exception:
+            raise EconomyError('vip_already_bought')
+        return _finish(uid, op_id, fp, {'ok': True, 'vip': True, 'diamonds_paid': cost, 'glory': _glory_state(uid), 'wallet': _snapshot(uid)})

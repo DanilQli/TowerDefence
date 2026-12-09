@@ -4658,7 +4658,7 @@ func _test_tasks_live_refresh_part2() -> void:
 				_check(is_instance_valid(chest_badge) and chest_badge.visible, "Tasks %s shows ready badge on ready career chest" % mode_tag)
 				dlg.call("_on_chest_button_pressed")
 				await get_tree().process_frame
-				_check(int(TasksManager.daily_task_career_you[chest_idx][4]) == TasksManager.CHEST_STAGE_DONE, "Tasks %s career chest open marks stage chest as done" % mode_tag)
+				_check(int(TasksManager.daily_task_career_you[chest_idx][4]) == 0, "Tasks %s career chest open clears claimable flag" % mode_tag)
 				for ch in get_tree().root.get_children():
 					if is_instance_valid(ch) and ch != dlg and ("box" in ch.name.to_lower() or ch.has_method("_on_finish_pressed")):
 						ch.queue_free()

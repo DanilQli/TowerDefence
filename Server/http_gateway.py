@@ -11,8 +11,21 @@ import os
 from urllib.parse import urlsplit
 
 MAX_HEADER = 16384
+# Обычные запросы маленькие (клан, друзья, сессии) — им хватает 8 КБ.
 MAX_BODY = 8192
+# Прогресс игры — это один JSON всего сохранения (до 4 МБ, см.
+# chat_store.PROGRESS_MAX_CHARS). Пока здесь стоял общий лимит 8 КБ, КАЖДАЯ
+# выгрузка прогресса отбивалась ответом 413 body_too_large: клиент молча
+# повторял попытку, а в player_progress не появлялось ни одной строки.
+MAX_BODY_PROGRESS = 6_000_000
+# Маршруты, которым разрешено тело больше MAX_BODY.
+BIG_BODY_ROUTES = {'/api/progress/save'}
 TIMEOUT = 15
+
+
+def body_limit_for(path: str) -> int:
+    """Предел тела запроса для конкретного маршрута."""
+    return MAX_BODY_PROGRESS if path in BIG_BODY_ROUTES else MAX_BODY
 
 async def _write_json(writer, status, value):
     body = json.dumps(value, ensure_ascii=False, separators=(',', ':')).encode('utf-8')
@@ -44,6 +57,10 @@ async def dispatch_post(path, headers, body, verify, store):
         # поэтому бонус за код друга и награды за вехи не начислялись никогда.
         '/api/referral/bind', '/api/referral/sync', '/api/referral/claim',
         '/api/daily/state', '/api/daily/claim',
+        # Путь славы, VIP и сундуки. Эти маршруты доступны всегда: сервер сам
+        # считает уровень и прогресс по опыту и сам помнит забранные награды,
+        # иначе клиент остаётся единственным источником правды.
+        '/api/glory/state', '/api/glory/claim', '/api/glory/vip', '/api/glory/migrate',
     }
     if path not in routes:
         return 404, {'ok': False, 'error': 'not_found'}
@@ -59,6 +76,20 @@ async def dispatch_post(path, headers, body, verify, store):
         if not isinstance(data, dict): raise ValueError('not object')
     except (ValueError, UnicodeDecodeError):
         return 400, {'ok': False, 'error': 'invalid_json'}
+    if path.startswith('/api/glory/'):
+        import clan_transactions as econ
+        try:
+            if path == '/api/glory/state':
+                return 200, {'ok': True, 'glory': econ.glory_state(uid)}
+            if path == '/api/glory/migrate':
+                result = econ.glory_migrate(uid, data.get('level'), data.get('progress'), data.get('diamonds'), data.get('op_id'))
+            elif path == '/api/glory/claim':
+                result = econ.glory_claim(uid, data.get('stage'), data.get('track'), data.get('op_id'))
+            else:
+                result = econ.glory_vip_buy(uid, data.get('op_id'))
+            return 200, result
+        except econ.EconomyError as exc:
+            return 400, {'ok': False, 'error': str(exc)}
     economic = path in ('/api/clan/create', '/api/clan/cards/donate', '/api/clan/cards/request', '/api/promo/redeem', '/api/economy/register', '/api/economy/snapshot', '/api/economy/exchange', '/api/economy/tower', '/api/economy/battle/start', '/api/economy/battle/finish')
     if economic:
         # Experimental isolated server economy only. Never enable in production
@@ -222,12 +253,14 @@ async def dispatch_post(path, headers, body, verify, store):
                 ok, reason = store.duel_invite_delete(uid, str(data.get('invite_key', '')))
                 return (200 if ok else 400), {'ok': ok, 'reason': reason}
             if path == '/api/daily/state':
-                return 200, {'ok': True, 'data': store.daily_state(uid)}
+                migrate = data.get('migrate') if isinstance(data.get('migrate'), dict) else None
+                return 200, {'ok': True, 'data': store.daily_state(uid, migrate=migrate)}
             if path == '/api/daily/claim':
                 expect = data.get('day', -1)
                 if isinstance(expect, bool) or not isinstance(expect, (int, float)):
                     expect = -1
-                ok, reason, state = store.daily_claim(uid, int(expect))
+                migrate = data.get('migrate') if isinstance(data.get('migrate'), dict) else None
+                ok, reason, state = store.daily_claim(uid, int(expect), migrate=migrate)
                 return (200 if ok else 400), {'ok': ok, 'reason': reason, 'data': state}
             if path == '/api/referral/bind':
                 ok, reason = store.referral_bind(
@@ -393,7 +426,7 @@ async def handle(reader, writer, upstream_port, verify, store):
             raise ValueError('invalid_framing')
         if not length_s.isascii() or not length_s.isdigit(): raise ValueError('invalid_length')
         body_len = int(length_s)
-        if body_len > MAX_BODY:
+        if body_len > body_limit_for(urlsplit(target).path):
             await _write_json(writer,413,{'ok':False,'error':'body_too_large'}); return
         if body_len:
             body = await asyncio.wait_for(reader.readexactly(body_len), TIMEOUT)

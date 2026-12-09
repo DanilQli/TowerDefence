@@ -81,33 +81,6 @@ GRACE_SECONDS = float(os.environ.get("PVP_GRACE_SECONDS", "20"))
 PROTOCOL_VERSION = int(os.environ.get("PVP_PROTOCOL_VERSION", "3"))
 MIN_SUPPORTED_VERSION = int(os.environ.get("PVP_MIN_PROTOCOL_VERSION", "1"))
 
-## Настройки из файла рядом со скриптом.
-##
-## Панель alwaysdata не даёт API для переменных окружения процесса, а без них
-## сервер стартует в «локальном» режиме: без Firebase-проверки токенов и с
-## SQLite вместо PostgreSQL. Здесь читаем pvp.env из папки скрипта; переменные
-## окружения, заданные снаружи, всегда главнее файла.
-def load_env_file(path: str | None = None) -> None:
-    import pathlib
-    target = pathlib.Path(path or (pathlib.Path(__file__).resolve().parent / "pvp.env"))
-    try:
-        if not target.is_file():
-            return
-        for raw in target.read_text(encoding="utf-8").splitlines():
-            line = raw.strip()
-            if not line or line.startswith("#") or "=" not in line:
-                continue
-            key, value = line.split("=", 1)
-            key = key.strip()
-            value = value.strip().strip('"').strip("'")
-            if key and key not in os.environ:
-                os.environ[key] = value
-    except OSError:
-        pass
-
-
-load_env_file()
-
 FIREBASE_API_KEY = (os.environ.get("PVP_FIREBASE_API_KEY") or os.environ.get("FIREBASE_API_KEY") or "").strip()
 REQUIRE_AUTH = os.environ.get("PVP_REQUIRE_AUTH", "1" if FIREBASE_API_KEY else "0") == "1"
 ALLOW_GUESTS = os.environ.get("PVP_ALLOW_GUESTS", "1") == "1"
@@ -1398,7 +1371,7 @@ async def handle_hello(ws, session_id: str, data: dict) -> str:
     if auth_kind == "guest":
         METRICS["guests"] += 1
 
-    # Один активный сокет на аккаунт: старое соединение закрываем, новое пускаем.
+    # один активный сокет на аккаунт: старое соединение закрываем, новое пускаем
     if uid and uid in UID_CONNECTIONS:
         old_pid = UID_CONNECTIONS[uid]
         old_ws = CONNECTED_CLIENTS.get(old_pid)
@@ -1415,33 +1388,6 @@ async def handle_hello(ws, session_id: str, data: dict) -> str:
     meta["uid"] = uid
     if uid:
         UID_CONNECTIONS[uid] = player_id
-        # «Кто где играет» — в PostgreSQL, чтобы состояние переживало
-        # перезапуск сервиса и было видно из HTTP-эндпоинтов.
-        # Устройство приходит в hello: device_id и device_name.
-        try:
-            import chat_store as _sessions
-            _sessions.ensure_game_tables()
-            state = _sessions.session_touch(
-                uid,
-                str(data.get("device_id", "") or "")[:128],
-                str(data.get("device_name", "") or "")[:80],
-                str(data.get("platform", "") or "")[:40],
-            )
-            _sessions.profile_upsert(
-                uid,
-                nick=str(meta.get("nick", "") or ""),
-                rating=int(RATINGS.get(player_id, {}).get("rating", 0) or 0),
-            )
-            if state.get("replaced"):
-                # Аккаунт был активен на другом устройстве по данным базы,
-                # хотя сокета в памяти уже нет (например, после рестарта).
-                log("session_replaced", uid=uid, device=state.get("previous_device", ""))
-                await send_json(ws, {
-                    "type": "replaced_by_new_connection",
-                    "previous_device": str(state.get("previous_device", "")),
-                })
-        except Exception as exc:
-            log("session_touch_failed", uid=uid, error=str(exc))
 
     was_known = player_id in RATINGS
     old_nick = str(RATINGS.get(player_id, {}).get("nick", ""))
@@ -1835,13 +1781,6 @@ async def cleanup_session(player_id: str, session_id: str, websocket) -> None:
     uid = str(PLAYER_META.get(player_id, {}).get("uid", ""))
     if uid and UID_CONNECTIONS.get(uid) == player_id:
         UID_CONNECTIONS.pop(uid, None)
-        # Аккаунт ушёл из игры: помечаем офлайн, чтобы диалог «вы вошли на
-        # другом устройстве» не срабатывал на давно закрытую сессию.
-        try:
-            import chat_store as _sessions
-            _sessions.session_end(uid)
-        except Exception as exc:
-            log("session_end_failed", uid=uid, error=str(exc))
 
     for mode in drop_from_queues(player_id):
         if is_duel_mode(mode):
@@ -2294,49 +2233,8 @@ async def process_request(connection, request):
         body = json.dumps(battles_history(limit), ensure_ascii=False) + "\n"
         return http_response(connection, 200, body, "application/json; charset=utf-8")
 
-    # Read-only clan endpoints: websockets process_request accepts GET requests.
-    # Mutating clan actions stay disabled until a real HTTP POST handler and
-    # server-authoritative economy are connected.
-    if route in ("/api/clan/my", "/api/clan/search"):
-        from urllib.parse import parse_qs
-        auth_hdr = str(request.headers.get("Authorization", "") or "").strip()
-        token = auth_hdr[7:].strip() if auth_hdr.lower().startswith("bearer ") else ""
-        if not token:
-            return http_response(connection, 401, json.dumps({"ok": False, "error": "missing_token"}), "application/json; charset=utf-8")
-        auth = await verify_firebase_token(token)
-        uid = str(auth.get("uid", "") or "").strip()
-        if not uid:
-            return http_response(connection, 401, json.dumps({"ok": False, "error": "unauthorized"}), "application/json; charset=utf-8")
-        try:
-            import chat_store
-            # Never silently substitute a local SQLite database for configured PostgreSQL.
-            if chat_store._pg_dsn():
-                chat_store._init_db()
-                if chat_store._MODE != "postgres":
-                    raise RuntimeError("clan_database_unavailable")
-            if route == "/api/clan/my":
-                economy_enabled = os.environ.get("EXPERIMENTAL_SERVER_ECONOMY") == "1"
-                data = {"ok": True, "data": chat_store.clan_my(uid), "capabilities": {"economy": economy_enabled}}
-                if economy_enabled:
-                    import clan_transactions
-                    data["wallet"] = clan_transactions.register(uid)
-            else:
-                params = parse_qs(query, keep_blank_values=False)
-                q = str(params.get("q", [""])[0])[:100]
-                want_type = str(params.get("type", [""])[0])[:16]
-                want_region = str(params.get("region", [""])[0])[:16]
-                try:
-                    max_required = int(str(params.get("max_trophies", ["-1"])[0]))
-                except ValueError:
-                    max_required = -1
-                data = {"ok": True, "items": chat_store.clan_search(q, want_type, want_region, max_required)}
-            return http_response(connection, 200, json.dumps(data, ensure_ascii=False), "application/json; charset=utf-8")
-        except Exception:
-            log("clan_read_failed")
-            return http_response(connection, 500, json.dumps({"ok": False, "error": "server_error"}), "application/json; charset=utf-8")
-
     # ---- Чаты между друзьями (приватный доступ только по Firebase ID-токену) ----
-    if route.startswith("/api/chat/"):
+    if route.startswith("/api/"):
         from urllib.parse import parse_qs
         _srv_dir = os.path.dirname(os.path.abspath(__file__))
         if _srv_dir not in sys.path:
@@ -2349,6 +2247,20 @@ async def process_request(connection, request):
 
         qs = parse_qs(query, keep_blank_values=False)
         qget = lambda k, d="": (qs.get(k, [d])[0] if qs.get(k) else d)
+        def _qint(key, default=0):
+            try:
+                return int(str(qget(key, default)).strip())
+            except (TypeError, ValueError):
+                return default
+
+        def _qbool(key, default=False):
+            v = str(qget(key, "")).strip().lower()
+            if not v:
+                return default
+            return v in ("1", "true", "yes", "on")
+
+        def _json(code, obj):
+            return http_response(connection, code, json.dumps(obj, ensure_ascii=False), "application/json; charset=utf-8")
         auth_hdr = str(request.headers.get("Authorization", "") or "").strip()
         id_token = auth_hdr[7:].strip() if auth_hdr.lower().startswith("bearer ") else qget("token")
         if not id_token:
@@ -2369,138 +2281,165 @@ async def process_request(connection, request):
                 data = {"ok": True, "items": chat_store.get_messages(caller_uid, peer_uid, limit)}
                 return http_response(connection, 200, json.dumps(data, ensure_ascii=False), "application/json; charset=utf-8")
             if route == "/api/referral/status":
-                auth_res = await self._require_auth(request)
-                if not auth_res.get("ok"):
-                    return self._json_response(401, {"error": auth_res.get("error", "unauthorized")})
-                uid = str(auth_res.get("uid", "")).strip()
-                return self._json_response(200, {"ok": True, "data": chat_store.referral_status(uid)})
+                uid = caller_uid
+                return _json(200, {"ok": True, "data": chat_store.referral_status(uid)})
             if route == "/api/referral/bind":
-                auth_res = await self._require_auth(request)
-                if not auth_res.get("ok"):
-                    return self._json_response(401, {"error": auth_res.get("error", "unauthorized")})
-                uid = str(auth_res.get("uid", "")).strip()
-                try:
-                    body = json.loads((await request.text()) or "{}")
-                except Exception:
-                    body = {}
+                uid = caller_uid
                 ok, reason = chat_store.referral_bind(
-                    uid, str(body.get("inviter_uid", "")), str(body.get("invitee_nick", "Player"))
+                    uid, qget("inviter_uid", ""), qget("invitee_nick", "Player")
                 )
                 if not ok:
-                    return self._json_response(400, {"ok": False, "error": reason})
-                return self._json_response(200, {"ok": True})
+                    return _json(400, {"ok": False, "error": reason})
+                return _json(200, {"ok": True})
             if route == "/api/referral/sync":
-                auth_res = await self._require_auth(request)
-                if not auth_res.get("ok"):
-                    return self._json_response(401, {"error": auth_res.get("error", "unauthorized")})
-                uid = str(auth_res.get("uid", "")).strip()
-                try:
-                    body = json.loads((await request.text()) or "{}")
-                except Exception:
-                    body = {}
+                uid = caller_uid
                 chat_store.referral_sync(
                     uid,
-                    str(body.get("nick", "Player")),
-                    int(body.get("campaign_3stars", 0)),
-                    int(body.get("glory_level", 1)),
-                    int(body.get("pvp_wins", 0)),
+                    qget("nick", "Player"),
+                    _qint("campaign_3stars", 0),
+                    _qint("glory_level", 1),
+                    _qint("pvp_wins", 0),
                 )
-                return self._json_response(200, {"ok": True})
+                return _json(200, {"ok": True})
             if route == "/api/referral/claim":
-                auth_res = await self._require_auth(request)
-                if not auth_res.get("ok"):
-                    return self._json_response(401, {"error": auth_res.get("error", "unauthorized")})
-                uid = str(auth_res.get("uid", "")).strip()
-                try:
-                    body = json.loads((await request.text()) or "{}")
-                except Exception:
-                    body = {}
-                milestone_id = str(body.get("milestone_id", ""))
+                uid = caller_uid
                 ok, reason = chat_store.referral_claim(
-                    uid, str(body.get("invitee_uid", "")), milestone_id
+                    uid, qget("invitee_uid", ""), qget("milestone_id", "")
                 )
                 if not ok:
-                    return self._json_response(400, {"ok": False, "error": reason})
-                # Награду начисляет сервер (referral_claim); в ответе отдаём
-                # состав выплаты, чтобы клиент мог показать ровно то, что пришло.
-                return self._json_response(200, {"ok": True, "reward": chat_store.referral_reward(milestone_id)})
+                    return _json(400, {"ok": False, "error": reason})
+                return _json(200, {"ok": True})
             if route == "/api/clan/my":
-                auth_res = await self._require_auth(request)
-                if not auth_res.get("ok"):
-                    return self._json_response(401, {"error": auth_res.get("error", "unauthorized")})
-                return self._json_response(200, {"ok": True, "data": chat_store.clan_my(str(auth_res.get("uid", "")))})
+                return _json(200, {"ok": True, "data": chat_store.clan_my(caller_uid)})
             if route == "/api/clan/search":
-                q_str = str(request.query.get("q", ""))
-                return self._json_response(200, {"ok": True, "items": chat_store.clan_search(q_str)})
+                q_str = qget("q", "")
+                t_str = qget("type", "")
+                r_str = qget("region", "")
+                max_trophies = _qint("max_trophies", -1)
+                items = chat_store.clan_search(q_str, t_str, r_str, max_trophies)
+                return _json(200, {"ok": True, "items": items})
+
             if route == "/api/clan/create":
-                auth_res = await self._require_auth(request)
-                if not auth_res.get("ok"):
-                    return self._json_response(401, {"error": auth_res.get("error", "unauthorized")})
-                # Legacy endpoint has no authoritative wallet/campaign validation.
-                # Fail closed until all clients and existing saves are migrated.
-                return self._json_response(503, {"ok": False, "error": "economy_migration_required"})
-            if route == "/api/clan/join":
-                auth_res = await self._require_auth(request)
-                if not auth_res.get("ok"):
-                    return self._json_response(401, {"error": auth_res.get("error", "unauthorized")})
-                body = json.loads((await request.text()) or "{}")
-                ok, reason = chat_store.clan_join(str(auth_res.get("uid", "")), str(body.get("nick", "Player")), int(body.get("clan_id", 0)))
-                return self._json_response(200 if ok else 400, {"ok": ok, "error": reason})
-            if route == "/api/clan/leave":
-                auth_res = await self._require_auth(request)
-                if not auth_res.get("ok"):
-                    return self._json_response(401, {"error": auth_res.get("error", "unauthorized")})
-                ok, reason = chat_store.clan_leave(str(auth_res.get("uid", "")))
-                return self._json_response(200 if ok else 400, {"ok": ok, "error": reason})
-            if route == "/api/clan/kick":
-                auth_res = await self._require_auth(request)
-                if not auth_res.get("ok"):
-                    return self._json_response(401, {"error": auth_res.get("error", "unauthorized")})
-                body = json.loads((await request.text()) or "{}")
-                ok, reason = chat_store.clan_kick(str(auth_res.get("uid", "")), str(body.get("target_uid", "")))
-                return self._json_response(200 if ok else 400, {"ok": ok, "error": reason})
-            if route == "/api/clan/promote":
-                auth_res = await self._require_auth(request)
-                if not auth_res.get("ok"):
-                    return self._json_response(401, {"error": auth_res.get("error", "unauthorized")})
-                body = json.loads((await request.text()) or "{}")
-                ok, reason = chat_store.clan_promote(str(auth_res.get("uid", "")), str(body.get("target_uid", "")))
-                return self._json_response(200 if ok else 400, {"ok": ok, "error": reason})
-            if route == "/api/clan/chat/send":
-                auth_res = await self._require_auth(request)
-                if not auth_res.get("ok"):
-                    return self._json_response(401, {"error": auth_res.get("error", "unauthorized")})
-                body = json.loads((await request.text()) or "{}")
-                ok, reason = chat_store.clan_chat_send(str(auth_res.get("uid", "")), str(body.get("nick", "Player")), str(body.get("text", "")))
-                return self._json_response(200 if ok else 400, {"ok": ok, "error": reason})
-            if route == "/api/clan/cards/request":
-                auth_res = await self._require_auth(request)
-                if not auth_res.get("ok"):
-                    return self._json_response(401, {"error": auth_res.get("error", "unauthorized")})
-                body = json.loads((await request.text()) or "{}")
-                ok, reason = chat_store.clan_cards_request(str(auth_res.get("uid", "")), str(body.get("nick", "Player")), str(body.get("card_id", "Turret_1T1")), str(body.get("rarity", "common")))
-                return self._json_response(200 if ok else 400, {"ok": ok, "error": reason})
-            if route == "/api/clan/cards/donate":
-                auth_res = await self._require_auth(request)
-                if not auth_res.get("ok"):
-                    return self._json_response(401, {"error": auth_res.get("error", "unauthorized")})
-                body = json.loads((await request.text()) or "{}")
-                ok, reason, card_id = chat_store.clan_cards_donate(str(auth_res.get("uid", "")), int(body.get("req_id", 0)))
-                return self._json_response(200 if ok else 400, {"ok": ok, "error": reason, "card_id": card_id})
-            if route == "/api/promo/redeem":
-                auth_res = await self._require_auth(request)
-                if not auth_res.get("ok"):
-                    return self._json_response(401, {"error": auth_res.get("error", "unauthorized")})
-                uid = str(auth_res.get("uid", "")).strip()
+                uid = caller_uid
+                nick = qget("nick", "Player")
+                chat_store.profile_touch(uid, nick, (qget("avatar_id") or None), qget("frame_id", ""))
                 try:
-                    body = json.loads((await request.text()) or "{}")
-                except Exception:
-                    body = {}
-                code = str(body.get("code", "")).strip().upper()
+                    required = _qint("required_trophies", 0)
+                except (TypeError, ValueError):
+                    required = 0
+                ok, reason = chat_store.clan_create(
+                    uid,
+                    nick,
+                    qget("name", ""),
+                    description=qget("description", ""),
+                    emblem=qget("emblem", "shield"),
+                    clan_type=qget("type", "open"),
+                    required_trophies=required,
+                    region=qget("region", "intl"),
+                )
+                if not ok:
+                    return _json(400, {"ok": False, "error": reason})
+                # Цену создания проверяет клиент (100 💎) — сервер экономику не хранит.
+                return _json(200, {"ok": True, "cost": {"diamonds": 100}})
+            if route == "/api/clan/join":
+                uid = caller_uid
+                nick = qget("nick", "Player")
+                chat_store.profile_touch(uid, nick, (qget("avatar_id") or None), qget("frame_id", ""))
+                ok, reason = chat_store.clan_join(uid, nick, _qint("clan_id", 0))
+                pending = reason == "request_sent"
+                # «Заявка отправлена» — это не ошибка, а ожидание решения лидера.
+                return _json(200 if (ok or pending) else 400, {"ok": bool(ok or pending), "error": reason, "pending": pending})
+            if route == "/api/clan/join_by_code":
+                uid = caller_uid
+                nick = qget("nick", "Player")
+                chat_store.profile_touch(uid, nick, (qget("avatar_id") or None), qget("frame_id", ""))
+                ok, reason = chat_store.clan_join_by_code(uid, nick, qget("code", ""))
+                return _json(200 if ok else 400, {"ok": ok, "error": reason})
+            if route == "/api/clan/leave":
+                uid = caller_uid
+                chat_store.profile_touch(uid, "", None, "")
+                ok, reason = chat_store.clan_leave(uid)
+                return _json(200 if ok else 400, {"ok": ok, "error": reason})
+            if route == "/api/clan/kick":
+                uid = caller_uid
+                chat_store.profile_touch(uid, qget("nick", ""), (qget("avatar_id") or None), qget("frame_id", ""))
+                ok, reason = chat_store.clan_kick(uid, qget("target_uid", ""))
+                return _json(200 if ok else 400, {"ok": ok, "error": reason})
+            if route == "/api/clan/promote":
+                uid = caller_uid
+                chat_store.profile_touch(uid, qget("nick", ""), (qget("avatar_id") or None), qget("frame_id", ""))
+                ok, reason = chat_store.clan_promote(uid, qget("target_uid", ""))
+                return _json(200 if ok else 400, {"ok": ok, "error": reason})
+            if route == "/api/clan/demote":
+                uid = caller_uid
+                chat_store.profile_touch(uid, qget("nick", ""), (qget("avatar_id") or None), qget("frame_id", ""))
+                ok, reason = chat_store.clan_demote(uid, qget("target_uid", ""))
+                return _json(200 if ok else 400, {"ok": ok, "error": reason})
+            if route == "/api/clan/transfer":
+                uid = caller_uid
+                chat_store.profile_touch(uid, qget("nick", ""), (qget("avatar_id") or None), qget("frame_id", ""))
+                ok, reason = chat_store.clan_transfer(uid, qget("target_uid", ""))
+                return _json(200 if ok else 400, {"ok": ok, "error": reason})
+            if route == "/api/clan/update":
+                uid = caller_uid
+                chat_store.profile_touch(uid, qget("nick", ""), (qget("avatar_id") or None), qget("frame_id", ""))
+                fields = {}
+                for key in ("name", "description", "emblem", "type", "clan_type", "required_trophies", "region"):
+                    v = qget(key, "")
+                    if v == "":
+                        continue
+                    fields[key] = _qint("required_trophies", 0) if key == "required_trophies" else v
+                ok, reason = chat_store.clan_update(uid, fields)
+                return _json(200 if ok else 400, {"ok": ok, "error": reason})
+            if route == "/api/clan/requests/resolve":
+                uid = caller_uid
+                chat_store.profile_touch(uid, qget("nick", ""), (qget("avatar_id") or None), qget("frame_id", ""))
+                accept = _qbool("accept", True)
+                ok, reason = chat_store.clan_request_resolve(uid, qget("target_uid", ""), accept)
+                return _json(200 if ok else 400, {"ok": ok, "error": reason})
+            if route == "/api/clan/invite":
+                uid = caller_uid
+                nick = qget("nick", "Player")
+                chat_store.profile_touch(uid, nick, (qget("avatar_id") or None), qget("frame_id", ""))
+                ok, reason = chat_store.clan_invite(uid, qget("target_uid", ""), nick)
+                return _json(200 if ok else 400, {"ok": ok, "error": reason})
+            if route == "/api/clan/invites/resolve":
+                uid = caller_uid
+                chat_store.profile_touch(uid, qget("nick", ""), (qget("avatar_id") or None), qget("frame_id", ""))
+                accept = _qbool("accept", True)
+                cid = _qint("clan_id", 0)
+                ok, reason = chat_store.clan_invite_resolve(uid, cid, accept)
+                return _json(200 if ok else 400, {"ok": ok, "error": reason})
+            if route == "/api/clan/chat/send":
+                uid = caller_uid
+                nick = qget("nick", "Player")
+                chat_store.profile_touch(uid, nick, (qget("avatar_id") or None), qget("frame_id", ""))
+                ok, reason = chat_store.clan_chat_send(uid, nick, qget("text", ""))
+                return _json(200 if ok else 400, {"ok": ok, "error": reason})
+            if route == "/api/clan/cards/request":
+                uid = caller_uid
+                nick = qget("nick", "Player")
+                chat_store.profile_touch(uid, nick, (qget("avatar_id") or None), qget("frame_id", ""))
+                ok, reason = chat_store.clan_cards_request(uid, nick, qget("card_id", "Turret_1T1"), qget("rarity", "common"))
+                return _json(200 if ok else 400, {"ok": ok, "error": reason})
+            if route == "/api/clan/cards/donate":
+                uid = caller_uid
+                chat_store.profile_touch(uid, qget("nick", ""), (qget("avatar_id") or None), qget("frame_id", ""))
+                rid = _qint("request_id", _qint("req_id", 0))
+                ok, reason, card_id = chat_store.clan_cards_donate(uid, rid)
+                return _json(200 if ok else 400, {"ok": ok, "error": reason, "card_id": card_id})
+            if route == "/api/clan/code/regenerate":
+                uid = caller_uid
+                chat_store.profile_touch(uid, qget("nick", ""), (qget("avatar_id") or None), qget("frame_id", ""))
+                ok, reason, code = chat_store.clan_regenerate_code(uid)
+                return _json(200 if ok else 400, {"ok": ok, "error": reason, "code": code})
+            if route == "/api/promo/redeem":
+                uid = caller_uid
+                code = qget("code", "").strip().upper()
                 ok, reason, reward = chat_store.redeem_promo_code(uid, code)
                 if not ok:
-                    return self._json_response(400, {"ok": False, "error": reason})
-                return self._json_response(200, {"ok": True, "reward": reward})
+                    return _json(400, {"ok": False, "error": reason})
+                return _json(200, {"ok": True, "reward": reward})
             if route == "/api/chat/send":
                 msg = chat_store.send_message(caller_uid, qget("to_uid"), qget("text"), qget("from_nick"))
                 data = {"ok": True, "message": msg}
@@ -2557,24 +2496,6 @@ async def main() -> None:
     if not FIREBASE_API_KEY:
         log("warn", message="PVP_FIREBASE_API_KEY не задан — аутентификация по Firebase выключена")
 
-    # Таблицы главного хранилища создаём заранее: без них первый же игрок
-    # получал бы «database_unavailable» вместо понятной ошибки в логе.
-    try:
-        import chat_store as _store
-        if _store._pg_dsn():
-            _store.ensure_game_tables()
-            if _store._MODE == "postgres":
-                log("storage_ready", mode="postgres")
-            else:
-                log("warn", message="CHAT_DATABASE_URL задан, но PostgreSQL недоступен — "
-                                    "прогресс и друзья работать не будут")
-        else:
-            _store._init_db()
-            log("warn", message="CHAT_DATABASE_URL не задан — хранилище в SQLite "
-                                "(только для локальной разработки)")
-    except Exception as exc:
-        log("storage_init_failed", error=str(exc))
-
     load_ratings()
     asyncio.create_task(sweeper())
     asyncio.create_task(heartbeat_logger())
@@ -2613,43 +2534,37 @@ async def main() -> None:
     else:
         candidates = ["::", "0.0.0.0"]
 
-    # WebSocket engine is private; the gateway handles POST bodies on the public port.
-    import chat_store
-    import http_gateway
-    upstream = await websockets.serve(handler, "127.0.0.1", 0,
-                                      max_size=MAX_MSG_BYTES,
-                                      process_request=process_request)
-    upstream_port = upstream.sockets[0].getsockname()[1]
     servers = []
     bound = []
     for host in candidates:
         try:
-            server = await asyncio.start_server(
-                lambda reader, writer: http_gateway.handle(reader, writer, upstream_port,
-                                                          verify_firebase_token, chat_store),
-                host, args.port, limit=http_gateway.MAX_HEADER + 1)
+            server = await websockets.serve(handler, host, args.port,
+                                            max_size=MAX_MSG_BYTES,
+                                            process_request=process_request)
         except OSError as exc:
             log("bind_failed", host=host, port=args.port, error=str(exc))
             continue
         servers.append(server)
         bound.append(host)
         if args.host or env_ip:
-            break
+            break  # адрес задан явно — второй слушатель не нужен
     if not servers:
-        upstream.close()
-        await upstream.wait_closed()
         log("bind_all_failed", tried=candidates, port=args.port)
         return
+
     try:
         log("server_started", host=",".join(bound), port=args.port, protocol=PROTOCOL_VERSION,
             require_auth=REQUIRE_AUTH, allow_guests=ALLOW_GUESTS, grace=GRACE_SECONDS,
             stats_file=STATS_FILE)
         await stop_event.wait()
     finally:
-        for server in servers: server.close()
-        for server in servers: await server.wait_closed()
-        upstream.close()
-        await upstream.wait_closed()
+        for server in servers:
+            server.close()
+        for server in servers:
+            try:
+                await server.wait_closed()
+            except Exception:
+                pass
 
     reason = "restart" if stop_kind["restart"] else "shutdown"
     log("shutdown_begin", reason=reason, online=len(CONNECTED_CLIENTS))
