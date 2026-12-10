@@ -145,6 +145,15 @@ func _test_lobby_state() -> void:
 func _test_invites() -> void:
 	print("[invites]")
 	DuelInvites.clear()
+	# ID приглашений уникальны для прогона: «использованные» id сохраняются в
+	# user://duel_invites.cache, иначе повторный прогон считал бы их уже
+	# потраченными и тест падал бы со второго запуска.
+	var run_tag: String = str(Time.get_ticks_usec())
+	var inv_1: String = "inv_1_" + run_tag
+	var inv_2: String = "inv_2_" + run_tag
+	var inv_bad: String = "inv_bad_" + run_tag
+	var inv_old: String = "inv_old_" + run_tag
+	var inv_reuse: String = "inv_reuse_" + run_tag
 	var code: String = PrivateLobby.host_lobby(DuelRules.DECK_OWN, true, true)
 	_check(DuelInvites.invite_friend("friend_uid_1", code), "приглашение другу отправлено")
 	_check(DuelInvites.outgoing_code_for("friend_uid_1") == code, "исходящее приглашение хранит код")
@@ -154,36 +163,36 @@ func _test_invites() -> void:
 	PrivateLobby.leave_lobby()
 
 	DuelInvites._on_service_invites([
-		{"invite_id": "inv_1", "from_uid": "friend_uid_1", "from_nickname": "Bob", "code": code, "timestamp": int(Time.get_unix_time_from_system())},
-		{"invite_id": "inv_bad", "from_uid": "friend_uid_1", "from_nickname": "Bob", "code": "nope", "timestamp": int(Time.get_unix_time_from_system())},
+		{"invite_id": inv_1, "from_uid": "friend_uid_1", "from_nickname": "Bob", "code": code, "timestamp": int(Time.get_unix_time_from_system())},
+		{"invite_id": inv_bad, "from_uid": "friend_uid_1", "from_nickname": "Bob", "code": "nope", "timestamp": int(Time.get_unix_time_from_system())},
 	])
 	_check(DuelInvites.pending_count() == 1, "невалидные приглашения отфильтрованы")
 	_check(DuelInvites.has_invite_from("friend_uid_1"), "входящее приглашение видно по другу")
-	_check(DuelInvites.accept_invite("inv_1"), "принятие приглашения входит в лобби")
+	_check(DuelInvites.accept_invite(inv_1), "принятие приглашения входит в лобби")
 	_check(PrivateLobby.is_guest(), "после принятия игрок в комнате пригласившего")
 	_check(DuelInvites.pending_count() == 0, "принятое приглашение убирается из списка")
 	PrivateLobby.leave_lobby()
 
 	DuelInvites._on_service_invites([
-		{"invite_id": "inv_2", "from_uid": "friend_uid_1", "code": code, "timestamp": int(Time.get_unix_time_from_system())},
+		{"invite_id": inv_2, "from_uid": "friend_uid_1", "code": code, "timestamp": int(Time.get_unix_time_from_system())},
 	])
-	DuelInvites.decline_invite("inv_2")
+	DuelInvites.decline_invite(inv_2)
 	_check(DuelInvites.pending_count() == 0, "отклонение убирает приглашение")
 
 	DuelInvites._on_service_invites([
-		{"invite_id": "inv_old", "from_uid": "friend_uid_1", "code": code, "timestamp": int(Time.get_unix_time_from_system()) - DuelInvites.INVITE_TTL_SEC - 5},
+		{"invite_id": inv_old, "from_uid": "friend_uid_1", "code": code, "timestamp": int(Time.get_unix_time_from_system()) - DuelInvites.INVITE_TTL_SEC - 5},
 	])
 	_check(DuelInvites.pending_count() == 0, "просроченное приглашение отбрасывается")
 
 	# Одноразовость: использованное приглашение не возвращается после синхронизации.
 	DuelInvites.clear()
 	DuelInvites._on_service_invites([
-		{"invite_id": "inv_reuse", "from_uid": "friend_uid_1", "code": code, "timestamp": int(Time.get_unix_time_from_system())},
+		{"invite_id": inv_reuse, "from_uid": "friend_uid_1", "code": code, "timestamp": int(Time.get_unix_time_from_system())},
 	])
 	_check(DuelInvites.pending_count() == 1, "приглашение пришло")
-	DuelInvites.decline_invite("inv_reuse")
+	DuelInvites.decline_invite(inv_reuse)
 	DuelInvites._on_service_invites([
-		{"invite_id": "inv_reuse", "from_uid": "friend_uid_1", "code": code, "timestamp": int(Time.get_unix_time_from_system())},
+		{"invite_id": inv_reuse, "from_uid": "friend_uid_1", "code": code, "timestamp": int(Time.get_unix_time_from_system())},
 	])
 	_check(DuelInvites.pending_count() == 0, "использованное приглашение не всплывает снова")
 

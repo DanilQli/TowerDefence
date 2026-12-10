@@ -166,6 +166,8 @@ func _test_server_url_resolution() -> void:
 	OS.set_environment("PVP_SERVER", "wss://example.org:8443")
 	_check(NetworkManager.resolve_server_url() == "wss://example.org:8443",
 		"переменная окружения PVP_SERVER переопределяет адрес")
+	_check(NetworkManager.resolve_api_base_url() == "https://example.org:8443",
+		"HTTP-API следует за переопределённым адресом в отладочной сборке")
 	OS.set_environment("PVP_SERVER", "")
 	_check(NetworkManager.resolve_server_url() == NetworkManager.SOCKET_URL,
 		"пустая переменная окружения не ломает адрес")
@@ -174,10 +176,23 @@ func _test_server_url_resolution() -> void:
 		f.store_string('{"url": "ws://192.168.1.10:8765"}')
 		f.close()
 		_check(NetworkManager.resolve_server_url() == "ws://192.168.1.10:8765",
-			"user://server.json переопределяет адрес")
+			"user://server.json переопределяет адрес в отладочной сборке")
+		_check(NetworkManager.resolve_api_base_url() == "http://192.168.1.10:8765",
+			"HTTP-API берёт тот же хост, что и сокет")
 		DirAccess.remove_absolute(ProjectSettings.globalize_path(NetworkManager.SERVER_OVERRIDE_FILE))
 	_check(NetworkManager.resolve_server_url() == NetworkManager.SOCKET_URL,
 		"после удаления файла снова SOCKET_URL")
+	# Боевой сервер HTTP-API не должен зависеть от localhost-переопределений:
+	# промокод и кланы обязаны ходить на основной домен.
+	_check(not NetworkManager.API_BASE_URL.contains("127.0.0.1") and not NetworkManager.API_BASE_URL.contains("localhost"),
+		"HTTP-API по умолчанию без localhost: %s" % NetworkManager.API_BASE_URL)
+	var chat_script: GDScript = load("res://Systems/FriendChatDialog.gd")
+	var chat_api := str(chat_script.call("get_api_base_url"))
+	_check(chat_api == NetworkManager.resolve_api_base_url(),
+		"база HTTP-API едина для чата, кланов и промокода: %s" % chat_api)
+	# Токен для API берём через единый ожидающий хелпер, а не «как получится».
+	_check(AuthService.has_method("await_api_token"),
+		"AuthService умеет ждать восстановление Firebase-токена перед запросом")
 
 func _test_connection_messages() -> void:
 	print("[connection]")

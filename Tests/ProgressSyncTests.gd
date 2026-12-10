@@ -664,6 +664,11 @@ func _test_snapshot_replaces_local() -> void:
 ## Гостевой прогресс (игра без регистрации) предлагается к переносу в аккаунт.
 func _test_guest_slot_is_offered() -> void:
 	print("[guest slot]")
+	# Тест про «пустой слот аккаунта»: подменяем текущий снимок пустым, иначе у
+	# настоящего сохранения вес больше, и гость справедливо не предлагается.
+	var prev_account: Dictionary = ProgressSync.collect()
+	var prev_stub: bool = ProgressSync._test_stub_account
+	ProgressSync._test_stub_account = true
 	var guest_payload: Dictionary = {
 		"Resources": {"money": 5000, "diamond": 30, "token": 5, "critical_damage": 100},
 		"LevelOption": {"level": [true, true, true, true, true], "stars": [3, 2, 3, 1, 2]},
@@ -681,6 +686,9 @@ func _test_guest_slot_is_offered() -> void:
 	ProgressSync._remove_slot_file(ProgressSync.GUEST_SLOT)
 	_check(ProgressSync.read_slot_payload(ProgressSync.GUEST_SLOT).is_empty(),
 		"после переноса/выбора облака гостевой слот удаляется")
+	ProgressSync._test_stub_account = prev_stub
+	if not prev_account.is_empty():
+		ProgressSync._test_account_override = prev_account
 	await get_tree().process_frame
 
 ## Диалог выбора: две кнопки и корректный сигнал о выборе.
@@ -886,6 +894,11 @@ func _test_promotion_thresholds() -> void:
 ## больше не нужен (иначе его снова предлагали бы как отдельный прогресс).
 func _test_guest_slot_removed_after_migration() -> void:
 	print("[guest migration]")
+	# Сохраняем реальное сохранение ДО подмены: adopt_local_best применяет
+	# гостевой снимок поверх слота, и после теста его нужно вернуть.
+	var real_snapshot: Dictionary = ProgressSync.collect()
+	var prev_stub2: bool = ProgressSync._test_stub_account
+	ProgressSync._test_stub_account = true
 	var guest_payload: Dictionary = {
 		"Resources": {"money": 4321, "diamond": 21, "token": 3, "critical_damage": 100},
 		"LevelOption": {"level": [true, true, true], "stars": [3, 3, 2]},
@@ -899,6 +912,10 @@ func _test_guest_slot_removed_after_migration() -> void:
 	_check(ProgressSync.read_slot_payload(ProgressSync.GUEST_SLOT).is_empty(),
 		"файл гостевого слота удалён после переноса")
 	_check(not ProgressSync.adopt_local_best({}), "пустой перенос ничего не ломает")
+	ProgressSync._test_stub_account = prev_stub2
+	ProgressSync._test_account_override = {}
+	if not real_snapshot.is_empty():
+		DataManager.apply_progress_snapshot(real_snapshot)
 
 ## Выбор «локальный/облачный» должен предлагаться при каждом входе, в том числе
 ## когда сессия восстановлена при запуске (раньше сверка шла только при явном входе).
@@ -1016,6 +1033,10 @@ func _test_account_switch_anticheat() -> void:
 		"Resources": {"money": 7777, "diamond": 99, "token": 1, "critical_damage": 100},
 		"LevelOption": {"level": [true, true, true, true, true], "stars": [3, 3, 3, 3, 3]},
 	})
+	# «Обычный вход» = слот аккаунта пуст (свежая установка), иначе честно
+	# побеждает более богатое реальное сохранение.
+	var prev_stub: bool = ProgressSync._test_stub_account
+	ProgressSync._test_stub_account = true
 	var with_guest: Dictionary = ProgressSync.best_local_payload(true)
 	_check(str(with_guest.get("slug", "")) == ProgressSync.GUEST_SLOT, "гостевой прогресс виден при обычном входе")
 	var without_guest: Dictionary = ProgressSync.best_local_payload(false)
@@ -1025,6 +1046,7 @@ func _test_account_switch_anticheat() -> void:
 		_check(int(without_guest.get("payload", {}).get("Resources", {}).get("money", 0)) != 7777,
 			"чужой прогресс не подставляется")
 	ProgressSync._remove_slot_file(ProgressSync.GUEST_SLOT)
+	ProgressSync._test_stub_account = prev_stub
 	if previous.is_empty():
 		DirAccess.remove_absolute(ProjectSettings.globalize_path(ProgressSync.LAST_ACCOUNT_FILE))
 	else:

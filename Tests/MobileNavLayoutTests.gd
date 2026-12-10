@@ -155,9 +155,24 @@ func _test_promo_visibility() -> void:
 	var deck_btn := _menu.get_node_or_null("BottomBar/HBoxContainer/BtnNavDeck") as Button
 	var glory_btn := _menu.get_node_or_null("BottomBar/HBoxContainer/BtnNavGlory") as Button
 	if is_instance_valid(deck_btn):
+		# Нижняя кнопка подписана «Клан» и открывает окно клана на весь экран.
 		deck_btn.emit_signal("pressed")
 		await _wait_frames(4)
-		_check(not holder.visible, "на вкладке «Колода» плавающая кнопка скрыта")
+		var clan_dialog := _menu.get_node_or_null("ClanDialog")
+		_check(clan_dialog != null, "кнопка «Клан» открывает окно клана")
+		_check(not holder.visible, "с открытым окном клана плавающая кнопка скрыта")
+		if clan_dialog != null:
+			# Окно не должно перекрывать шапку с ником и валютой.
+			var top_bar := _menu.get_node_or_null("TopBar") as Control
+			var dial_panel := clan_dialog.get_node_or_null("Panel") as Control
+			if top_bar != null and dial_panel != null:
+				_check(dial_panel.get_global_rect().position.y >= top_bar.get_global_rect().end.y - 1.0,
+					"окно клана начинается ниже шапки с ником и монетами (%.0f ≥ %.0f)"
+					% [dial_panel.get_global_rect().position.y, top_bar.get_global_rect().end.y])
+			deck_btn.emit_signal("pressed")
+			await _wait_frames(4)
+			_check(_menu.get_node_or_null("ClanDialog") == null, "повторное нажатие закрывает окно клана")
+			_check(holder.visible, "после закрытия окна плавающая кнопка снова видна")
 	if is_instance_valid(glory_btn):
 		glory_btn.emit_signal("pressed")
 		await _wait_frames(4)

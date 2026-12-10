@@ -5448,9 +5448,20 @@ func _test_stage6_shop_cosmetics_and_cleanup() -> void:
 	var diamonds_before_reroll := DataManager.data_diamond
 	var reroll1 := ShopManager.reroll_daily_showcase()
 	_check(bool(reroll1.get("ok", false)) and DataManager.data_diamond == diamonds_before_reroll - 15 and ShopManager.get_reroll_cost() == 30, "Reroll deducts 15 diamonds and increments next reroll cost to 30")
+	# Карты лота должны не только лечь в счётчик, но и открыть башню: раньше
+	# купленные карты копились у закрытой башни, и в колоде она оставалась в
+	# «Не найдено» (жалоба по скриншоту «ПОЛУЧЕНО», а карты не появились).
+	var lot0: Dictionary = (ShopManager.ensure_state().get("daily_lots", []) as Array)[0]
+	var lot0_key: String = "Turret_%dT1" % int(lot0.get("card_id", 0))
+	var lot0_locked_before: bool = not bool(DataManager.tower_data.get(lot0_key, {}).get("have", true))
 	var slot_buy := ShopManager.buy_daily_lot(0)
 	var slot_dup := ShopManager.buy_daily_lot(0)
 	_check(bool(slot_buy.get("ok", false)) and not bool(slot_dup.get("ok", false)) and str(slot_dup.get("reason", "")) == "sold_out", "Daily showcase slot purchase marks slot sold out")
+	_check(int(DataManager.tower_data.get(lot0_key, {}).get("cards", 0)) > 0
+		and bool(DataManager.tower_data.get(lot0_key, {}).get("have", false)),
+		"Bought daily lot credits cards AND unlocks the tower (shows up in deck)")
+	if lot0_locked_before:
+		_check(bool(DataManager.tower_data[lot0_key]["have"]), "Locked tower bought via shop becomes owned")
 
 	# Verify 3x prices vs untouched 1x tower skins
 	var skin_cat_script := preload("res://Systems/SkinCatalog.gd")

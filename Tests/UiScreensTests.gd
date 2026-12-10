@@ -68,6 +68,7 @@ func _ready() -> void:
 	await _test_glory_claim_buttons()
 	await _test_promo_cards_ready_first()
 	await _test_market_and_promotion_wording()
+	await _test_skin_order_shop_mastery_promo()
 	await _test_leaderboard_podium()
 	await _test_leaderboard_artifacts()
 	await _test_mobile_achievement_levels_autoscroll()
@@ -529,8 +530,11 @@ func _test_promo_cards_ready_first() -> void:
 		return
 	var prev_levels: Array = DataManager.promotion_progress_level.duplicate(true)
 	var prev_end: Array = DataManager.promotion_progress_level_data_end.duplicate(true)
+	var prev_progress: Array = DataManager.promotion_progress.duplicate(true)
 	for i in range(DataManager.promotion_progress_level.size()):
 		DataManager.promotion_progress_level[i] = 0
+		if i < DataManager.promotion_progress.size():
+			DataManager.promotion_progress[i] = 0
 		for k in range(DataManager.promotion_progress_level_data_end[i].size()):
 			DataManager.promotion_progress_level_data_end[i][k] = ""
 	# Готова к получению третья медаль.
@@ -560,12 +564,48 @@ func _test_promo_cards_ready_first() -> void:
 	tab.queue_free()
 	DataManager.promotion_progress_level = prev_levels
 	DataManager.promotion_progress_level_data_end = prev_end
+	if DataManager.promotion_progress.size() == prev_progress.size():
+		DataManager.promotion_progress = prev_progress
 	await _wait_frames(2)
 
 
 
 ## Магазин: у забранного бесплатного подарка надпись «ПОЛУЧЕНО», а не
 ## «РАСПРОДАНО». Пороги первых достижений растут от уровня к уровню.
+## Порядок скинов на вкладке: магазинные → за мастерство → остальные способы
+## получения (промо и т.п.) в самом конце. Промо-скин «зайка» больше не
+## вклинивается в середину списка.
+func _test_skin_order_shop_mastery_promo() -> void:
+	print("[skin order]")
+	var tab: Control = load("res://Scenes/Mobile/shop_skins_tab_mobile.gd").new()
+	tab.embedded_in_market = false
+	_host.add_child(tab)
+	await _wait_frames(3)
+	var ids: Array[String] = []
+	for card in tab.cards.get_children():
+		ids.append(str(card.get_meta("skin_id", "")))
+	_check(not ids.is_empty(), "во вкладке скинов есть карточки (%d)" % ids.size())
+	# Ракета (Turret_2T1) — у неё три магазинных скина и промо-скин.
+	tab.tower_picker.select(1)
+	tab.call("_on_tower_selected", 1)
+	await _wait_frames(3)
+	DataManager.data["Skins"]["owned"]["Turret_2T1"] = ["promo_star_bunny", "xp1"]
+	tab.call("_refresh")
+	await _wait_frames(3)
+	ids.clear()
+	for card in tab.cards.get_children():
+		ids.append(str(card.get_meta("skin_id", "")))
+	var pos := func(sid: String) -> int: return ids.find(sid)
+	_check(pos.call("default") == 0, "первым идёт базовый облик")
+	_check(pos.call("skin_01") > 0 and pos.call("skin_03") > 0, "магазинные скины есть в списке")
+	_check(pos.call("xp1") > pos.call("skin_03"), "скины за мастерство идут после магазинных")
+	_check(pos.call("promo_star_bunny") == ids.size() - 1,
+		"промо-скин зайки — последний в списке (%s)" % str(ids))
+	DataManager.data["Skins"]["owned"]["Turret_2T1"] = []
+	tab.queue_free()
+	await _wait_frames(2)
+
+
 func _test_market_and_promotion_wording() -> void:
 	print("[market]")
 	var sold_out := tr("KEY_SHOP_SOLD_OUT").to_lower()

@@ -1862,12 +1862,23 @@ async def heartbeat_logger() -> None:
 
 
 # ------------------------------ HTTP: health/stats ----------------------------
+## Иконка вкладки админки: щит с башней. Отдаётся как SVG — без внешних файлов
+## и без токена: браузер запрашивает favicon сам, до ввода ?token=...
+FAVICON_SVG = """<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64">
+<rect width="64" height="64" rx="14" fill="#0e1524"/>
+<path d="M32 7 51 14v17c0 12-8 21-19 26C21 52 13 43 13 31V14Z" fill="#1d2942" stroke="#ffd24a" stroke-width="3" stroke-linejoin="round"/>
+<path d="M32 16 39 22v6h-3v10h-8V28h-3v-6Z" fill="#ffd24a"/>
+<rect x="27" y="41" width="10" height="9" rx="2" fill="#8ecbff"/>
+</svg>
+"""
+
 # --------------------------- Админ-панель (HTML) ------------------------------
 ## Одна страница, без внешних ресурсов: сама опрашивает /stats и /logs каждые 2 с.
 ADMIN_HTML = """<!DOCTYPE html>
 <html lang="ru"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Tower Defense — PvP сервер</title>
+<link rel="icon" href="/favicon.svg" type="image/svg+xml">
 <style>
 *{box-sizing:border-box}
 body{margin:0;font:14px/1.45 -apple-system,Segoe UI,Roboto,sans-serif;background:#0b1120;color:#e6edf7}
@@ -2146,14 +2157,16 @@ def reason_phrase(status: int) -> str:
         return "OK"
 
 
-def http_response(connection, status: int, body: str, content_type: str = "text/plain; charset=utf-8"):
+def http_response(connection, status: int, body: str, content_type: str = "text/plain; charset=utf-8",
+                  cache_seconds: int = 0):
     """HTTP-ответ с правильным Content-Type (websockets.respond умеет только text/plain)."""
     data = body.encode("utf-8")
     try:
         headers = Headers()
         headers["Content-Type"] = content_type
         headers["Content-Length"] = str(len(data))
-        headers["Cache-Control"] = "no-store"
+        # По умолчанию — no-store (панель живая). Статике (favicon) можно кэш.
+        headers["Cache-Control"] = ("max-age=%d" % cache_seconds) if cache_seconds > 0 else "no-store"
         return Response(status, reason_phrase(status), headers, data)
     except Exception:  # pragma: no cover - старые версии websockets
         return connection.respond(status, body)
@@ -2201,6 +2214,12 @@ async def process_request(connection, request):
         if not token_ok(query):
             return http_response(connection, 403, "forbidden: нужен ?token=...\n")
         return http_response(connection, 200, admin_page(), "text/html; charset=utf-8")
+
+    if route in ("/favicon.svg", "/favicon.ico"):
+        # Иконка вкладки: маленький щит с башней, без внешних файлов.
+        # Браузер запрашивает её без токена, поэтому отвечаем всегда.
+        return http_response(connection, 200, FAVICON_SVG,
+                             "image/svg+xml; charset=utf-8", cache_seconds=86400)
 
     if route == "/stats":
         if not token_ok(query):
