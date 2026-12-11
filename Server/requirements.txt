@@ -1,2 +1,5 @@
 # websockets>=14: нужен новый API process_request/respond (HTTP /healthz и /stats)
 websockets>=14
+# Драйвер PostgreSQL: всё игровое хранилище (профили, сессии, чат, кланы) живёт в базе.
+# Без него сервер отвечает 503 database_unavailable на /api/*.
+psycopg2-binary>=2.9

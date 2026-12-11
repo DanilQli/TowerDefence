@@ -32,6 +32,52 @@ python3 pvp_server.py --grace 10      # окно на возвращение в 
 приходят в переменных окружения `IP` и `PORT` — сервер слушает их сам, флаги
 `--host/--port` нужны только для локального запуска.
 
+## HTTP-фронт и /api/* (важно)
+
+`pvp_server.py` поднимает **два слушателя в одном процессе**:
+
+* `IP:PORT` (порт из окружения хостинга) — HTTP-фронт: `POST /api/*`, админка
+  `/?token=…`, `/stats`, `/logs`, `/battles`, `/healthz`, `/restart`,
+  а WebSocket-апгрейд прокидывается внутрь;
+* `127.0.0.1:(PORT+1)` — сам WebSocket-движок (`websockets>=14`).
+
+Причина: `websockets` 14+ принимает только HTTP-запросы **без тела** и молча
+закрывает соединение, если в запросе есть `Content-Length > 0`. Через прокси
+alwaysdata это выглядело как `502 Bad Gateway` на каждом `/api/*`-запросе
+(промокод, клан, чат друзей, профиль, сессия), причём без строчки в логе
+сервера. Теперь тело POST читает фронт (`http_gateway.front_handler`), а не
+библиотека. Отключить фронт: `PVP_HTTP_FRONT=0`.
+
+Маршруты `POST /api/*`:
+
+| Маршрут | Что делает |
+|---|---|
+| `/api/session/login` | вход в аккаунт: запоминает устройство, отвечает `replaced` (один активный вход) |
+| `/api/session/touch` | «я ещё тут»; `active=false` — аккаунт занят другим устройством |
+| `/api/session/end`, `/api/session/state` | выход из игры / кто держит аккаунт |
+| `/api/profile/get`, `/api/profile/save` | витрина: ник, аватар, рамка, **код друга** |
+| `/api/clan/*`, `/api/promo/redeem`, `/api/chat/*`, `/api/referral/*` | клан, промокоды, чат друзей, рефералы |
+| `/api/progress/*`, `/api/friends/*`, `/api/gifts/*`, `/api/duel/*`, `/api/daily/*` | прогресс, друзья, подарки, дуэли, ежедневные награды |
+
+### Код друга в PostgreSQL
+
+Витрина профиля живёт в `player_profiles`, и `friend_code` теперь **всегда
+заполнен**: клиент присылает свой код (`#12345678`) при входе/активности, а если
+кода нет, сервер выдаёт свободный сам (поиск идёт по таблице, занятый код
+второму игроку не достаётся). Поиск: `POST /api/profile/get {"code": "#12345678"}`.
+
+Старые базы обновляются автоматически: `_ensure_profile_columns()` досоздаёт
+недостающие колонки через `ALTER TABLE` и уникальный индекс по `friend_code`.
+
+### Один активный вход
+
+Таблица `player_sessions` (uid → device_id, session_id, last_seen). При входе
+`/api/session/login` с другого устройства возвращает `replaced: true` и
+`previous_device`; прежнее устройство при следующей проверке получает
+`active: false` и само выходит из аккаунта. Окно активности —
+`PVP_SESSION_ACTIVE_WINDOW` (по умолчанию 300 с). Firestore-поле
+`active_session_id` остаётся вторичным путём.
+
 ## Что умеет сервер сейчас
 
 | Возможность | Как это выглядит |
@@ -219,6 +265,15 @@ WebSocket-сообщения `leaderboard` больше нет: игра общ�
 | `pong` | `ts` |
 
 ## Тесты
+
+```bash
+# Серверная часть без Godot (SQLite во временной папке, без PostgreSQL):
+python3 Tests/server/test_api_sessions.py
+
+# Клиентская часть (нужен Godot 4.4):
+GODOT_BIN=/path/to/godot ./Tests/run_api_fix_tests.sh
+```
+
 
 ```bash
 python3 Tests/server/test_lobby_protocol.py

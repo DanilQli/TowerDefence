@@ -44,7 +44,10 @@ if not exist "!SRC!requirements.txt" echo [ВНИМАНИЕ] нет requirements
 echo Загрузка файлов на сервер — введите пароль от сервера...
 set SRC_FILES=
 if exist "!SRC!pvp_server.py" set SRC_FILES="!SRC!pvp_server.py"
+if exist "!SRC!http_gateway.py" set SRC_FILES=!SRC_FILES! "!SRC!http_gateway.py"
 if exist "!SRC!chat_store.py" set SRC_FILES=!SRC_FILES! "!SRC!chat_store.py"
+if exist "!SRC!clan_transactions.py" set SRC_FILES=!SRC_FILES! "!SRC!clan_transactions.py"
+if exist "!SRC!server_rewards.py" set SRC_FILES=!SRC_FILES! "!SRC!server_rewards.py"
 if exist "!SRC!analyze_battles.py" set SRC_FILES=!SRC_FILES! "!SRC!analyze_battles.py"
 if exist "!SRC!requirements.txt" set SRC_FILES=!SRC_FILES! "!SRC!requirements.txt"
 

@@ -134,10 +134,10 @@ KEY_PROGRESS_SOURCE_EMPTY,пусто (нет прогресса),empty (no progr
 KEY_PROGRESS_SOURCE_LEVELS,Уровни:,Levels:
 KEY_PROGRESS_SOURCE_GLORY,Слава:,Glory:
 KEY_PROGRESS_SOURCE_COINS,Монеты:,Coins:
-KEY_CLOUD_SAVE_ERROR_TITLE,"Ошибка сохранения в облаке",Cloud save error
+KEY_CLOUD_SAVE_ERROR_TITLE,Ошибка сохранения в облаке,Cloud save error
 KEY_CLOUD_SAVE_TOO_BIG,"Сохранение весит %d КБ — больше лимита одного облачного документа. Прогресс сохранён на устройстве, отправлю позже.",The save is %d KB - larger than a single cloud document. Progress is stored on this device and will be sent later.
 KEY_CLOUD_READ_BLOCKED,"Не удалось прочитать облачное сохранение (%s). Прогресс на устройстве сохранён, облако не тронуто.","Could not read the cloud save (%s). Progress on this device is kept, the cloud is untouched."
-KEY_CLOUD_PUSH_FAILED_TITLE,"Облако не приняло сохранение",The cloud rejected the save
+KEY_CLOUD_PUSH_FAILED_TITLE,Облако не приняло сохранение,The cloud rejected the save
 KEY_AWARDS_DETAILS,Детали награды,Award Details
 KEY_PROMOTION_LEVEL,Уровень достижения,Achievement level
 KEY_BOX,Сундук,Chest
@@ -1640,8 +1640,8 @@ KEY_GUIDE_MODIFIERS_BONUS,"Постоянный боевой бонус: отк�
 KEY_GUIDE_TAB_RANDOM_MODIFIERS,Случайные модификаторы,Random Modifiers
 KEY_GUIDE_RANDOM_MODIFIERS_TITLE,🎲 Случайные модификаторы,🎲 Random Modifiers
 KEY_GUIDE_RANDOM_MODIFIERS_INTRO,"Это не настройка обычных боёв, а отдельный PvP-подрежим: модификаторы появляются только здесь и действуют только в этом матче. Перед боем выдаётся пара совместимых модификаторов и начинается волновой бой на арене Кампании с 15–20 волнами. Модификаторы меняют экономику, врагов, башни, заклинания и клетки силы.","This is not a toggle for regular battles but a separate PvP submode: modifiers appear only here and last for this match only. Before the battle you are dealt two compatible modifiers and the fight runs on a Campaign arena with 15-20 waves. Modifiers change economy, enemies, towers, spells and rune cells."
-KEY_GUIDE_RANDOM_MODIFIERS_PICK,"Пару модификаторов нельзя выбрать вручную: они выдаются случайно и никогда не противоречат друг другу (конфликтующие сочетания исключены).","The pair cannot be chosen manually: modifiers are rolled randomly and never contradict each other (conflicting combinations are excluded)."
-KEY_GUIDE_RANDOM_MODIFIERS_COUNT,"Значки действующих модификаторов закреплены у счётчика волн в бою: наведите или нажмите на значок, чтобы прочитать описание.","Active modifier chips stay pinned next to the wave counter in battle: hover or tap a chip to read its description."
+KEY_GUIDE_RANDOM_MODIFIERS_PICK,Пару модификаторов нельзя выбрать вручную: они выдаются случайно и никогда не противоречат друг другу (конфликтующие сочетания исключены).,The pair cannot be chosen manually: modifiers are rolled randomly and never contradict each other (conflicting combinations are excluded).
+KEY_GUIDE_RANDOM_MODIFIERS_COUNT,"Значки действующих модификаторов закреплены у счётчика волн в бою: наведите или нажмите на значок, чтобы прочитать описание.",Active modifier chips stay pinned next to the wave counter in battle: hover or tap a chip to read its description.
 KEY_GUIDE_TAB_FRIENDS,Друзья,Friends
 KEY_GUIDE_FRIENDS_TITLE,Друзья и таблица лидеров,Friends & Leaderboard
 KEY_GUIDE_FRIENDS_INTRO,"Добавляйте игроков по коду дружбы из профиля, сравнивайте прогресс и обменивайтесь подарками.","Add players using the friend code from your Profile, compare stats, and exchange gifts."
@@ -1805,7 +1805,7 @@ KEY_MODIFIERS_TITLE,🎲 СЛУЧАЙНЫЕ МОДИФИКАТОРЫ,🎲 RANDOM
 KEY_MODIFIERS_SUBTITLE,В этом бою действуют два модификатора. Их эффекты закреплены значками на поле до конца боя.,Two modifiers are active in this battle. Their effects stay pinned on the field until the end.
 KEY_MODIFIERS_RESULT_TITLE,Модификаторы боя:,Battle modifiers:
 KEY_MODIFIERS_PVP_AI,Модификаторы,Modifiers
-KEY_MODIFIERS_SEARCHING,"Поиск соперника · случайные модификаторы","Searching opponent · random modifiers"
+KEY_MODIFIERS_SEARCHING,Поиск соперника · случайные модификаторы,Searching opponent · random modifiers
 KEY_MOD_CAT_ECONOMY,Экономика и строительство,Economy & building
 KEY_MOD_CAT_WAVES,Враги и волны,Enemies & waves
 KEY_MOD_CAT_TOWERS,"Башни, база и урон","Towers, base & damage"
@@ -1905,3 +1905,7 @@ KEY_NET_KEEP_PLAYING,Продолжить бой,Keep fighting
 KEY_NET_UPDATE_REQUIRED,Игра обновилась на сервере (версия %s). Установите обновление игры.,The game server was updated (version %s). Please update the game.
 KEY_NET_AUTH_FAILED,Сервер не принял вход по аккаунту. Войдите заново.,The server rejected your account session. Please sign in again.
 KEY_HUD_YOU,ВЫ,YOU
+KEY_SIGNAL_OK,Связь восстановлена,Connection restored
+KEY_WEAK_SIGNAL,Связь нестабильна,Connection is unstable
+KEY_CLOUD_SAVE_FAILED,"Не удалось сохранить прогресс в облаке (код %d). Данные на устройстве целы, повторю при следующем сохранении.",Could not save progress to the cloud (code %d). Local data is safe; will retry on the next save.
+KEY_CLOUD_SAVE_FAILED_NET,Не удалось сохранить прогресс в облако. Проверьте интернет — данные на устройстве целы.,Could not save progress to the cloud. Check your connection — local data is safe.

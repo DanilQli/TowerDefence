@@ -7,6 +7,7 @@ wallet and inventory are integrated.
 """
 import asyncio
 import json
+import uuid
 import os
 from urllib.parse import urlsplit
 
@@ -38,6 +39,8 @@ async def dispatch_post(path, headers, body, verify, store):
         '/api/clan/join', '/api/clan/leave', '/api/clan/kick', '/api/clan/promote',
         '/api/clan/chat/send', '/api/clan/cards/request', '/api/clan/create',
         # Вкладка «Участники» и приглашения между игроками.
+        # Просмотр: свой клан (вкладка «Участники») и поиск клана.
+        '/api/clan/my', '/api/clan/search',
         '/api/clan/demote', '/api/clan/transfer', '/api/clan/update',
         '/api/clan/requests', '/api/clan/requests/resolve',
         '/api/clan/invite', '/api/clan/invites', '/api/clan/invites/resolve',
@@ -46,7 +49,7 @@ async def dispatch_post(path, headers, body, verify, store):
         '/api/clan/cards/donate', '/api/promo/redeem', '/api/economy/register', '/api/economy/snapshot', '/api/economy/exchange', '/api/economy/tower',
         '/api/economy/battle/start', '/api/economy/battle/finish',
         # Главное хранилище игры на PostgreSQL (замена коллекций Firestore).
-        '/api/session/touch', '/api/session/end', '/api/session/state',
+        '/api/session/touch', '/api/session/end', '/api/session/state', '/api/session/login',
         '/api/progress/save', '/api/progress/load',
         '/api/profile/save', '/api/profile/get', '/api/profile/deck', '/api/profile/top',
         '/api/friends/request', '/api/friends/accept', '/api/friends/decline',
@@ -56,11 +59,18 @@ async def dispatch_post(path, headers, body, verify, store):
         # Реферальные награды: без этих маршрутов POST-ы клиента получали 404,
         # поэтому бонус за код друга и награды за вехи не начислялись никогда.
         '/api/referral/bind', '/api/referral/sync', '/api/referral/claim',
+        # Статус приглашений (прогресс, друзья, факт привязки кода) — панель
+        # «Приглашение» без него не знает, вводить код или уже поздно.
+        '/api/referral/status',
         '/api/daily/state', '/api/daily/claim',
         # Путь славы, VIP и сундуки. Эти маршруты доступны всегда: сервер сам
         # считает уровень и прогресс по опыту и сам помнит забранные награды,
         # иначе клиент остаётся единственным источником правды.
         '/api/glory/state', '/api/glory/claim', '/api/glory/vip', '/api/glory/migrate',
+        # Сезон пути славы: таймер до сброса, лучший зачёт и история месяцев.
+        '/api/glory/season',
+        # Общий рейтинг игроков: раньше жил в Firestore, теперь в PostgreSQL.
+        '/api/leaderboard/top', '/api/leaderboard/push',
     }
     if path not in routes:
         return 404, {'ok': False, 'error': 'not_found'}
@@ -81,6 +91,11 @@ async def dispatch_post(path, headers, body, verify, store):
         try:
             if path == '/api/glory/state':
                 return 200, {'ok': True, 'glory': econ.glory_state(uid)}
+            if path == '/api/glory/season':
+                # Отдельный лёгкий маршрут: экран рисует таймер до сброса,
+                # не дёргая полное состояние пути славы.
+                import glory_seasons
+                return 200, {'ok': True, 'season': glory_seasons.season_summary(uid)}
             if path == '/api/glory/migrate':
                 result = econ.glory_migrate(uid, data.get('level'), data.get('progress'), data.get('diamonds'), data.get('op_id'))
             elif path == '/api/glory/claim':
@@ -109,6 +124,13 @@ async def dispatch_post(path, headers, body, verify, store):
                 if not ok: return 400, {'ok':False,'error':reason}
                 return 200, {'ok':True,'reward':receipt,'wallet':econ.register(uid)}
             operation_id = data.get('op_id')
+            if path == '/api/clan/create' and not isinstance(operation_id, str):
+                # Уникальный id операции нужен серверной экономике для защиты от
+                # повторов. Старый клиент его не присылает — создаём сами: при
+                # обрыве сети и повторе игрок получит уже созданный клан, а не
+                # второй списанный взнос (повтор с другим id отсекает сама
+                # economy по фингерпринту «action+name+ник»).
+                operation_id = 'clan-create-' + uuid.uuid4().hex
             if path == '/api/economy/tower': result=econ.tower_main(uid,data.get('card_id'),operation_id)
             elif path == '/api/economy/battle/start': result=econ.battle_start(uid,data.get('level'),data.get('started_at'),operation_id)
             elif path == '/api/economy/battle/finish': result=econ.battle_finish(uid,data.get('level'),data.get('stars'),data.get('score'),data.get('waves'),operation_id)
@@ -128,7 +150,7 @@ async def dispatch_post(path, headers, body, verify, store):
     # профили, друзья, подарки и дуэли не зависят от серверной экономики.
     # ------------------------------------------------------------------
     game_routes = (
-        '/api/session/touch', '/api/session/end', '/api/session/state',
+        '/api/session/touch', '/api/session/end', '/api/session/state', '/api/session/login',
         '/api/progress/save', '/api/progress/load',
         '/api/profile/save', '/api/profile/get', '/api/profile/deck', '/api/profile/top',
         '/api/friends/request', '/api/friends/accept', '/api/friends/decline',
@@ -136,7 +158,11 @@ async def dispatch_post(path, headers, body, verify, store):
         '/api/gifts/send', '/api/gifts/inbox', '/api/gifts/claim',
         '/api/duel/send', '/api/duel/inbox', '/api/duel/delete',
         '/api/referral/bind', '/api/referral/sync', '/api/referral/claim',
+        # Статус приглашений (прогресс, друзья, факт привязки кода) — панель
+        # «Приглашение» без него не знает, вводить код или уже поздно.
+        '/api/referral/status',
         '/api/daily/state', '/api/daily/claim',
+        '/api/leaderboard/top', '/api/leaderboard/push',
     )
     if path in game_routes:
         # Никакого тихого SQLite вместо настроенного PostgreSQL: иначе друзья
@@ -145,10 +171,31 @@ async def dispatch_post(path, headers, body, verify, store):
             store._init_db()
             if store._MODE != 'postgres':
                 return 503, {'ok': False, 'error': 'database_unavailable'}
-        else:
+        elif os.environ.get('CHAT_ALLOW_SQLITE', '0') != '1':
+            # В бою и в проде — только PostgreSQL. SQLite разрешается явно
+            # (CHAT_ALLOW_SQLITE=1) для локальных прогонов и автотестов.
             return 503, {'ok': False, 'error': 'database_not_configured'}
+        else:
+            store._init_db()
         store.ensure_game_tables()
         try:
+            if path == '/api/session/login':
+                # Вход в аккаунт: сервер запоминает устройство и говорит, занят
+                # ли аккаунт другим устройством (один активный вход).
+                store.profile_touch(
+                    uid,
+                    str(data.get('nick', '') or ''),
+                    data.get('avatar_id') or None,
+                    str(data.get('frame_id', '') or ''),
+                    str(data.get('friend_code', '') or ''),
+                )
+                state = store.session_login(
+                    uid,
+                    data.get('device_id', ''),
+                    data.get('device_name', ''),
+                    data.get('platform', ''),
+                )
+                return 200, {'ok': True, 'data': state, 'active': state.get('active', True)}
             if path == '/api/session/touch':
                 state = store.session_touch(
                     uid,
@@ -255,6 +302,38 @@ async def dispatch_post(path, headers, body, verify, store):
             if path == '/api/daily/state':
                 migrate = data.get('migrate') if isinstance(data.get('migrate'), dict) else None
                 return 200, {'ok': True, 'data': store.daily_state(uid, migrate=migrate)}
+            if path == '/api/leaderboard/top':
+                # Топ по рейтингу + своя строка. limit ограничиваем на сервере,
+                # чтобы клиент не мог запросить всю таблицу одним запросом.
+                try:
+                    limit = int(data.get('limit', 100))
+                except (TypeError, ValueError):
+                    limit = 100
+                board = store.leaderboard_top(limit, uid)
+                return 200, {'ok': True, 'data': board}
+            if path == '/api/leaderboard/push':
+                # Свою строку клиент обновляет после боя или смены ника.
+                # Рейтинг и число побед сервер PvP пишет сам, поэтому из
+                # клиентского запроса их не берём — иначе их можно накрутить.
+                # Из клиентского запроса берём только витрину (ник, аватар,
+                # косметику). Рейтинг и счётчики побед пишет сам PvP-сервер
+                # по итогам боя — накрутить их запросом нельзя.
+                profile = store.profile_get(uid) or {}
+                try:
+                    profile_rating = int(profile.get('rating', 0) or 0)
+                except (TypeError, ValueError):
+                    profile_rating = 0
+                store.leaderboard_upsert(
+                    uid,
+                    nick=str(profile.get('nick', '') or data.get('nick', ''))[:64],
+                    avatar_id=int(profile.get('avatar_id', 1) or 1),
+                    cosmetic_frame=str(profile.get('cosmetic_frame', '') or ''),
+                    cosmetic_title=str(profile.get('cosmetic_title', '') or ''),
+                    # Игроки, игравшие до перехода на PostgreSQL, сохраняют
+                    # свой рейтинг при первом же обновлении карточки.
+                    rating_if_empty=profile_rating,
+                )
+                return 200, {'ok': True, 'data': store.leaderboard_top(100, uid)}
             if path == '/api/daily/claim':
                 expect = data.get('day', -1)
                 if isinstance(expect, bool) or not isinstance(expect, (int, float)):
@@ -262,13 +341,23 @@ async def dispatch_post(path, headers, body, verify, store):
                 migrate = data.get('migrate') if isinstance(data.get('migrate'), dict) else None
                 ok, reason, state = store.daily_claim(uid, int(expect), migrate=migrate)
                 return (200 if ok else 400), {'ok': ok, 'reason': reason, 'data': state}
+            if path == '/api/referral/status':
+                return 200, {'ok': True, 'data': store.referral_status(uid)}
             if path == '/api/referral/bind':
-                ok, reason = store.referral_bind(
-                    uid,
-                    str(data.get('inviter_uid', '') or ''),
-                    str(data.get('invitee_nick', '') or 'Player'),
+                # Код друга активируется ОДИН раз. Награду (5 алмазов + 1 редкая
+                # карта) выдаём только при первой привязке: журнал
+                # referral_bind_rewards помнит факт выдачи, поэтому повторный
+                # запрос с любого устройства вернёт already_bound и без награды.
+                inviter = str(data.get('inviter_uid', '') or '')
+                ok, reason, extra = store.referral_bind(
+                    uid, inviter, str(data.get('invitee_nick', '') or 'Player'),
                 )
-                return (200 if ok else 400), ({'ok': True} if ok else {'ok': False, 'error': reason})
+                if not ok:
+                    return 400, {'ok': False, 'error': reason}
+                reward: dict = {}
+                if store.referral_register_bind(uid, inviter):
+                    reward = store.referral_bind_reward()
+                return 200, {'ok': True, 'reward': reward, 'first_time': bool(reward)}
             if path == '/api/referral/sync':
                 store.referral_sync(
                     uid,
@@ -295,6 +384,10 @@ async def dispatch_post(path, headers, body, verify, store):
         store._init_db()
         if store._MODE != 'postgres':
             return 503, {'ok': False, 'error': 'database_unavailable'}
+    elif os.environ.get('CHAT_ALLOW_SQLITE', '0') != '1':
+        return 503, {'ok': False, 'error': 'database_not_configured'}
+    else:
+        store._init_db()
     def text(key, limit):
         v = data.get(key, '')
         if not isinstance(v, str) or len(v) > limit:
@@ -313,6 +406,22 @@ async def dispatch_post(path, headers, body, verify, store):
         return value.strip()
 
     try:
+        if path == '/api/clan/my':
+            # Свой клан: участники, заявки, приглашения — одна вкладка «Участники».
+            return 200, {'ok': True, 'data': store.clan_my(uid)}
+        if path == '/api/clan/search':
+            # Параметры клиента: q / type / region / max_trophies. Пустые type и
+            # region означают «все типы» и «любой регион», -1 — без лимита трофеев.
+            def _search_arg(key, limit=64):
+                value = data.get(key, '')
+                return str(value)[:limit] if isinstance(value, (str, int)) else ''
+            try:
+                max_trophies = int(data.get('max_trophies', -1))
+            except (TypeError, ValueError):
+                max_trophies = -1
+            items = store.clan_search(_search_arg('q'), _search_arg('type', 16),
+                                      _search_arg('region', 16), max_trophies)
+            return 200, {'ok': True, 'items': items}
         if path == '/api/clan/join': result = store.clan_join(uid, text('nick', 32), cid_arg())
         elif path == '/api/clan/leave': result = store.clan_leave(uid)
         elif path == '/api/clan/kick': result = store.clan_kick(uid, target_arg())
@@ -468,3 +577,240 @@ async def handle(reader, writer, upstream_port, verify, store):
         writer.close()
         try: await writer.wait_closed()
         except (ConnectionError, OSError): pass
+
+
+# --------------------------------------------------------------- HTTP-фронт --
+# Весь HTTP (POST /api/*, GET-админка, WebSocket-апгрейд) обслуживает один
+# фронт-сервер. Websockets 14+ принимает только HTTP-запросы без тела и на
+# Content-Length > 0 молча закрывает соединение — именно это давало
+# 502 Bad Gateway на каждый /api/-запрос (промокоды, кланы, чат, профиль).
+# Поэтому фронт — обычный asyncio-сервер: он сам читает тело, сам отвечает на
+# /api/* и прокидывает WebSocket-апгрейд во внутренний PvP-сервер на loopback.
+import hmac
+import http as _http
+
+
+def _reason(status: int) -> str:
+    try:
+        return _http.HTTPStatus(status).phrase
+    except Exception:
+        return "OK"
+
+
+async def _write(connection, status: int, body: bytes, content_type: str) -> None:
+    head = (
+        f"HTTP/1.1 {status} {_reason(status)}\r\n"
+        f"Content-Type: {content_type}\r\n"
+        f"Content-Length: {len(body)}\r\n"
+        "Cache-Control: no-store\r\n"
+        "Connection: close\r\n\r\n"
+    ).encode("ascii")
+    connection.write(head + body)
+    try:
+        await connection.drain()
+    except (ConnectionError, OSError):
+        pass
+
+
+async def _read_request(reader, writer):
+    """Читает start-line и заголовки. Возвращает (method, target, headers) или None."""
+    try:
+        raw = await asyncio.wait_for(reader.readuntil(b"\r\n\r\n"), TIMEOUT)
+    except (asyncio.IncompleteReadError, asyncio.LimitOverrunError, asyncio.TimeoutError) as exc:
+        if os.environ.get("PVP_FRONT_TRACE") == "1":
+            print(f"[front] header read failed: {type(exc).__name__}", flush=True)
+        return None
+    lines = raw[:-4].split(b"\r\n")
+    if not lines:
+        return None
+    try:
+        method, target, version = lines[0].decode("ascii").split(" ")
+    except (ValueError, UnicodeDecodeError):
+        return None
+    headers: dict[str, str] = {}
+    for line in lines[1:]:
+        if b":" not in line:
+            continue
+        name, value = line.split(b":", 1)
+        headers[name.decode("latin-1").strip().lower()] = value.decode("latin-1").strip()
+    return method.upper(), target, headers
+
+
+async def _proxy_raw(reader, writer, raw: bytes, upstream_port: int) -> None:
+    """Прокидывает уже прочитанные байты во внутренний сервер и обратно."""
+    try:
+        up_reader, up_writer = await asyncio.open_connection("127.0.0.1", upstream_port)
+    except (ConnectionError, OSError):
+        await _write(writer, 503, b'{"ok":false,"error":"upstream_unavailable"}',
+                     "application/json; charset=utf-8")
+        return
+    up_writer.write(raw)
+    try:
+        await up_writer.drain()
+    except (ConnectionError, OSError):
+        pass
+    a = asyncio.create_task(_copy(reader, up_writer))
+    b = asyncio.create_task(_copy(up_reader, writer))
+    await asyncio.wait({a, b}, return_when=asyncio.FIRST_COMPLETED)
+    for task in (a, b):
+        if not task.done():
+            task.cancel()
+    await asyncio.gather(a, b, return_exceptions=True)
+    for closer in (up_writer, writer):
+        try:
+            closer.close()
+        except (OSError, RuntimeError):
+            pass
+
+
+
+async def _read_chunked_body(reader, limit: int) -> bytes:
+    """Читает тело в Transfer-Encoding: chunked.
+
+    Прокси alwaysdata присылает POST именно так. Раньше фронт искал только
+    Content-Length, отвечал 400/обрывал соединение, и игрок видел 502 Bad
+    Gateway на КАЖДОМ /api/-запросе с телом. Здесь тело дочитывается
+    полностью (с пределом limit), и только потом формируется ответ.
+    """
+    total = bytearray()
+    while True:
+        try:
+            line = await asyncio.wait_for(reader.readuntil(b"\r\n"), TIMEOUT)
+        except (asyncio.IncompleteReadError, asyncio.LimitOverrunError, asyncio.TimeoutError):
+            return bytes(total)
+        size_token = line.strip().split(b";", 1)[0]
+        try:
+            size = int(size_token, 16)
+        except ValueError:
+            return bytes(total)
+        if size == 0:
+            # Завершающий блок: дочитываем необязательные трейлеры до пустой строки.
+            while True:
+                try:
+                    trailer = await asyncio.wait_for(reader.readuntil(b"\r\n"), TIMEOUT)
+                except (asyncio.IncompleteReadError, asyncio.LimitOverrunError, asyncio.TimeoutError):
+                    break
+                if trailer in (b"\r\n", b""):
+                    break
+            return bytes(total)
+        if len(total) + size > limit:
+            raise ValueError("body_too_large")
+        try:
+            total += await asyncio.wait_for(reader.readexactly(size), TIMEOUT)
+        except (asyncio.IncompleteReadError, asyncio.TimeoutError):
+            return bytes(total)
+        # CRLF после блока данных.
+        try:
+            await asyncio.wait_for(reader.readexactly(2), TIMEOUT)
+        except (asyncio.IncompleteReadError, asyncio.TimeoutError):
+            return bytes(total)
+
+
+async def front_handler(reader, writer, upstream_port, verify, store, token: str = "") -> None:
+    """Один HTTP-запрос: /api/* → шлюз, WebSocket → PvP-сервер, /restart → сигнал."""
+    parsed = await _read_request(reader, writer)
+    if parsed is None:
+        writer.close()
+        return
+    method, target, headers = parsed
+    raw_head = (f"{method} {target} HTTP/1.1\r\n" +
+                "".join(f"{k}: {v}\r\n" for k, v in headers.items()) + "\r\n").encode("latin-1")
+
+    upgrade = headers.get("upgrade", "").lower()
+    if upgrade == "websocket":
+        await _proxy_raw(reader, writer, raw_head, upstream_port)
+        return
+
+    path = urlsplit(target).path
+    if method == "POST" and path.startswith("/api/"):
+        limit = body_limit_for(path)
+        chunked = "chunked" in headers.get("transfer-encoding", "").lower()
+        body = b""
+        if chunked:
+            try:
+                body = await _read_chunked_body(reader, limit)
+            except ValueError:
+                await _write(writer, 413, b'{"ok":false,"error":"body_too_large"}',
+                             "application/json; charset=utf-8")
+                writer.close()
+                return
+        else:
+            length = headers.get("content-length", "")
+            if not length.isdigit():
+                # Тело без длины: HTTP/1.0-стиль «до закрытия» — читаем, что есть.
+                try:
+                    body = await asyncio.wait_for(reader.read(limit), TIMEOUT)
+                except (asyncio.TimeoutError, OSError):
+                    body = b""
+            else:
+                body_len = int(length)
+                if body_len > limit:
+                    await _write(writer, 413, b'{"ok":false,"error":"body_too_large"}',
+                                 "application/json; charset=utf-8")
+                    writer.close()
+                    return
+                try:
+                    body = await asyncio.wait_for(reader.readexactly(body_len), TIMEOUT) if body_len else b""
+                except (asyncio.IncompleteReadError, asyncio.TimeoutError):
+                    writer.close()
+                    return
+        if headers.get("content-type", "").split(";", 1)[0].strip().lower() != "application/json":
+            await _write(writer, 415, b'{"ok":false,"error":"content_type"}',
+                         "application/json; charset=utf-8")
+            writer.close()
+            return
+        status, value = await dispatch_post(path, headers, body, verify, store)
+        await _write(writer, status, json.dumps(value, ensure_ascii=False).encode("utf-8"),
+                     "application/json; charset=utf-8")
+        writer.close()
+        return
+
+    if method == "GET" and path.rstrip("/") == "/api/clan/search":
+        # Клиент ищет клан обычным GET со строкой запроса; тело у GET нет,
+        # поэтому параметры (q/type/region) разбираем из URL.
+        from urllib.parse import parse_qs
+        params = {k: v[0] for k, v in parse_qs(target.split("?", 1)[1] if "?" in target else "").items()}
+        query = {"authorization": headers.get("authorization", "")}
+        status, value = await dispatch_post(path, query,
+                                           json.dumps(params).encode("utf-8"), verify, store)
+        await _write(writer, status, json.dumps(value, ensure_ascii=False).encode("utf-8"),
+                     "application/json; charset=utf-8")
+        writer.close()
+        return
+
+    if path.rstrip("/") == "/restart" and token:
+        query = (target.split("?", 1)[1] if "?" in target else "")
+        given = ""
+        for part in query.split("&"):
+            if part.startswith("token="):
+                given = part[6:]
+        if not hmac.compare_digest(given, token):
+            await _write(writer, 403, b"forbidden\n", "text/plain; charset=utf-8")
+            writer.close()
+            return
+        # Перезапуск делает сам PvP-сервер: прокидываем ему запрос как есть.
+        await _proxy_raw(reader, writer, raw_head, upstream_port)
+        return
+
+    # Всё остальное (админка, /stats, /logs, /healthz, favicon) — во внутренний сервер.
+    await _proxy_raw(reader, writer, raw_head, upstream_port)
+
+
+async def start_front(host: str, port: int, upstream_port: int, verify, store,
+                      token: str = "") -> asyncio.Server:
+    """Поднимает HTTP-фронт. Адрес и порт — те, что дал хостинг."""
+    store._init_db()
+
+    async def _client(reader, writer):
+        try:
+            await front_handler(reader, writer, upstream_port, verify, store, token)
+        except (ConnectionError, OSError):
+            pass
+        except Exception as exc:  # один запрос не должен ронять фронт
+            print(f"[gateway] request failed: {exc}")
+            try:
+                writer.close()
+            except (OSError, RuntimeError):
+                pass
+
+    return await asyncio.start_server(_client, host, port)

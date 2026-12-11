@@ -11,3 +11,8 @@ android/
 # Firebase-ключ Android и локальные настройки экспорта не должны попадать в репозиторий
 google-services.json
 export_presets.cfg
+
+# Локальная SQLite-база сервера и кеши Python (в репозиторий не нужны)
+*.db
+__pycache__/
+*.pyc

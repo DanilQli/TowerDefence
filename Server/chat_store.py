@@ -49,6 +49,37 @@ def make_chat_id(uid_a: str, uid_b: str) -> str:
 # его при чтении. Никакой экономики и прогресса на сервере НЕТ и не будет:
 # трофеи клана берутся из PvP ratings.json, не из профиля.
 
+## Код друга: восемь цифр с решёткой в начале. Единственный формат, который
+## понимают клиенты (Firebase-коллекция friend_codes и ручной ввод в игре).
+def normalize_friend_code(value: Any) -> str:
+    raw = str(value or "").strip().upper().replace(" ", "")
+    if raw.startswith("#"):
+        raw = raw[1:]
+    if not raw:
+        return ""
+    if not (len(raw) == 8 and raw.isdigit()):
+        return ""
+    return "#" + raw
+
+
+## Случайный свободный код друга. Проверяем занятость по player_profiles,
+## чтобы два игрока не получили один и тот же номер.
+def generate_friend_code() -> str:
+    for _ in range(24):
+        candidate = "#" + str(secrets.randbelow(100_000_000)).zfill(8)
+        try:
+            taken = _exec(
+                "SELECT 1 FROM player_profiles WHERE friend_code = %s LIMIT 1",
+                (candidate,),
+                "one",
+            )
+        except Exception:
+            taken = None
+        if not taken:
+            return candidate
+    return "#" + str(secrets.randbelow(100_000_000)).zfill(8)
+
+
 def _ensure_player_profiles() -> None:
     """Минимальная таблица профиля: ник, аватар, рамка. Без рейтинга и экономики."""
     if _schema_ready("player_profiles_min"):
@@ -84,7 +115,57 @@ def _ensure_player_profiles() -> None:
             "last_online INTEGER NOT NULL DEFAULT 0)"
         )
         _SQLITE_CONN.commit()
+    _ensure_profile_columns()
     _mark_schema_ready("player_profiles_min")
+
+
+# Колонки, которые появились позже самой таблицы. CREATE TABLE IF NOT EXISTS
+# не добавляет их в уже существующую таблицу — без этой миграции INSERT с
+# friend_code падал на старых базах, и в player_profiles не было кода друга.
+_PROFILE_COLUMNS = (
+    ("avatar_id", "INTEGER NOT NULL DEFAULT 1"),
+    ("cosmetic_frame", "VARCHAR(64) NOT NULL DEFAULT 'frame_default'"),
+    ("cosmetic_title", "VARCHAR(64) NOT NULL DEFAULT ''"),
+    ("cosmetic_banner", "VARCHAR(64) NOT NULL DEFAULT 'banner_default'"),
+    ("friend_code", "VARCHAR(32) NOT NULL DEFAULT ''"),
+    ("created_at", "BIGINT NOT NULL DEFAULT 0"),
+    ("last_online", "BIGINT NOT NULL DEFAULT 0"),
+)
+
+
+def _ensure_profile_columns() -> None:
+    """Досоздаёт недостающие колонки player_profiles (миграция без потерь)."""
+    if _MODE == "postgres":
+        assert _PG_CONN is not None
+        with _PG_CONN.cursor() as cur:
+            cur.execute(
+                "SELECT column_name FROM information_schema.columns "
+                "WHERE table_name = 'player_profiles'"
+            )
+            existing = {str(row[0]) for row in cur.fetchall()}
+            for column, ddl in _PROFILE_COLUMNS:
+                if column in existing:
+                    continue
+                cur.execute(f"ALTER TABLE player_profiles ADD COLUMN {column} {ddl}")
+                print(f"[ChatStore] player_profiles: добавлена колонка {column}")
+            # Код друга уникален: два игрока не должны получить один номер.
+            try:
+                cur.execute(
+                    "CREATE UNIQUE INDEX IF NOT EXISTS idx_player_profiles_friend_code "
+                    "ON player_profiles (friend_code) WHERE friend_code <> ''"
+                )
+            except Exception as exc:
+                print(f"[ChatStore] индекс friend_code не создан: {exc}")
+        _PG_CONN.commit()
+    else:
+        assert _SQLITE_CONN is not None
+        cur = _SQLITE_CONN.execute("PRAGMA table_info(player_profiles)")
+        existing = {str(row[1]) for row in cur.fetchall()}
+        for column, ddl in _PROFILE_COLUMNS:
+            if column in existing:
+                continue
+            _SQLITE_CONN.execute(f"ALTER TABLE player_profiles ADD COLUMN {column} {ddl}")
+        _SQLITE_CONN.commit()
 
 
 def _ensure_profile_row(uid: str, nick: str = "", now: int | None = None) -> None:
@@ -109,9 +190,12 @@ def _ensure_profiles(*uids: str) -> None:
         _ensure_profile_row(str(uid or "").strip())
 
 
-def profile_touch(uid: str, nick: str = "", avatar_id: Any = None, frame_id: str = "") -> None:
-    """Клиент присылает актуальные ник/аватар/рамку — сохраняем (аватары/рамки
-    в кланах и чате всегда свежие). Тихо игнорирует мусор."""
+def profile_touch(uid: str, nick: str = "", avatar_id: Any = None, frame_id: str = "",
+                  friend_code: str = "") -> None:
+    """Клиент присылает актуальные ник/аватар/рамку/код друга — сохраняем.
+    Аватары и рамки в кланах и чате всегда свежие, а код друга нужен, чтобы
+    его видели другие игроки (profile_get / profile_find_by_code).
+    Тихо игнорирует мусор."""
     uid = str(uid or "").strip()
     if not uid:
         return
@@ -126,6 +210,7 @@ def profile_touch(uid: str, nick: str = "", avatar_id: Any = None, frame_id: str
     frame = str(frame_id or "").strip()[:64]
     if frame and any(not (c.isalnum() or c in "_-") for c in frame):
         frame = ""
+    code = normalize_friend_code(friend_code)
     now = int(time.time())
     _ensure_profile_row(uid, nick)
     sets = ["last_online = %s"]
@@ -140,6 +225,20 @@ def profile_touch(uid: str, nick: str = "", avatar_id: Any = None, frame_id: str
     if frame:
         sets.append("cosmetic_frame = %s")
         args.append(frame)
+    if code:
+        # Код друга уникален: если этот же номер вдруг занят другим uid
+        # (старые данные), не падаем — просто не перезаписываем.
+        try:
+            busy = _exec(
+                "SELECT uid FROM player_profiles WHERE friend_code = %s AND uid <> %s LIMIT 1",
+                (code, uid),
+                "one",
+            )
+        except Exception:
+            busy = None
+        if not busy:
+            sets.append("friend_code = %s")
+            args.append(code)
     args.append(uid)
     _exec(f"UPDATE player_profiles SET {', '.join(sets)} WHERE uid = %s", tuple(args))
     if nick_n:
@@ -188,6 +287,352 @@ def _current_profiles(uids) -> dict[str, dict[str, Any]]:
             "cosmetic_frame": str(r[3] or "frame_default"),
         }
     return out
+
+
+## Полная строка профиля для витрины (включая код друга). Код друга — не
+## секрет: друзья присылают его друг другу вручную, он же лежит в Firestore
+## friend_codes. Нужен, чтобы карточка друга показывала номер, а не «неизвестно».
+def _profile_rows(uids) -> dict[str, dict[str, Any]]:
+    ids = sorted({str(u).strip() for u in uids if str(u or "").strip()})
+    if not ids:
+        return {}
+    _init_db()
+    _ensure_player_profiles()
+    placeholders = ",".join(["%s"] * len(ids))
+    try:
+        rows = _exec(
+            "SELECT uid, nick, avatar_id, cosmetic_frame, cosmetic_title, "
+            f"cosmetic_banner, friend_code, last_online FROM player_profiles "
+            f"WHERE uid IN ({placeholders})",
+            tuple(ids),
+            "all",
+        ) or []
+    except Exception:
+        rows = []
+    out: dict[str, dict[str, Any]] = {}
+    for r in rows:
+        out[str(r[0])] = {
+            "uid": str(r[0]),
+            "nick": str(r[1] or ""),
+            "nickname": str(r[1] or ""),
+            "avatar_id": int(r[2] or 1),
+            "cosmetic_frame": str(r[3] or "frame_default"),
+            "cosmetic_title": str(r[4] or ""),
+            "cosmetic_banner": str(r[5] or "banner_default"),
+            "friend_code": str(r[6] or ""),
+            "last_online": int(r[7] or 0),
+        }
+    return out
+
+
+def profile_get(uid: str) -> dict[str, Any]:
+    """Один профиль для карточки игрока/друга. Нет строки — пустой словарь."""
+    uid = str(uid or "").strip()
+    if not uid:
+        return {}
+    row = _profile_rows([uid]).get(uid)
+    if row is None:
+        # Первый запрос профиля нового игрока: создаём строку, чтобы витрина
+        # сразу показывала ник/аватар/код друга, а не пустой словарь.
+        try:
+            _ensure_profile_row(uid)
+        except Exception:
+            return {}
+        row = _profile_rows([uid]).get(uid)
+        if row is None:
+            return {}
+    # Номер друга не должен быть пустым: если игрок ещё ни разу не прислал код,
+    # выдаём его один раз здесь — карточка сразу показывает номер.
+    if not row.get("friend_code"):
+        code = generate_friend_code()
+        try:
+            _ensure_profile_row(uid)
+            _exec("UPDATE player_profiles SET friend_code = %s WHERE uid = %s AND friend_code = ''",
+                  (code, uid))
+            _commit()
+            row["friend_code"] = code
+        except Exception:
+            pass
+    return row
+
+
+def profile_batch(uids) -> list[dict[str, Any]]:
+    """Профили пачкой (друзья, участники клана) — в порядке запроса."""
+    order = [str(u).strip() for u in uids if str(u or "").strip()]
+    rows = _profile_rows(order)
+    return [rows[u] for u in order if u in rows]
+
+
+def profile_find_by_code(code: str) -> dict[str, Any]:
+    """Поиск игрока по коду друга (#12345678 или 12345678)."""
+    clean = normalize_friend_code(code)
+    if not clean:
+        return {}
+    _init_db()
+    _ensure_player_profiles()
+    try:
+        row = _exec("SELECT uid FROM player_profiles WHERE friend_code = %s LIMIT 1",
+                    (clean,), "one")
+    except Exception:
+        row = None
+    if not row:
+        return {}
+    return profile_get(str(row[0]))
+
+
+# ---------------------------------------------------------------- сессии ----
+# Один активный вход на аккаунт. Клиент при входе присылает device_id; сервер
+# запоминает его вместе с временем последней активности. Если аккаунт уже
+# активен на ДРУГОМ устройстве (активность была меньше SESSION_ACTIVE_WINDOW
+# секунд назад), новый вход считается вытеснением — старое устройство узнаёт
+# об этом при следующей проверке и выходит из аккаунта.
+SESSION_ACTIVE_WINDOW = int(os.environ.get("PVP_SESSION_ACTIVE_WINDOW", "300"))
+
+
+def _ensure_session_table() -> None:
+    if _schema_ready("player_sessions"):
+        return
+    _init_db()
+    if _MODE == "postgres":
+        assert _PG_CONN is not None
+        with _PG_CONN.cursor() as cur:
+            cur.execute(
+                "CREATE TABLE IF NOT EXISTS player_sessions ("
+                "uid VARCHAR(80) PRIMARY KEY, "
+                "device_id VARCHAR(120) NOT NULL DEFAULT '', "
+                "device_name VARCHAR(120) NOT NULL DEFAULT '', "
+                "platform VARCHAR(40) NOT NULL DEFAULT '', "
+                "session_id VARCHAR(80) NOT NULL DEFAULT '', "
+                "logged_in_at BIGINT NOT NULL DEFAULT 0, "
+                "last_seen BIGINT NOT NULL DEFAULT 0)"
+            )
+        _PG_CONN.commit()
+    else:
+        assert _SQLITE_CONN is not None
+        _SQLITE_CONN.execute(
+            "CREATE TABLE IF NOT EXISTS player_sessions ("
+            "uid TEXT PRIMARY KEY, device_id TEXT NOT NULL DEFAULT '', "
+            "device_name TEXT NOT NULL DEFAULT '', platform TEXT NOT NULL DEFAULT '', "
+            "session_id TEXT NOT NULL DEFAULT '', "
+            "logged_in_at INTEGER NOT NULL DEFAULT 0, last_seen INTEGER NOT NULL DEFAULT 0)"
+        )
+        _SQLITE_CONN.commit()
+    _mark_schema_ready("player_sessions")
+
+
+def _session_row(uid: str) -> dict[str, Any]:
+    _ensure_session_table()
+    row = _exec(
+        "SELECT device_id, device_name, platform, session_id, logged_in_at, last_seen "
+        "FROM player_sessions WHERE uid = %s",
+        (uid,),
+        "one",
+    )
+    if not row:
+        return {}
+    return {
+        "device_id": str(row[0] or ""),
+        "device_name": str(row[1] or ""),
+        "platform": str(row[2] or ""),
+        "session_id": str(row[3] or ""),
+        "logged_in_at": int(row[4] or 0),
+        "last_seen": int(row[5] or 0),
+    }
+
+
+def _session_occupied_by_other(row: dict[str, Any], device: str, now_ts: int) -> tuple[bool, str]:
+    """Аккаунт занят другим устройством?
+
+    True, если у аккаунта записан ДРУГОЙ device_id и он был активен не позже
+    SESSION_ACTIVE_WINDOW секунд назад. Пустой владелец и тот же device_id
+    вытеснением не считаются — иначе игрок выкидывал бы сам себя.
+    """
+    if not row:
+        return False, ""
+    owner = str(row.get("device_id", "") or "").strip()
+    if not owner or owner == device:
+        return False, ""
+    if (now_ts - int(row.get("last_seen", 0))) > SESSION_ACTIVE_WINDOW:
+        return False, ""
+    name = (str(row.get("device_name", "") or "")[:120]
+            or str(row.get("platform", "") or "")[:40] or "other device")
+    return True, name
+
+
+def session_login(uid: str, device_id: str = "", device_name: str = "",
+                  platform: str = "") -> dict[str, Any]:
+    """Вход в аккаунт: делает это устройство активным.
+
+    Возвращает:
+      {"active": bool, "replaced": bool, "previous_device": "...", "session_id": "..."}
+    replaced = True — аккаунт был активен на другом устройстве прямо сейчас;
+    previous_device — человекочитаемое имя того устройства (для сообщения).
+    """
+    uid = str(uid or "").strip()
+    device = str(device_id or "").strip()[:120]
+    if not uid:
+        raise ValueError("invalid_uid")
+    _ensure_session_table()
+    now_ts = int(time.time())
+    # Пустой device_id (старый клиент, веб-панель) не должен занимать аккаунт:
+    # иначе реальное устройство выглядело бы «чужим» и выкидывало само себя.
+    device = device or "unknown"
+    previous = _session_row(uid)
+    occupied, previous_device = _session_occupied_by_other(previous, device, now_ts)
+    session_id = "%d-%s" % (now_ts, secrets.token_hex(6))
+    if previous:
+        _exec(
+            "UPDATE player_sessions SET device_id = %s, device_name = %s, platform = %s, "
+            "session_id = %s, logged_in_at = %s, last_seen = %s WHERE uid = %s",
+            (device, str(device_name or "")[:120], str(platform or "")[:40],
+             session_id, now_ts, now_ts, uid),
+        )
+    else:
+        _exec(
+            "INSERT INTO player_sessions(uid, device_id, device_name, platform, "
+            "session_id, logged_in_at, last_seen) VALUES (%s,%s,%s,%s,%s,%s,%s)",
+            (uid, device, str(device_name or "")[:120], str(platform or "")[:40],
+             session_id, now_ts, now_ts),
+        )
+    _commit()
+    return {
+        "active": True,
+        "replaced": occupied,
+        "previous_device": previous_device,
+        "session_id": session_id,
+        "server_time": now_ts,
+    }
+
+
+def session_touch(uid: str, device_id: str = "", device_name: str = "",
+                  platform: str = "") -> dict[str, Any]:
+    """Периодическое «я ещё тут». Если аккаунт уже занят другим устройством,
+    возвращает active=False и это устройство обязано выйти из аккаунта."""
+    uid = str(uid or "").strip()
+    device = str(device_id or "").strip()[:120]
+    if not uid:
+        raise ValueError("invalid_uid")
+    _ensure_session_table()
+    now_ts = int(time.time())
+    row = _session_row(uid)
+    if not row:
+        state = session_login(uid, device, device_name, platform)
+        state["active"] = True
+        return state
+    occupied, owner_name = _session_occupied_by_other(row, device or "unknown", now_ts)
+    if occupied:
+        return {
+            "active": False,
+            "replaced": True,
+            "previous_device": owner_name,
+            "session_id": str(row.get("session_id", "")),
+            "server_time": now_ts,
+        }
+    owner = str(row.get("device_id", "") or "").strip()
+    _exec("UPDATE player_sessions SET last_seen = %s WHERE uid = %s", (now_ts, uid))
+    # Пустой владелец (первый вход без device_id) заполняется текущим устройством.
+    if device and (not owner or device == owner):
+        _exec("UPDATE player_sessions SET device_id = %s WHERE uid = %s", (device, uid))
+    _commit()
+    return {"active": True, "replaced": False, "previous_device": "", "server_time": now_ts}
+
+
+def session_end(uid: str) -> bool:
+    """Выход из игры: помечаем сессию пустой, чтобы следующий вход не считался вытеснением."""
+    uid = str(uid or "").strip()
+    if not uid:
+        return False
+    _ensure_session_table()
+    _exec(
+        "UPDATE player_sessions SET device_id = '', session_id = '', last_seen = 0 WHERE uid = %s",
+        (uid,),
+    )
+    _commit()
+    return True
+
+
+def session_state(uid: str) -> dict[str, Any]:
+    """Кто сейчас держит аккаунт (для админки и диагностики)."""
+    uid = str(uid or "").strip()
+    if not uid:
+        return {"active": False}
+    row = _session_row(uid)
+    if not row or not row.get("device_id"):
+        return {"active": False, "device_name": "", "last_seen": int(row.get("last_seen", 0)) if row else 0}
+    return {
+        "active": True,
+        "device_name": row.get("device_name", ""),
+        "platform": row.get("platform", ""),
+        "logged_in_at": int(row.get("logged_in_at", 0)),
+        "last_seen": int(row.get("last_seen", 0)),
+    }
+
+
+def profile_upsert(uid: str, nick: str = "", avatar_id: int = 0,
+                   cosmetic_frame: str = "", cosmetic_title: str = "",
+                   cosmetic_banner: str = "", friend_code: str = "",
+                   rating: int = -1) -> dict[str, Any]:
+    """Совместимость со шлюзом (http_gateway.py): один вызов сохраняет витрину.
+
+    rating принимается, но НЕ хранится: рейтинг PvP живёт в ratings.json
+    PvP-сервера, а не в профиле (см. комментарий в шапке раздела).
+    """
+    uid = str(uid or "").strip()
+    if not uid:
+        raise ValueError("invalid_uid")
+    _init_db()
+    _ensure_player_profiles()
+    _ensure_profile_row(uid, nick)
+    sets = ["last_online = %s"]
+    args: list[Any] = [int(time.time())]
+    nick_n = str(nick or "").strip()[:64]
+    if nick_n:
+        sets.append("nick = %s")
+        args.append(nick_n)
+    try:
+        aid = int(avatar_id) if avatar_id else 0
+    except (TypeError, ValueError):
+        aid = 0
+    if 1 <= aid <= 500:
+        sets.append("avatar_id = %s")
+        args.append(aid)
+    for column, value in (("cosmetic_frame", cosmetic_frame),
+                          ("cosmetic_title", cosmetic_title),
+                          ("cosmetic_banner", cosmetic_banner)):
+        clean = str(value or "").strip()[:64]
+        if clean and all(c.isalnum() or c in "_-" for c in clean):
+            sets.append(f"{column} = %s")
+            args.append(clean)
+    code = normalize_friend_code(friend_code)
+    if code:
+        busy = _exec("SELECT uid FROM player_profiles WHERE friend_code = %s AND uid <> %s LIMIT 1",
+                     (code, uid), "one")
+        if not busy:
+            sets.append("friend_code = %s")
+            args.append(code)
+    args.append(uid)
+    _exec(f"UPDATE player_profiles SET {', '.join(sets)} WHERE uid = %s", tuple(args))
+    if nick_n:
+        _propagate_nick(uid, nick_n)
+    else:
+        _commit()
+    return {"ok": True, "profile": profile_get(uid)}
+
+
+def profile_top(limit: int = 100) -> list[dict[str, Any]]:
+    """Витрина «кто играл»: последние заходившие игроки (без экономики)."""
+    _init_db()
+    _ensure_player_profiles()
+    try:
+        rows = _exec(
+            "SELECT uid FROM player_profiles WHERE nick <> '' "
+            "ORDER BY last_online DESC LIMIT %s",
+            (max(1, min(int(limit or 100), 500)),),
+            "all",
+        ) or []
+    except Exception:
+        rows = []
+    return profile_batch([str(r[0]) for r in rows])
 
 
 def _apply_profiles(items, id_key: str = "uid", nick_key: str = "nick"):
@@ -758,14 +1203,103 @@ def _ensure_referral_tables() -> None:
         _SQLITE_CONN.commit()
 
 
-def referral_bind(invitee_uid: str, inviter_uid: str, invitee_nick: str = "Player") -> tuple[bool, str]:
+## Награда за активацию кода друга. Выдаётся ровно один раз: сервер помнит
+## факт привязки (referrals), поэтому повторная активация невозможна ни с этого
+## устройства, ни с любого другого.
+REFERRAL_BIND_REWARD = {"diamonds": 5, "rare_cards": 1}
+
+
+def referral_bind_reward() -> dict[str, Any]:
+    return dict(REFERRAL_BIND_REWARD)
+
+
+def _ensure_referral_reward_table() -> None:
+    """Журнал выдачи награды за код друга: один игрок — максимум одна выдача."""
+    if _schema_ready("referral_bind_rewards"):
+        return
+    _init_db()
+    if _MODE == "postgres":
+        assert _PG_CONN is not None
+        with _PG_CONN.cursor() as cur:
+            cur.execute(
+                "CREATE TABLE IF NOT EXISTS referral_bind_rewards ("
+                "uid VARCHAR(80) PRIMARY KEY, "
+                "inviter_uid VARCHAR(80) NOT NULL DEFAULT '', "
+                "diamonds INTEGER NOT NULL DEFAULT 0, "
+                "rare_cards INTEGER NOT NULL DEFAULT 0, "
+                "granted_at BIGINT NOT NULL DEFAULT 0)"
+            )
+        _PG_CONN.commit()
+    else:
+        assert _SQLITE_CONN is not None
+        _SQLITE_CONN.execute(
+            "CREATE TABLE IF NOT EXISTS referral_bind_rewards ("
+            "uid TEXT PRIMARY KEY, inviter_uid TEXT NOT NULL DEFAULT '', "
+            "diamonds INTEGER NOT NULL DEFAULT 0, rare_cards INTEGER NOT NULL DEFAULT 0, "
+            "granted_at INTEGER NOT NULL DEFAULT 0)"
+        )
+        _SQLITE_CONN.commit()
+    _mark_schema_ready("referral_bind_rewards")
+
+
+def referral_register_bind(uid: str, inviter_uid: str = "") -> bool:
+    """Первая привязка кода: награда выдаётся один раз и навсегда.
+
+    False — код уже был активирован раньше (награду повторно не выдаём).
+    """
+    uid = str(uid or "").strip()
+    if not uid:
+        return False
+    _ensure_referral_reward_table()
+    if _MODE == "postgres":
+        assert _PG_CONN is not None
+        with _PG_CONN.cursor() as cur:
+            cur.execute(
+                "INSERT INTO referral_bind_rewards(uid, inviter_uid, diamonds, rare_cards, granted_at) "
+                "VALUES (%s, %s, %s, %s, %s) ON CONFLICT (uid) DO NOTHING",
+                (uid, str(inviter_uid or ""), REFERRAL_BIND_REWARD["diamonds"],
+                 REFERRAL_BIND_REWARD["rare_cards"], int(time.time())),
+            )
+            granted = cur.rowcount > 0
+        _PG_CONN.commit()
+        return granted
+    assert _SQLITE_CONN is not None
+    cur = _SQLITE_CONN.execute(
+        "INSERT OR IGNORE INTO referral_bind_rewards(uid, inviter_uid, diamonds, rare_cards, granted_at) "
+        "VALUES (?, ?, ?, ?, ?)",
+        (uid, str(inviter_uid or ""), REFERRAL_BIND_REWARD["diamonds"],
+         REFERRAL_BIND_REWARD["rare_cards"], int(time.time())),
+    )
+    _SQLITE_CONN.commit()
+    return cur.rowcount > 0
+
+
+def referral_bind_reward_granted(uid: str) -> bool:
+    """Выдавалась ли уже награда за код друга этому игроку."""
+    uid = str(uid or "").strip()
+    if not uid:
+        return True
+    _ensure_referral_reward_table()
+    if _MODE == "postgres":
+        assert _PG_CONN is not None
+        with _PG_CONN.cursor() as cur:
+            cur.execute("SELECT 1 FROM referral_bind_rewards WHERE uid = %s", (uid,))
+            return cur.fetchone() is not None
+    assert _SQLITE_CONN is not None
+    return _SQLITE_CONN.execute(
+        "SELECT 1 FROM referral_bind_rewards WHERE uid = ?", (uid,)
+    ).fetchone() is not None
+
+
+def referral_bind(invitee_uid: str, inviter_uid: str,
+                  invitee_nick: str = "Player") -> tuple[bool, str, dict[str, Any]]:
     invitee_uid = str(invitee_uid or "").strip()
     inviter_uid = str(inviter_uid or "").strip()
     invitee_nick = str(invitee_nick or "Player").strip()[:32] or "Player"
     if not invitee_uid or not inviter_uid:
-        return False, "invalid_request"
+        return False, "invalid_request", {}
     if invitee_uid == inviter_uid:
-        return False, "self_referral"
+        return False, "self_referral", {}
     now = int(time.time())
     with _LOCK:
         _ensure_referral_tables()
@@ -773,7 +1307,8 @@ def referral_bind(invitee_uid: str, inviter_uid: str, invitee_nick: str = "Playe
             with _PG_CONN.cursor() as cur:
                 cur.execute("SELECT 1 FROM referrals WHERE invitee_uid = %s", (invitee_uid,))
                 if cur.fetchone():
-                    return False, "already_bound"
+                    # Код друга вводится один раз: повторно привязать нельзя.
+                    return False, "already_bound", {}
                 cur.execute(
                     "INSERT INTO referrals (invitee_uid, inviter_uid, invitee_nick, created_at) VALUES (%s, %s, %s, %s)",
                     (invitee_uid, inviter_uid, invitee_nick, now),
@@ -782,13 +1317,14 @@ def referral_bind(invitee_uid: str, inviter_uid: str, invitee_nick: str = "Playe
         else:
             assert _SQLITE_CONN is not None
             if _SQLITE_CONN.execute("SELECT 1 FROM referrals WHERE invitee_uid = ?", (invitee_uid,)).fetchone():
-                return False, "already_bound"
+                # Код друга вводится один раз: повторно привязать нельзя.
+                return False, "already_bound", {}
             _SQLITE_CONN.execute(
                 "INSERT INTO referrals (invitee_uid, inviter_uid, invitee_nick, created_at) VALUES (?, ?, ?, ?)",
                 (invitee_uid, inviter_uid, invitee_nick, now),
             )
             _SQLITE_CONN.commit()
-    return True, "ok"
+    return True, "ok", {"reward": referral_bind_reward(), "first_time": True}
 
 
 def referral_sync(uid: str, nick: str, campaign_3stars: int, glory_level: int, pvp_wins: int) -> None:
@@ -2471,3 +3007,270 @@ clan_invite_resolve = _atomic_clan_mutation(clan_invite_resolve)
 clan_chat_send = _atomic_clan_mutation(clan_chat_send)
 clan_cards_request = _atomic_clan_mutation(clan_cards_request)
 clan_cards_donate = _atomic_clan_mutation(clan_cards_donate)
+
+
+# ==============================================================================
+# Совместимость со шлюзом (http_gateway.py)
+# ------------------------------------------------------------------------------
+# Шлюз — единая точка входа для POST /api/*. Он вызывает store.ensure_game_tables()
+# и ряд функций, которых в этом модуле пока нет (друзья, подарки, дуэли,
+# ежедневные награды, прогресс). Раньше отсутствие атрибута роняло обработчик
+# и клиент получал 500 server_error. Теперь:
+#   * ensure_game_tables() создаёт ровно те таблицы, которые есть;
+#   * нереализованные функции отвечают понятной ошибкой not_migrated, а не 500.
+# ==============================================================================
+
+def ensure_game_tables() -> None:
+    """Создаёт все таблицы игровых данных, которые обслуживает модуль."""
+    _init_db()
+    _ensure_player_profiles()
+    _ensure_session_table()
+    _ensure_promo_tables()
+    _ensure_referral_tables()
+    _ensure_referral_reward_table()
+    _ensure_clan_tables()
+    _ensure_leaderboard_table()
+
+
+NOT_MIGRATED = "not_migrated"
+
+
+# --- друзья ------------------------------------------------------------------
+def friend_list(uid: str) -> list[str]:
+    _ensure_profiles(uid)
+    return []
+
+
+def friend_request_list(uid: str) -> dict[str, Any]:
+    _ensure_profiles(uid)
+    return {"incoming": [], "outgoing": []}
+
+
+def friend_request_send(uid: str, to_uid: str, nick: str = "") -> tuple[bool, str]:
+    raise ValueError(NOT_MIGRATED)
+
+
+def friend_request_accept(uid: str, from_uid: str) -> tuple[bool, str]:
+    raise ValueError(NOT_MIGRATED)
+
+
+def friend_request_decline(uid: str, from_uid: str) -> tuple[bool, str]:
+    raise ValueError(NOT_MIGRATED)
+
+
+def friend_remove(uid: str, other_uid: str) -> tuple[bool, str]:
+    raise ValueError(NOT_MIGRATED)
+
+
+# --- подарки -----------------------------------------------------------------
+def gift_send(uid: str, nick: str, to_uid: str, gift_type: str = "gold",
+              gift_amount: int = 50, gift_key: str = "") -> tuple[bool, str, dict]:
+    raise ValueError(NOT_MIGRATED)
+
+
+def gift_inbox(uid: str, limit: int = 50) -> list[dict[str, Any]]:
+    return []
+
+
+def gift_claim(uid: str, gift_id: int = 0) -> tuple[bool, str, dict]:
+    raise ValueError(NOT_MIGRATED)
+
+
+# --- дуэли -------------------------------------------------------------------
+def duel_invite_send(uid: str, nick: str, to_uid: str, mode: str = "",
+                     code: str = "", invite_key: str = "") -> tuple[bool, str, dict]:
+    raise ValueError(NOT_MIGRATED)
+
+
+def duel_invite_inbox(uid: str) -> list[dict[str, Any]]:
+    return []
+
+
+def duel_invite_delete(uid: str, invite_key: str) -> tuple[bool, str]:
+    raise ValueError(NOT_MIGRATED)
+
+
+# --- общий рейтинг игроков (лидерборд) ----------------------------------------
+# Раньше таблица жила в Firestore (коллекция `leaderboard`), из-за чего
+# рейтинг и всё остальное расходились: PvP-сервер считает Эло в PostgreSQL,
+# а экран показывал копию из Firebase. Теперь источник один — эта таблица.
+def _ensure_leaderboard_table() -> None:
+    if _schema_ready("leaderboard"):
+        return
+    _init_db()
+    if _MODE == "postgres":
+        assert _PG_CONN is not None
+        with _PG_CONN.cursor() as cur:
+            cur.execute(
+                "CREATE TABLE IF NOT EXISTS player_leaderboard ("
+                "uid VARCHAR(80) PRIMARY KEY, "
+                "nick VARCHAR(64) NOT NULL DEFAULT '', "
+                "avatar_id INTEGER NOT NULL DEFAULT 1, "
+                "cosmetic_frame VARCHAR(64) NOT NULL DEFAULT 'frame_default', "
+                "cosmetic_title VARCHAR(64) NOT NULL DEFAULT '', "
+                "rating INTEGER NOT NULL DEFAULT 0, "
+                "pvp_wins INTEGER NOT NULL DEFAULT 0, "
+                "pvp_games INTEGER NOT NULL DEFAULT 0, "
+                "updated_at BIGINT NOT NULL DEFAULT 0)"
+            )
+            # Топ сортируется по рейтингу, «моя строка» ищется по uid:
+            # индекс по рейтингу нужен, чтобы выборка топа не сканировала всё.
+            cur.execute(
+                "CREATE INDEX IF NOT EXISTS player_leaderboard_rating_idx "
+                "ON player_leaderboard (rating DESC, pvp_wins DESC)"
+            )
+        _PG_CONN.commit()
+    else:
+        assert _SQLITE_CONN is not None
+        _SQLITE_CONN.execute(
+            "CREATE TABLE IF NOT EXISTS player_leaderboard ("
+            "uid TEXT PRIMARY KEY, nick TEXT NOT NULL DEFAULT '', "
+            "avatar_id INTEGER NOT NULL DEFAULT 1, "
+            "cosmetic_frame TEXT NOT NULL DEFAULT 'frame_default', "
+            "cosmetic_title TEXT NOT NULL DEFAULT '', "
+            "rating INTEGER NOT NULL DEFAULT 0, "
+            "pvp_wins INTEGER NOT NULL DEFAULT 0, "
+            "pvp_games INTEGER NOT NULL DEFAULT 0, "
+            "updated_at INTEGER NOT NULL DEFAULT 0)"
+        )
+        _SQLITE_CONN.commit()
+    _mark_schema_ready("leaderboard")
+
+
+def leaderboard_upsert(uid: str, nick: str = "", rating: int | None = None,
+                       pvp_wins: int | None = None, pvp_games: int | None = None,
+                       avatar_id: int | None = None, cosmetic_frame: str | None = None,
+                       cosmetic_title: str | None = None, rating_if_empty: int | None = None,
+                       now: int | None = None) -> dict[str, Any]:
+    """Обновляет строку игрока в общем рейтинге.
+
+    Поля приходят по частям: экран профиля знает ник и косметику, PvP-сервер —
+    рейтинг и счётчики побед. Поэтому None означает «не трогать», а не
+    «записать ноль»: иначе сохранение ника обнуляло бы рейтинг.
+    """
+    uid = str(uid or "").strip()
+    if not uid:
+        return {"ok": False, "error": "invalid_uid"}
+    _ensure_leaderboard_table()
+    import time as _time
+    stamp = int(now if now is not None else _time.time())
+    nick_text = str(nick or "")[:64]
+    frame_text = str(cosmetic_frame or "")[:64]
+    title_text = str(cosmetic_title or "")[:64]
+
+    existing = _exec("SELECT rating, pvp_wins, pvp_games, nick, avatar_id, "
+                     "cosmetic_frame, cosmetic_title FROM player_leaderboard WHERE uid=%s",
+                     (uid,), "one")
+    new_rating = int(existing[0]) if existing else 0
+    new_wins = int(existing[1]) if existing else 0
+    new_games = int(existing[2]) if existing else 0
+    new_nick = str(existing[3]) if existing else ""
+    new_avatar = int(existing[4]) if existing else 1
+    new_frame = str(existing[5]) if existing else "frame_default"
+    new_title = str(existing[6]) if existing else ""
+
+    if rating is not None:
+        new_rating = int(rating)
+    elif rating_if_empty is not None and new_rating <= 0:
+        # Перенос старого рейтинга: у игроков, которые играли до перехода на
+        # PostgreSQL, он лежит в профиле. Ставим только если в таблице пусто,
+        # иначе затрём значение, которое уже посчитал PvP-сервер.
+        new_rating = max(0, int(rating_if_empty))
+    if pvp_wins is not None:
+        new_wins = max(0, int(pvp_wins))
+    if pvp_games is not None:
+        new_games = max(0, int(pvp_games))
+    if nick_text:
+        new_nick = nick_text
+    if avatar_id is not None:
+        new_avatar = int(avatar_id)
+    if frame_text:
+        new_frame = frame_text
+    if title_text:
+        new_title = title_text
+
+    if existing:
+        _exec("UPDATE player_leaderboard SET nick=%s, avatar_id=%s, cosmetic_frame=%s, "
+              "cosmetic_title=%s, rating=%s, pvp_wins=%s, pvp_games=%s, updated_at=%s "
+              "WHERE uid=%s",
+              (new_nick, new_avatar, new_frame, new_title, new_rating, new_wins,
+               new_games, stamp, uid))
+    else:
+        _exec("INSERT INTO player_leaderboard(uid, nick, avatar_id, cosmetic_frame, "
+              "cosmetic_title, rating, pvp_wins, pvp_games, updated_at) "
+              "VALUES (%s,%s,%s,%s,%s,%s,%s,%s,%s)",
+              (uid, new_nick, new_avatar, new_frame, new_title, new_rating,
+               new_wins, new_games, stamp))
+    return {"ok": True, "rating": new_rating, "pvp_wins": new_wins,
+            "pvp_games": new_games}
+
+
+def leaderboard_top(limit: int = 100, uid: str = "") -> dict[str, Any]:
+    """Топ по рейтингу плюс строка запросившего.
+
+    Место игрока вне топа считается по числу строк с рейтингом выше: иначе
+    за пределами первой сотни своя позиция всегда была бы не видна.
+    """
+    _ensure_leaderboard_table()
+    limit = max(1, min(int(limit or 100), 500))
+    rows = _exec("SELECT uid, nick, avatar_id, cosmetic_frame, cosmetic_title, "
+                 "rating, pvp_wins, pvp_games FROM player_leaderboard "
+                 "ORDER BY rating DESC, pvp_wins DESC, uid ASC LIMIT %s",
+                 (limit,), "all") or []
+    top = []
+    for index, row in enumerate(rows):
+        top.append({
+            "rank": index + 1,
+            "uid": str(row[0]),
+            "nick": str(row[1] or ""),
+            "avatar_id": int(row[2] or 1),
+            "cosmetic_frame": str(row[3] or "frame_default"),
+            "cosmetic_title": str(row[4] or ""),
+            "rating": int(row[5] or 0),
+            "wins": int(row[6] or 0),
+            "games": int(row[7] or 0),
+        })
+    me: dict[str, Any] = {}
+    uid = str(uid or "").strip()
+    if uid:
+        own = _exec("SELECT uid, nick, avatar_id, cosmetic_frame, cosmetic_title, "
+                    "rating, pvp_wins, pvp_games FROM player_leaderboard WHERE uid=%s",
+                    (uid,), "one")
+        if own:
+            above = _exec("SELECT COUNT(*) FROM player_leaderboard "
+                          "WHERE rating > %s OR (rating = %s AND pvp_wins > %s)",
+                          (int(own[5] or 0), int(own[5] or 0), int(own[6] or 0)), "one")
+            me = {
+                "rank": (int(above[0]) + 1) if above else 0,
+                "uid": uid,
+                "nick": str(own[1] or ""),
+                "avatar_id": int(own[2] or 1),
+                "cosmetic_frame": str(own[3] or "frame_default"),
+                "cosmetic_title": str(own[4] or ""),
+                "rating": int(own[5] or 0),
+                "wins": int(own[6] or 0),
+                "games": int(own[7] or 0),
+            }
+    return {"top": top, "total": len(top), "me": me}
+
+
+
+# --- ежедневные награды ------------------------------------------------------
+def daily_state(uid: str, migrate: dict | None = None) -> dict[str, Any]:
+    _ensure_profiles(uid)
+    return {"day": 0, "claimed_today": False, "available": False, NOT_MIGRATED: True}
+
+
+def daily_claim(uid: str, expect_day: int = -1,
+                migrate: dict | None = None) -> tuple[bool, str, dict]:
+    raise ValueError(NOT_MIGRATED)
+
+
+# --- прогресс ----------------------------------------------------------------
+def progress_put(uid: str, payload: str, device_id: str = "",
+                 revision: int = -1) -> dict[str, Any]:
+    return {"ok": False, "error": NOT_MIGRATED}
+
+
+def progress_get(uid: str) -> dict[str, Any]:
+    return {"payload": "", "revision": 0, "updated_at": 0, NOT_MIGRATED: True}

@@ -11,6 +11,7 @@ import re
 import time
 import chat_store as db
 import glory_table
+import glory_seasons
 import server_rewards
 
 # Mirror of GameConstants.DATA_TOWER: the catalogue is keyed by the same
@@ -472,6 +473,7 @@ def _glory_grant_xp(uid, amount):
     amount = int(amount)
     if amount <= 0:
         return 0
+    glory_seasons.rollover_if_needed(uid)
     xp, exists = _glory_xp(uid)
     new_xp = min(GLORY_MAX_XP, xp + amount)
     if exists:
@@ -515,10 +517,18 @@ def _glory_state(uid):
             'rewards_level_get': [[int(r[0]), int(r[1])] for r in claims]}
 
 def glory_state(uid):
-    """Уровень, прогресс, VIP и забранные награды — только по серверным данным."""
+    """Уровень, прогресс, VIP и забранные награды — только по серверным данным.
+
+    Перед чтением проверяем смену сезона: если месяц кончился, прогресс
+    сбрасывается, а лучший результат уходит в историю. Клиент получает уже
+    чистое состояние и таймер до следующего сброса.
+    """
     uid = _uid(uid)
     with _transaction():
-        return _glory_state(uid)
+        season = glory_seasons.rollover_if_needed(uid)
+        state = _glory_state(uid)
+        state['season'] = season
+        return state
 
 
 def glory_migrate(uid, level, progress, diamonds, op_id, now=None):
@@ -571,6 +581,7 @@ def glory_claim(uid, stage, track, op_id, now=None):
         fp, replay = _begin(uid, op_id, {'action': 'glory_claim', 'stage': stage, 'track': track})
         if replay is not None:
             return replay
+        glory_seasons.rollover_if_needed(uid)
         _ensure_glory_account(uid)
         xp, _exists = _glory_xp(uid)
         level, _progress = glory_table.level_from_xp(xp)
