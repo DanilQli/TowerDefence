@@ -380,6 +380,84 @@ def profile_find_by_code(code: str) -> dict[str, Any]:
     return profile_get(str(row[0]))
 
 
+# ----------------------------------------------------------------- колода ----
+# Облачная колода игрока (/api/profile/deck): одна строка на uid, колода —
+# JSON-список, заклинание — строка. Раньше слой хранения отсутствовал вовсе —
+# gateway звал profile_deck_get/profile_deck_save, таких функций не было,
+# и эндпоинт всегда отвечал server_error.
+
+
+def _ensure_deck_table() -> None:
+    if _schema_ready("player_decks"):
+        return
+    _init_db()
+    if _MODE == "postgres":
+        assert _PG_CONN is not None
+        with _PG_CONN.cursor() as cur:
+            cur.execute(
+                "CREATE TABLE IF NOT EXISTS player_decks ("
+                "uid VARCHAR(80) PRIMARY KEY, "
+                "deck TEXT NOT NULL DEFAULT '[]', "
+                "spell VARCHAR(64) NOT NULL DEFAULT '', "
+                "updated_at BIGINT NOT NULL DEFAULT 0)"
+            )
+        _PG_CONN.commit()
+    else:
+        assert _SQLITE_CONN is not None
+        _SQLITE_CONN.execute(
+            "CREATE TABLE IF NOT EXISTS player_decks ("
+            "uid TEXT PRIMARY KEY, deck TEXT NOT NULL DEFAULT '[]', "
+            "spell TEXT NOT NULL DEFAULT '', updated_at INTEGER NOT NULL DEFAULT 0)"
+        )
+        _SQLITE_CONN.commit()
+    _mark_schema_ready("player_decks")
+
+
+def profile_deck_get(uid: str) -> dict[str, Any]:
+    uid = str(uid or "").strip()
+    if not uid:
+        return {"deck": [], "spell": "", "updated_at": 0}
+    _ensure_deck_table()
+    row = _exec(
+        "SELECT deck, spell, updated_at FROM player_decks WHERE uid = %s",
+        (uid,),
+        "one",
+    )
+    if not row:
+        return {"deck": [], "spell": "", "updated_at": 0}
+    try:
+        deck = json.loads(row[0]) if row[0] else []
+    except (TypeError, ValueError):
+        deck = []
+    if not isinstance(deck, list):
+        deck = []
+    return {
+        "deck": deck,
+        "spell": str(row[1] or ""),
+        "updated_at": int(row[2] or 0),
+    }
+
+
+def profile_deck_save(uid: str, deck: list, spell: str = "") -> dict[str, Any]:
+    uid = str(uid or "").strip()
+    if not uid:
+        raise ValueError("invalid_uid")
+    _ensure_deck_table()
+    # Мусор в колоду не кладём: только строки/числа, максимум 40 слотов.
+    clean: list[Any] = [x for x in deck if isinstance(x, (int, str))][:40]
+    payload = json.dumps(clean, ensure_ascii=False)
+    sp = str(spell or "").strip()[:64]
+    now = int(time.time())
+    _exec(
+        "INSERT INTO player_decks (uid, deck, spell, updated_at) VALUES (%s, %s, %s, %s) "
+        "ON CONFLICT (uid) DO UPDATE SET deck = EXCLUDED.deck, "
+        "spell = EXCLUDED.spell, updated_at = EXCLUDED.updated_at",
+        (uid, payload, sp, now),
+    )
+    _commit()
+    return {"deck": clean, "spell": sp, "updated_at": now}
+
+
 # ---------------------------------------------------------------- сессии ----
 # Один активный вход на аккаунт. Клиент при входе присылает device_id; сервер
 # запоминает его вместе с временем последней активности. Если аккаунт уже
@@ -406,6 +484,21 @@ def _ensure_session_table() -> None:
                 "logged_in_at BIGINT NOT NULL DEFAULT 0, "
                 "last_seen BIGINT NOT NULL DEFAULT 0)"
             )
+            # Миграция старых баз: если таблица уже существовала в более ранней
+            # схеме (без session_id/logged_in_at/last_seen), CREATE IF NOT EXISTS
+            # её не трогает — колонки добавляем явно, это безопасный аддитив.
+            cur.execute(
+                "ALTER TABLE player_sessions "
+                "ADD COLUMN IF NOT EXISTS session_id VARCHAR(80) NOT NULL DEFAULT ''"
+            )
+            cur.execute(
+                "ALTER TABLE player_sessions "
+                "ADD COLUMN IF NOT EXISTS logged_in_at BIGINT NOT NULL DEFAULT 0"
+            )
+            cur.execute(
+                "ALTER TABLE player_sessions "
+                "ADD COLUMN IF NOT EXISTS last_seen BIGINT NOT NULL DEFAULT 0"
+            )
         _PG_CONN.commit()
     else:
         assert _SQLITE_CONN is not None
@@ -416,6 +509,17 @@ def _ensure_session_table() -> None:
             "session_id TEXT NOT NULL DEFAULT '', "
             "logged_in_at INTEGER NOT NULL DEFAULT 0, last_seen INTEGER NOT NULL DEFAULT 0)"
         )
+        # У SQLite нет ADD COLUMN IF NOT EXISTS — сверяем список колонок.
+        _existing = {row[1] for row in _SQLITE_CONN.execute("PRAGMA table_info(player_sessions)")}
+        for _col, _decl in (
+            ("session_id", "TEXT NOT NULL DEFAULT ''"),
+            ("logged_in_at", "INTEGER NOT NULL DEFAULT 0"),
+            ("last_seen", "INTEGER NOT NULL DEFAULT 0"),
+        ):
+            if _col not in _existing:
+                _SQLITE_CONN.execute(
+                    f"ALTER TABLE player_sessions ADD COLUMN {_col} {_decl}"
+                )
         _SQLITE_CONN.commit()
     _mark_schema_ready("player_sessions")
 

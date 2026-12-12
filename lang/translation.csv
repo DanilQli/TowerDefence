@@ -1909,3 +1909,5 @@ KEY_SIGNAL_OK,Связь восстановлена,Connection restored
 KEY_WEAK_SIGNAL,Связь нестабильна,Connection is unstable
 KEY_CLOUD_SAVE_FAILED,"Не удалось сохранить прогресс в облаке (код %d). Данные на устройстве целы, повторю при следующем сохранении.",Could not save progress to the cloud (code %d). Local data is safe; will retry on the next save.
 KEY_CLOUD_SAVE_FAILED_NET,Не удалось сохранить прогресс в облако. Проверьте интернет — данные на устройстве целы.,Could not save progress to the cloud. Check your connection — local data is safe.
+KEY_SERVER_UNAVAILABLE,Сервер недоступен,Server unavailable
+KEY_SIGNAL_RESTORED,Соединение восстановлено,Connection restored
