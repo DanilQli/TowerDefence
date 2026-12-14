@@ -40,7 +40,7 @@ func setup(player_container: Node) -> void:
 		container.map_node.set_meta("spell_energy_receiver", weakref(self))
 	_ensure_static_grid()
 	is_active = true
-	print("[AI Player] Контроллер активирован | Колода игрока: ", ai_deck, " | Уровни карт: ", ai_card_levels)
+	Logger.log(Logger.LogLevel.INFO, "[AI Player] Контроллер активирован | Колода игрока: " + " " + str(ai_deck) + " " + " | Уровни карт: " + " " + str(ai_card_levels))
 
 func on_enemy_killed_for_energy(is_boss: bool) -> void:
 	if ai_spell_id.is_empty():
@@ -490,7 +490,7 @@ func _build_tower(tower_id: int, grid_x: int, grid_y: int) -> void:
 	TowerSynthesis.apply_pedestal_bonus_on_build(container.map_node, cell, turret)
 
 	container.set_meta("ai_money", maxf(0.0, current_money - cost))
-	print("[AI Player] Башня построена: ", tower_name, " (card_lvl=", card_lvl + 1, ") на (", grid_x, ",", grid_y, ") | денег: ", current_money - cost)
+	Logger.log(Logger.LogLevel.INFO, "[AI Player] Башня построена: " + " " + str(tower_name) + " " + " (card_lvl=" + " " + str((card_lvl + 1)) + " " + ") на (" + " " + str(grid_x) + " " + "," + " " + str(grid_y) + " " + ") | денег: " + " " + str(current_money - cost))
 
 func _upgrade_tower(grid_x: int, grid_y: int) -> void:
 	var turret: TowerBase = _get_tower_at(grid_x, grid_y)
@@ -509,11 +509,11 @@ func _upgrade_tower(grid_x: int, grid_y: int) -> void:
 	else:
 		turret.apply_level_and_gift_stats()
 	container.set_meta("ai_money", maxf(0.0, current_money - cost))
-	print("[AI Player] Улучшена башня на (", grid_x, ",", grid_y, ") до уровня ", turret.current_lvl + 1, " | денег: ", current_money - cost)
+	Logger.log(Logger.LogLevel.INFO, "[AI Player] Улучшена башня на (" + " " + str(grid_x) + " " + "," + " " + str(grid_y) + " " + ") до уровня " + " " + str((turret.current_lvl + 1)) + " " + " | денег: " + " " + str(current_money - cost))
 
 func stop() -> void:
 	is_active = false
-	print("[AI Player] Контроллер остановлен")
+	Logger.log(Logger.LogLevel.INFO, "[AI Player] Контроллер остановлен")
 
 func _find_smart_mimic_cell(fallback_x: int, fallback_y: int) -> Vector2i:
 	if not is_instance_valid(container) or not is_instance_valid(container.map_node):

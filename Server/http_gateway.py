@@ -45,7 +45,12 @@ async def dispatch_post(path, headers, body, verify, store):
         '/api/clan/requests', '/api/clan/requests/resolve',
         '/api/clan/invite', '/api/clan/invites', '/api/clan/invites/resolve',
         '/api/clan/chat',
-        '/api/clan/code/regenerate', '/api/clan/join_by_code',
+            '/api/clan/code/regenerate', '/api/clan/join_by_code',
+            # Дружеский чат и аналитика: клиентские POST-ы, которые раньше
+            # получали 404 — хранилище было готово, роуты добавлены позже.
+            '/api/chat/conversations', '/api/chat/messages',
+            '/api/chat/read', '/api/chat/send',
+            '/api/analytics/event',
         '/api/clan/cards/donate', '/api/promo/redeem', '/api/economy/register', '/api/economy/snapshot', '/api/economy/exchange', '/api/economy/tower',
         '/api/economy/battle/start', '/api/economy/battle/finish',
         # Главное хранилище игры на PostgreSQL (замена коллекций Firestore).
@@ -406,6 +411,74 @@ async def dispatch_post(path, headers, body, verify, store):
         return value.strip()
 
     try:
+        # Дружеский чат: маршруты фронтенда. Хранилище (friend_messages,
+        # make_chat_id, счётчик unread) уже есть в chat_store — добавлены роуты.
+        if path == '/api/chat/messages':
+            peer = text('peer_uid', 128).strip()
+            if not peer:
+                raise ValueError('invalid_input')
+            limit = data.get('limit', 50)
+            if isinstance(limit, bool) or not isinstance(limit, int):
+                limit = 50
+            return 200, {'ok': True, 'items': store.get_messages(uid, peer, limit)}
+        if path == '/api/chat/send':
+            # store.send_message сам валидирует участников (нельзя писать
+            # себе) и обрезает текст по MAX_MESSAGE_LEN.
+            try:
+                message = store.send_message(uid, text('to_uid', 128),
+                                             text('text', 4000),
+                                             text('from_nick', 64))
+            except ValueError as exc:
+                return 400, {'ok': False, 'error': str(exc) or 'invalid_input'}
+            return 200, {'ok': True, 'message': message}
+        if path == '/api/chat/read':
+            peer = text('peer_uid', 128).strip()
+            if not peer:
+                raise ValueError('invalid_input')
+            store.mark_read(uid, peer)
+            return 200, {'ok': True}
+        if path == '/api/chat/conversations':
+            limit = data.get('limit', 20)
+            if isinstance(limit, bool) or not isinstance(limit, int):
+                limit = 20
+            return 200, {'ok': True, 'items': store.get_conversations(uid, limit)}
+        # Аналитика: пакет из локальной очереди клиента. Порог 100 —
+        # защита от раздувания: очередь клиента режет батчи по 25.
+        # Логика (валидация, обрезка props) перенесена из store_leaders.
+        if path == '/api/analytics/event':
+            raw_events = data.get('events')
+            if not isinstance(raw_events, list) or not raw_events:
+                return 400, {'ok': False, 'error': 'invalid_events'}
+            clean: list[tuple[str, str, int]] = []
+            for e in raw_events[:100]:
+                if not isinstance(e, dict):
+                    continue
+                name = str(e.get('name', '') or '').strip()[:64]
+                if not name:
+                    continue
+                props = e.get('props', {})
+                if not isinstance(props, dict):
+                    props = {}
+                try:
+                    props_s = json.dumps(props, ensure_ascii=False,
+                                         separators=(',', ':'))
+                except (TypeError, ValueError):
+                    props_s = '{}'
+                if len(props_s) > 4096:
+                    props_s = json.dumps(
+                        {'_truncated': True, 'size': len(props_s)},
+                        separators=(',', ':'),
+                    )
+                try:
+                    ts = int(e.get('ts', 0) or 0)
+                except (TypeError, ValueError):
+                    ts = 0
+                clean.append((name, props_s, ts))
+            if not clean:
+                return 400, {'ok': False, 'error': 'no_valid_events'}
+            stored = store.analytics_insert(
+                uid, str(data.get('platform', '') or ''), clean)
+            return 200, {'ok': True, 'stored': stored}
         if path == '/api/clan/my':
             # Свой клан: участники, заявки, приглашения — одна вкладка «Участники».
             return 200, {'ok': True, 'data': store.clan_my(uid)}

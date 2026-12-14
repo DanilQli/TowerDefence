@@ -144,7 +144,7 @@ func _exit_to_map() -> void:
 	was_paused = false
 	get_tree().paused = false
 	if is_instance_valid(game_scene) and game_scene.has_method("leave_battle_from_pause"):
-		game_scene.call("leave_battle_from_pause")
+		game_scene.leave_battle_from_pause()
 		return
 	if GameSession.game_mode == GameConstants.GameMode.CAMPAIGN and DataManager != null:
 		DataManager.discard_campaign_attempt_progress()

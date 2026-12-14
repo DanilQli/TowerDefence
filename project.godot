@@ -21,15 +21,15 @@ config/icon="res://Assets/Icons/app_icon.png"
 
 [autoload]
 
-DataManager="*res://Systems/DataManager.gd"
+Logger="*res://Systems/Logger.gd"
 GameConstants="*res://Systems/GameConstants.gd"
-GameManager="*res://Systems/GameManager.gd"
 MathUtils="*res://Systems/MathUtils.gd"
+DataManager="*res://Systems/DataManager.gd"
+GameManager="*res://Systems/GameManager.gd"
 WaveGenerator="*res://Systems/WaveGenerator.gd"
 UiManager="*res://Systems/UIManager.gd"
 GameSession="*res://Systems/GameSession.gd"
 ModifierSystem="*res://Systems/ModifierSystem.gd"
-Logger="*res://Systems/Logger.gd"
 ResourceManager="*res://Systems/ResourceManager.gd"
 TowerCards="*res://Systems/TowerCards.gd"
 TasksManager="*res://Systems/TasksManager.gd"
@@ -52,6 +52,7 @@ DuelInvites="*res://Systems/DuelInvites.gd"
 Firebase="*res://addons/godot-firebase/firebase/firebase.tscn"
 SessionGuard="*res://Systems/SessionGuard.gd"
 ApiClient="*res://Systems/ApiClient.gd"
+Analytics="*res://Systems/Analytics.gd"
 
 [display]
 

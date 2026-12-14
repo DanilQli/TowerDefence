@@ -174,7 +174,7 @@ func verify_and_build():
 			return
 		var turret = TurretFactory.create_turret(build_type, build_location)
 		if not turret:
-			printerr("❌ Не удалось создать башню: ", build_type)
+			Logger.log(Logger.LogLevel.ERROR, "❌ Не удалось создать башню: " + " " + str(build_type))
 			return
 
 		var turret_layer = main_scene.map_node.get_node("Turret")

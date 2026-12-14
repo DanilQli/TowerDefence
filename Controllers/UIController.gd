@@ -66,7 +66,7 @@ func initialize(scene, flag=true):
 					button.main_scene = main_scene
 					button.mouse_filter = Control.MOUSE_FILTER_STOP
 				else:
-					print("❌ Ошибка: DraggableButton.gd не найден!")
+					Logger.log(Logger.LogLevel.ERROR, "❌ Ошибка: DraggableButton.gd не найден!")
 
 	if is_player:
 		_update_speed_up_visuals()
@@ -74,10 +74,10 @@ func initialize(scene, flag=true):
 
 func get_starting_money_for_mode() -> float:
 	if GameSession.game_mode == GameConstants.GameMode.RANDOM_MODIFIERS:
-		var base: float = GameConstants.get_campaign_starting_money(maxi(1, ModifierSystem.battle_level))
+		var base: float = RewardFormulas.get_campaign_starting_money(maxi(1, ModifierSystem.battle_level))
 		return MathUtils.round_to_dec(base * ModifierSystem.get_start_gold_mult(), 1)
 	if GameSession.game_mode == GameConstants.GameMode.CAMPAIGN:
-		return GameConstants.get_campaign_starting_money(GameSession.current_level)
+		return RewardFormulas.get_campaign_starting_money(GameSession.current_level)
 	return 500.0
 
 func _exit_tree() -> void:

@@ -1,5 +1,17 @@
 extends Node2D
 
+const MAP_SCENES: Array[PackedScene] = [
+	preload("res://Scenes/Maps/map_1.tscn"),
+	preload("res://Scenes/Maps/map_2.tscn"),
+	preload("res://Scenes/Maps/map_3.tscn"),
+	preload("res://Scenes/Maps/map_4.tscn"),
+	preload("res://Scenes/Maps/map_5.tscn"),
+	preload("res://Scenes/Maps/map_6.tscn"),
+	preload("res://Scenes/Maps/map_7.tscn"),
+	preload("res://Scenes/Maps/map_8.tscn"),
+	preload("res://Scenes/Maps/map_9.tscn")
+]
+
 @onready var map_node
 
 # Ссылки на контроллеры
@@ -38,7 +50,7 @@ func _ready():
 		map_idx = ((GameSession.current_level - 1) % 9) + 1
 	elif GameSession.game_mode == GameConstants.GameMode.RANDOM_MODIFIERS:
 		map_idx = clampi(ModifierSystem.battle_arena, 1, 9)
-	map_node = load("res://Scenes/Maps/map_%d.tscn" % map_idx).instantiate()
+	map_node = MAP_SCENES[clampi(map_idx, 1, 9) - 1].instantiate()
 	for i in range(len(ResourceManager.list_turret)):
 		ResourceManager.list_turret[i] = []
 	map_node.name = "Map"
@@ -46,13 +58,13 @@ func _ready():
 	RuneSystem.setup_map_runes_for_current_mode(map_node, true)
 
 	# Динамически создаем контроллеры
-	build_controller = _create_controller("res://Controllers/BuildController.gd")
-	wave_controller = _create_controller("res://Controllers/WaveController.gd")
-	gift_controller = _create_controller("res://Controllers/GiftController.gd")
-	ui_controller = _create_controller("res://Controllers/UIController.gd")
-	game_end_controller = _create_controller("res://Controllers/GameEndController.gd")
+	build_controller = _create_controller(preload("res://Controllers/BuildController.gd"))
+	wave_controller = _create_controller(preload("res://Controllers/WaveController.gd"))
+	gift_controller = _create_controller(preload("res://Controllers/GiftController.gd"))
+	ui_controller = _create_controller(preload("res://Controllers/UIController.gd"))
+	game_end_controller = _create_controller(preload("res://Controllers/GameEndController.gd"))
 	game_end_controller.name = "GameEndController"
-	health_controller = _create_controller("res://Controllers/HealthController.gd")
+	health_controller = _create_controller(preload("res://Controllers/HealthController.gd"))
 
 	build_controller.initialize(self)
 	wave_controller.initialize(self)
@@ -64,12 +76,12 @@ func _ready():
 	spell_controller = SpellBattleController.new()
 	spell_controller.name = "SpellBattleController"
 	add_child(spell_controller)
-	spell_controller.setup(self, map_node, get_node_or_null("UI/HUD") as Control, false)
+	spell_controller.setup(self, map_node, get_node_or_null("%HUD") as Control, false)
 
 	if GameSession.game_mode == GameConstants.GameMode.RANDOM_MODIFIERS:
 		modifier_hud = preload("res://Systems/ModifierHud.gd").new()
 		add_child(modifier_hud)
-		modifier_hud.setup(false, get_node_or_null("UI/HUD/InfoBar/WaveCapsule"))
+		modifier_hud.setup(false, get_node_or_null("%WaveCapsule"))
 		if is_instance_valid(health_controller):
 			health_controller.update_health(GameSession.base_health)
 
@@ -79,7 +91,7 @@ func _ready():
 
 	InputManager.game_scene = self
 	_path_root = map_node.get_node_or_null("Path")
-	_stats_panel = get_node_or_null("UI/StatsPanel")
+	_stats_panel = get_node_or_null("%StatsPanel")
 	if _stats_panel:
 		_stats_panel.game_scene = self
 
@@ -131,8 +143,7 @@ func _check_modifiers_run_finished() -> void:
 func is_campaign_pause_menu_open() -> bool:
 	return is_instance_valid(campaign_pause_menu) and campaign_pause_menu.visible
 
-func _create_controller(script_path: String) -> Node:
-	var script = load(script_path)
+func _create_controller(script: Script) -> Node:
 	var controller = Node.new()
 	controller.set_script(script)
 	add_child(controller)

@@ -9,6 +9,7 @@ import json
 import re
 import time
 import chat_store as db
+from server_log import slog
 
 SKIN = 'skin:Turret_2T1:promo_star_bunny'
 CODE_RE = re.compile(r'^[A-Z0-9_-]{3,15}$')
@@ -58,7 +59,8 @@ def redeem(uid, code, now=None):
         try:
             db._ensure_profile_row(uid)
         except Exception as exc:
-            print(f"[rewards] профиль не создан: {exc}")
+            slog("rewards", f"redeem L61: {exc}", "WARNING")
+            slog("rewards", f"профиль не создан: {exc}", "ERROR")
         pg = db._MODE == 'postgres'
         conn = db._PG_CONN if pg else db._SQLITE_CONN
         if pg: conn.autocommit=False

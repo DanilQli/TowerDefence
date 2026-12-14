@@ -32,7 +32,7 @@ func initialize(scene):
 
 	# ← ПРОВЕРКА: В PvP_AI режиме логика HP в player_container!
 	if GameSession.game_mode == GameConstants.GameMode.PVP_AI:
-		print("[HealthController] Режим PvP_AI - логика HP в PlayerContainer")
+		Logger.log(Logger.LogLevel.INFO, "[HealthController] Режим PvP_AI - логика HP в PlayerContainer")
 		set_process(false) # Отключаем обработку
 		return
 
@@ -48,7 +48,7 @@ func on_base_damage(damage: int):
 		GameSession.spend_base_health(damage)
 	else:
 		if GameSession.game_mode == GameConstants.GameMode.PVP_AI:
-			print("[HealthController] ⚠️ Вызван on_base_damage в PvP_AI режиме - игнорируем")
+			Logger.log(Logger.LogLevel.INFO, "[HealthController] ⚠️ Вызван on_base_damage в PvP_AI режиме - игнорируем")
 			return
 		var container = main_scene
 
@@ -69,10 +69,10 @@ func on_base_damage(damage: int):
 
 			# ← НЕ показываем деньги AI в UI, только в логах
 			var ai_money = container.get_meta("ai_money") if container.has_meta("ai_money") else 500
-			print("[HealthController] 💰 AI деньги: ", ai_money, " | HP: ", ai_hp)
+			Logger.log(Logger.LogLevel.INFO, "[HealthController] 💰 AI деньги: " + " " + str(ai_money) + " " + " | HP: " + " " + str(ai_hp))
 
 			if ai_hp <= 0:
-				print("[HealthController] ❌ AI проиграл!")
+				Logger.log(Logger.LogLevel.INFO, "[HealthController] ❌ AI проиграл!")
 		else:
 			# ИГРОК КОНТЕЙНЕР: обновляем GameSession
 			GameSession.spend_base_health(damage)
@@ -88,7 +88,7 @@ func on_base_damage(damage: int):
 					m_lbl.text = MathUtils.format_int(int(GameSession.current_money_in_game_session))
 
 			if GameSession.base_health <= 0:
-				print("[HealthController] ❌ Игрок проиграл!")
+				Logger.log(Logger.LogLevel.INFO, "[HealthController] ❌ Игрок проиграл!")
 
 				if GameSession.game_mode != GameConstants.GameMode.CAMPAIGN:
 					main_scene.game_end_controller.end_game()

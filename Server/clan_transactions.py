@@ -13,6 +13,7 @@ import chat_store as db
 import glory_table
 import glory_seasons
 import server_rewards
+from server_log import slog
 
 # Mirror of GameConstants.DATA_TOWER: the catalogue is keyed by the same
 # Turret_N T1 ids and the same rarities the client shows in the shop.
@@ -66,7 +67,8 @@ def _ensure_profile(uid):
     try:
         db._ensure_profile_row(uid)
     except Exception as exc:
-        print(f"[econ] профиль не создан: {exc}")
+        slog("econ", f"_ensure_profile L69: {exc}", "WARNING")
+        slog("econ", f"профиль не создан: {exc}", "ERROR")
 
 
 @contextmanager
@@ -616,6 +618,7 @@ def glory_vip_buy(uid, op_id, now=None):
         db._exec('UPDATE reward_wallets SET diamonds=diamonds-%s,revision=revision+1 WHERE uid=%s', (cost, uid))
         try:
             db._exec('INSERT INTO economy_glory_vip(uid,bought_at,diamonds_paid) VALUES (%s,%s,%s)', (uid, now, cost))
-        except Exception:
+        except Exception as exc:
+            slog("econ", f"glory_vip_buy L620: {exc}", "WARNING")
             raise EconomyError('vip_already_bought')
         return _finish(uid, op_id, fp, {'ok': True, 'vip': True, 'diamonds_paid': cost, 'glory': _glory_state(uid), 'wallet': _snapshot(uid)})

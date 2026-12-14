@@ -1,0 +1,1262 @@
+[
+ {
+  "tscn": "res://Scenes/UI/GameScene.tscn",
+  "node_full": "",
+  "script": "res://Controllers/GameScene.gd",
+  "final": "HUD",
+  "expect": "UI/HUD",
+  "intended": "UI/HUD",
+  "site": "extracted/Controllers/GameScene.gd:79"
+ },
+ {
+  "tscn": "res://Scenes/UI/GameScene.tscn",
+  "node_full": "",
+  "script": "res://Controllers/GameScene.gd",
+  "final": "WaveCapsule",
+  "expect": "UI/HUD/InfoBar/WaveCapsule",
+  "intended": "UI/HUD/InfoBar/WaveCapsule",
+  "site": "extracted/Controllers/GameScene.gd:84"
+ },
+ {
+  "tscn": "res://Scenes/UI/GameScene.tscn",
+  "node_full": "",
+  "script": "res://Controllers/GameScene.gd",
+  "final": "StatsPanel",
+  "expect": "UI/StatsPanel",
+  "intended": "UI/StatsPanel",
+  "site": "extracted/Controllers/GameScene.gd:94"
+ },
+ {
+  "tscn": "res://Scenes/Mobile/TurretMenu_mobile.tscn",
+  "node_full": "",
+  "script": "res://Scenes/Mobile/TurretMenu_mobile.gd",
+  "final": "V",
+  "expect": "V",
+  "intended": "V",
+  "site": "extracted/Scenes/Mobile/TurretMenu_mobile.gd:19"
+ },
+ {
+  "tscn": "res://Scenes/Mobile/TurretMenu_mobile.tscn",
+  "node_full": "",
+  "script": "res://Scenes/Mobile/TurretMenu_mobile.gd",
+  "final": "Up",
+  "expect": "V/HButton/Up",
+  "intended": "V/HButton/Up",
+  "site": "extracted/Scenes/Mobile/TurretMenu_mobile.gd:101"
+ },
+ {
+  "tscn": "res://Scenes/Mobile/TurretMenu_mobile.tscn",
+  "node_full": "",
+  "script": "res://Scenes/Mobile/TurretMenu_mobile.gd",
+  "final": "HStrateg",
+  "expect": "V/HStrateg",
+  "intended": "V/HStrateg",
+  "site": "extracted/Scenes/Mobile/TurretMenu_mobile.gd:186"
+ },
+ {
+  "tscn": "res://Scenes/Mobile/TurretMenu_mobile.tscn",
+  "node_full": "",
+  "script": "res://Scenes/Mobile/TurretMenu_mobile.gd",
+  "final": "V",
+  "expect": "V",
+  "intended": "V",
+  "site": "extracted/Scenes/Mobile/TurretMenu_mobile.gd:204"
+ },
+ {
+  "tscn": "res://Scenes/Mobile/TurretMenu_mobile.tscn",
+  "node_full": "",
+  "script": "res://Scenes/Mobile/TurretMenu_mobile.gd",
+  "final": "V",
+  "expect": "V",
+  "intended": "V",
+  "site": "extracted/Scenes/Mobile/TurretMenu_mobile.gd:215"
+ },
+ {
+  "tscn": "res://Scenes/Mobile/TurretMenu_mobile.tscn",
+  "node_full": "",
+  "script": "res://Scenes/Mobile/TurretMenu_mobile.gd",
+  "final": "NameAndLvl",
+  "expect": "V/NameAndLvl",
+  "intended": "V/NameAndLvl",
+  "site": "extracted/Scenes/Mobile/TurretMenu_mobile.gd:218"
+ },
+ {
+  "tscn": "res://Scenes/Mobile/buy_box_open_mobile.tscn",
+  "node_full": "",
+  "script": "res://Scenes/Mobile/buy_box_open.gd",
+  "final": "VBoxContainer",
+  "expect": "Panel/VBoxContainer/VBoxContainer",
+  "intended": "Panel/VBoxContainer/VBoxContainer",
+  "site": "extracted/Scenes/Mobile/buy_box_open.gd:32"
+ },
+ {
+  "tscn": "res://Scenes/Mobile/buy_box_open_mobile.tscn",
+  "node_full": "",
+  "script": "res://Scenes/Mobile/buy_box_open.gd",
+  "final": "Panel",
+  "expect": "Panel",
+  "intended": "Panel",
+  "site": "extracted/Scenes/Mobile/buy_box_open.gd:34"
+ },
+ {
+  "tscn": "res://Scenes/Mobile/buy_box_open_mobile.tscn",
+  "node_full": "",
+  "script": "res://Scenes/Mobile/buy_box_open.gd",
+  "final": "GlowCanvas",
+  "expect": "Panel/GlowCanvas",
+  "intended": "Panel/GlowCanvas",
+  "site": "extracted/Scenes/Mobile/buy_box_open.gd:36"
+ },
+ {
+  "tscn": "res://Scenes/Mobile/buy_box_open_mobile.tscn",
+  "node_full": "",
+  "script": "res://Scenes/Mobile/buy_box_open.gd",
+  "final": "TextureRect",
+  "expect": "Panel/VBoxContainer/HBoxContainer/TextureRect",
+  "intended": "Panel/VBoxContainer/HBoxContainer/TextureRect",
+  "site": "extracted/Scenes/Mobile/buy_box_open.gd:38"
+ },
+ {
+  "tscn": "res://Scenes/Mobile/buy_box_open_mobile.tscn",
+  "node_full": "",
+  "script": "res://Scenes/Mobile/buy_box_open.gd",
+  "final": "CardOf",
+  "expect": "Panel/VBoxContainer/CardOf",
+  "intended": "Panel/VBoxContainer/CardOf",
+  "site": "extracted/Scenes/Mobile/buy_box_open.gd:40"
+ },
+ {
+  "tscn": "res://Scenes/Mobile/buy_box_open_mobile.tscn",
+  "node_full": "",
+  "script": "res://Scenes/Mobile/buy_box_open.gd",
+  "final": "Button",
+  "expect": "Panel/VBoxContainer/CardOf/Button",
+  "intended": "Panel/VBoxContainer/CardOf/Button",
+  "site": "extracted/Scenes/Mobile/buy_box_open.gd:42"
+ },
+ {
+  "tscn": "res://Scenes/Mobile/buy_box_open_mobile.tscn",
+  "node_full": "",
+  "script": "res://Scenes/Mobile/buy_box_open.gd",
+  "final": "Label",
+  "expect": "Panel/VBoxContainer/CardOf/Button/Label",
+  "intended": "Panel/VBoxContainer/CardOf/Button/Label",
+  "site": "extracted/Scenes/Mobile/buy_box_open.gd:44"
+ },
+ {
+  "tscn": "res://Scenes/Mobile/buy_box_open_mobile.tscn",
+  "node_full": "",
+  "script": "res://Scenes/Mobile/buy_box_open.gd",
+  "final": "CounterBadge",
+  "expect": "Panel/VBoxContainer/HeaderRow/CounterBadge",
+  "intended": "Panel/VBoxContainer/HeaderRow/CounterBadge",
+  "site": "extracted/Scenes/Mobile/buy_box_open.gd:46"
+ },
+ {
+  "tscn": "res://Scenes/Mobile/buy_box_open_mobile.tscn",
+  "node_full": "",
+  "script": "res://Scenes/Mobile/buy_box_open.gd",
+  "final": "CounterLabel",
+  "expect": "Panel/VBoxContainer/HeaderRow/CounterBadge/CounterLabel",
+  "intended": "Panel/VBoxContainer/HeaderRow/CounterBadge/CounterLabel",
+  "site": "extracted/Scenes/Mobile/buy_box_open.gd:48"
+ },
+ {
+  "tscn": "res://Scenes/Mobile/buy_box_open_mobile.tscn",
+  "node_full": "",
+  "script": "res://Scenes/Mobile/buy_box_open.gd",
+  "final": "ClosedHint",
+  "expect": "Panel/VBoxContainer/VBoxContainer/ClosedHint",
+  "intended": "Panel/VBoxContainer/VBoxContainer/ClosedHint",
+  "site": "extracted/Scenes/Mobile/buy_box_open.gd:50"
+ },
+ {
+  "tscn": "res://Scenes/Mobile/buy_box_open_mobile.tscn",
+  "node_full": "",
+  "script": "res://Scenes/Mobile/buy_box_open.gd",
+  "final": "RarityStars",
+  "expect": "Panel/VBoxContainer/VBoxContainer/RarityStars",
+  "intended": "Panel/VBoxContainer/VBoxContainer/RarityStars",
+  "site": "extracted/Scenes/Mobile/buy_box_open.gd:52"
+ },
+ {
+  "tscn": "res://Scenes/Mobile/choose_game_mode_mobile.tscn",
+  "node_full": "",
+  "script": "res://Scenes/Mobile/choose_game_mode_mobile.gd",
+  "final": "ButtonModifiers",
+  "expect": "Panel/VBoxContainer/ButtonModifiers",
+  "intended": null,
+  "site": "extracted/Scenes/Mobile/choose_game_mode_mobile.gd:12"
+ },
+ {
+  "tscn": "res://Scenes/Mobile/daily_tasks_mobile.tscn",
+  "node_full": "",
+  "script": "res://Scenes/Mobile/daily_tasks_mobile.gd",
+  "final": "Panel",
+  "expect": "Panel",
+  "intended": "Panel",
+  "site": "extracted/Scenes/Mobile/daily_tasks_mobile.gd:77"
+ },
+ {
+  "tscn": "res://Scenes/Mobile/daily_tasks_mobile.tscn",
+  "node_full": "",
+  "script": "res://Scenes/Mobile/daily_tasks_mobile.gd",
+  "final": "VBoxContainer",
+  "expect": "Panel/MarginContainer/VBoxContainer/ControlAll/Control3/VBoxContainer",
+  "intended": "Panel/MarginContainer/VBoxContainer/ControlAll/Control3/VBoxContainer",
+  "site": "extracted/Scenes/Mobile/daily_tasks_mobile.gd:313"
+ },
+ {
+  "tscn": "res://Scenes/Mobile/daily_tasks_mobile.tscn",
+  "node_full": "",
+  "script": "res://Scenes/Mobile/daily_tasks_mobile.gd",
+  "final": "Daily",
+  "expect": "Panel/MarginContainer/VBoxContainer/HBoxButton/Daily",
+  "intended": "Panel/MarginContainer/VBoxContainer/HBoxButton/Daily",
+  "site": "extracted/Scenes/Mobile/daily_tasks_mobile.gd:433"
+ },
+ {
+  "tscn": "res://Scenes/Mobile/daily_tasks_mobile.tscn",
+  "node_full": "",
+  "script": "res://Scenes/Mobile/daily_tasks_mobile.gd",
+  "final": "Weekly",
+  "expect": "Panel/MarginContainer/VBoxContainer/HBoxButton/Weekly",
+  "intended": "Panel/MarginContainer/VBoxContainer/HBoxButton/Weekly",
+  "site": "extracted/Scenes/Mobile/daily_tasks_mobile.gd:434"
+ },
+ {
+  "tscn": "res://Scenes/Mobile/daily_tasks_mobile.tscn",
+  "node_full": "",
+  "script": "res://Scenes/Mobile/daily_tasks_mobile.gd",
+  "final": "Career",
+  "expect": "Panel/MarginContainer/VBoxContainer/HBoxButton/Career",
+  "intended": "Panel/MarginContainer/VBoxContainer/HBoxButton/Career",
+  "site": "extracted/Scenes/Mobile/daily_tasks_mobile.gd:435"
+ },
+ {
+  "tscn": "res://Scenes/Mobile/deck_tab.tscn",
+  "node_full": "",
+  "script": "res://Scenes/Mobile/deck_tab.gd",
+  "final": "VBox",
+  "expect": "ScrollContainer/VBox",
+  "intended": "ScrollContainer/VBox",
+  "site": "extracted/Scenes/Mobile/deck_tab.gd:33"
+ },
+ {
+  "tscn": "res://Scenes/Mobile/deck_tab.tscn",
+  "node_full": "",
+  "script": "res://Scenes/Mobile/deck_tab.gd",
+  "final": "VBox",
+  "expect": "ScrollContainer/VBox",
+  "intended": "ScrollContainer/VBox",
+  "site": "extracted/Scenes/Mobile/deck_tab.gd:473"
+ },
+ {
+  "tscn": "res://Scenes/Mobile/details_promotion_mobile.tscn",
+  "node_full": "",
+  "script": "res://Scenes/Mobile/details_promotion_mobile.gd",
+  "final": "Panel",
+  "expect": "Panel",
+  "intended": "Panel",
+  "site": "extracted/Scenes/Mobile/details_promotion_mobile.gd:23"
+ },
+ {
+  "tscn": "res://Scenes/Mobile/details_promotion_mobile.tscn",
+  "node_full": "",
+  "script": "res://Scenes/Mobile/details_promotion_mobile.gd",
+  "final": "Label",
+  "expect": "Panel/VBoxContainer/Header/Label",
+  "intended": "Panel/VBoxContainer/Header/Label",
+  "site": "extracted/Scenes/Mobile/details_promotion_mobile.gd:54"
+ },
+ {
+  "tscn": "res://Scenes/Mobile/details_promotion_mobile.tscn",
+  "node_full": "",
+  "script": "res://Scenes/Mobile/details_promotion_mobile.gd",
+  "final": "ScrollContainer",
+  "expect": "Panel/VBoxContainer/ScrollContainer",
+  "intended": "Panel/VBoxContainer/ScrollContainer",
+  "site": "extracted/Scenes/Mobile/details_promotion_mobile.gd:187"
+ },
+ {
+  "tscn": "res://Scenes/Mobile/info_mastery_mobile.tscn",
+  "node_full": "",
+  "script": "res://Scenes/Mobile/info_mastery_mobile.gd",
+  "final": "Button66",
+  "expect": "UI_panel/MarginContainer62/VBoxContainer63/HBoxContainer64/Button66",
+  "intended": "UI_panel/MarginContainer62/VBoxContainer63/HBoxContainer64/Button66",
+  "site": "extracted/Scenes/Mobile/info_mastery_mobile.gd:31"
+ },
+ {
+  "tscn": "res://Scenes/Mobile/info_mastery_mobile.tscn",
+  "node_full": "",
+  "script": "res://Scenes/Mobile/info_mastery_mobile.gd",
+  "final": "Label79",
+  "expect": "UI_panel/MarginContainer62/VBoxContainer63/ScrollContainer67/VBoxContainer68/PanelContainer75/MarginContainer76/VBoxContainer77/Label79",
+  "intended": "UI_panel/MarginContainer62/VBoxContainer63/ScrollContainer67/VBoxContainer68/PanelContainer75/MarginContainer76/VBoxContainer77/Label79",
+  "site": "extracted/Scenes/Mobile/info_mastery_mobile.gd:96"
+ },
+ {
+  "tscn": "res://Scenes/Mobile/Menu_mobile.tscn",
+  "node_full": "",
+  "script": "res://Scenes/Mobile/menu_mobile.gd",
+  "final": "SideButtons",
+  "expect": "ContentArea/TabBattle/SideButtons",
+  "intended": "ContentArea/TabBattle/SideButtons",
+  "site": "extracted/Scenes/Mobile/menu_mobile.gd:160"
+ },
+ {
+  "tscn": "res://Scenes/Mobile/Menu_mobile.tscn",
+  "node_full": "",
+  "script": "res://Scenes/Mobile/menu_mobile.gd",
+  "final": "MoneyPill",
+  "expect": "TopBar/VBox/ResourcesGroup/MoneyPill",
+  "intended": "TopBar/VBox/ResourcesGroup/MoneyPill",
+  "site": "extracted/Scenes/Mobile/menu_mobile.gd:354"
+ },
+ {
+  "tscn": "res://Scenes/Mobile/Menu_mobile.tscn",
+  "node_full": "",
+  "script": "res://Scenes/Mobile/menu_mobile.gd",
+  "final": "DiamondPill",
+  "expect": "TopBar/VBox/ResourcesGroup/DiamondPill",
+  "intended": "TopBar/VBox/ResourcesGroup/DiamondPill",
+  "site": "extracted/Scenes/Mobile/menu_mobile.gd:355"
+ },
+ {
+  "tscn": "res://Scenes/Mobile/Menu_mobile.tscn",
+  "node_full": "",
+  "script": "res://Scenes/Mobile/menu_mobile.gd",
+  "final": "CritPill",
+  "expect": "TopBar/VBox/ResourcesGroup/CritPill",
+  "intended": "TopBar/VBox/ResourcesGroup/CritPill",
+  "site": "extracted/Scenes/Mobile/menu_mobile.gd:356"
+ },
+ {
+  "tscn": "res://Scenes/Mobile/Menu_mobile.tscn",
+  "node_full": "",
+  "script": "res://Scenes/Mobile/menu_mobile.gd",
+  "final": "DiamondPill",
+  "expect": "TopBar/VBox/ResourcesGroup/DiamondPill",
+  "intended": "TopBar/VBox/ResourcesGroup/DiamondPill",
+  "site": "extracted/Scenes/Mobile/menu_mobile.gd:565"
+ },
+ {
+  "tscn": "res://Scenes/Mobile/panel_promotion_mobile.tscn",
+  "node_full": "",
+  "script": "res://Scenes/Mobile/panel_promotion_mobile.gd",
+  "final": "HBoxContainer2",
+  "expect": "HBoxContainer2",
+  "intended": "HBoxContainer2",
+  "site": "extracted/Scenes/Mobile/panel_promotion_mobile.gd:34"
+ },
+ {
+  "tscn": "res://Scenes/Mobile/panel_promotion_mobile.tscn",
+  "node_full": "",
+  "script": "res://Scenes/Mobile/panel_promotion_mobile.gd",
+  "final": "ColorRect",
+  "expect": "ColorRect",
+  "intended": "ColorRect",
+  "site": "extracted/Scenes/Mobile/panel_promotion_mobile.gd:35"
+ },
+ {
+  "tscn": "res://Scenes/Mobile/panel_promotion_mobile.tscn",
+  "node_full": "",
+  "script": "res://Scenes/Mobile/panel_promotion_mobile.gd",
+  "final": "ColorRect2",
+  "expect": "ColorRect2",
+  "intended": "ColorRect2",
+  "site": "extracted/Scenes/Mobile/panel_promotion_mobile.gd:36"
+ },
+ {
+  "tscn": "res://Scenes/Mobile/panel_promotion_mobile.tscn",
+  "node_full": "",
+  "script": "res://Scenes/Mobile/panel_promotion_mobile.gd",
+  "final": "HBoxContainer2",
+  "expect": "HBoxContainer2",
+  "intended": "HBoxContainer2",
+  "site": "extracted/Scenes/Mobile/panel_promotion_mobile.gd:85"
+ },
+ {
+  "tscn": "res://Scenes/Mobile/promo_tab.tscn",
+  "node_full": "",
+  "script": "res://Scenes/Mobile/promo_tab.gd",
+  "final": "Header",
+  "expect": "VBoxContainer/Header",
+  "intended": "VBoxContainer/Header",
+  "site": "extracted/Scenes/Mobile/promo_tab.gd:42"
+ },
+ {
+  "tscn": "res://Scenes/Mobile/promotion_level_mobile.tscn",
+  "node_full": "",
+  "script": "res://Scenes/Mobile/promotion_level_mobile.gd",
+  "final": "ScrollContainer",
+  "expect": "VBoxContainer/Panel/VBoxContainer/ScrollContainer",
+  "intended": "VBoxContainer/Panel/VBoxContainer/ScrollContainer",
+  "site": "extracted/Scenes/Mobile/promotion_level_mobile.gd:233"
+ },
+ {
+  "tscn": "res://Scenes/Mobile/promotion_level_mobile.tscn",
+  "node_full": "",
+  "script": "res://Scenes/Mobile/promotion_level_mobile.gd",
+  "final": "ScrollContainer",
+  "expect": "VBoxContainer/Panel/VBoxContainer/ScrollContainer",
+  "intended": "VBoxContainer/Panel/VBoxContainer/ScrollContainer",
+  "site": "extracted/Scenes/Mobile/promotion_level_mobile.gd:305"
+ },
+ {
+  "tscn": "res://Scenes/Mobile/info_buy_card_mobile.tscn",
+  "node_full": "",
+  "script": "res://Scenes/Mobile/task_info_dialog_mobile.gd",
+  "final": "Dimmer",
+  "expect": "Dimmer",
+  "intended": "Dimmer",
+  "site": "extracted/Scenes/Mobile/task_info_dialog_mobile.gd:9"
+ },
+ {
+  "tscn": "res://Scenes/Mobile/info_buy_card_mobile.tscn",
+  "node_full": "",
+  "script": "res://Scenes/Mobile/task_info_dialog_mobile.gd",
+  "final": "Close",
+  "expect": "Panel/Close",
+  "intended": "Panel/Close",
+  "site": "extracted/Scenes/Mobile/task_info_dialog_mobile.gd:13"
+ },
+ {
+  "tscn": "res://Scenes/Mobile/info_buy_card_mobile.tscn",
+  "node_full": "",
+  "script": "res://Scenes/Mobile/task_info_dialog_mobile.gd",
+  "final": "Panel",
+  "expect": "Panel",
+  "intended": "Panel",
+  "site": "extracted/Scenes/Mobile/task_info_dialog_mobile.gd:33"
+ },
+ {
+  "tscn": "res://Scenes/Mobile/tasks_panel_daily_mobile.tscn",
+  "node_full": "",
+  "script": "res://Scenes/Mobile/tasks_panel_daily_mobile.gd",
+  "final": "Button",
+  "expect": "HBoxContainer/VBoxContainer/HBoxContainer/Button",
+  "intended": "HBoxContainer/VBoxContainer/HBoxContainer/Button",
+  "site": "extracted/Scenes/Mobile/tasks_panel_daily_mobile.gd:161"
+ },
+ {
+  "tscn": "res://Scenes/Mobile/turret_max_choose.tscn",
+  "node_full": "",
+  "script": "res://Scenes/Mobile/turret_max_choose.gd",
+  "final": "TextureRect",
+  "expect": "VBoxContainer/TextureRect",
+  "intended": "VBoxContainer/TextureRect",
+  "site": "extracted/Scenes/Mobile/turret_max_choose.gd:108"
+ },
+ {
+  "tscn": "res://Scenes/Mobile/turret_menu_shop_mobile.tscn",
+  "node_full": "",
+  "script": "res://Scenes/Mobile/turret_menu_shop_mobile.gd",
+  "final": "Button8",
+  "expect": "UI_panel/MarginContainer4/VBoxContainer5/HBoxContainer6/Button8",
+  "intended": "UI_panel/MarginContainer4/VBoxContainer5/HBoxContainer6/Button8",
+  "site": "extracted/Scenes/Mobile/turret_menu_shop_mobile.gd:12"
+ },
+ {
+  "tscn": "res://Scenes/Mobile/turret_menu_shop_mobile.tscn",
+  "node_full": "",
+  "script": "res://Scenes/Mobile/turret_menu_shop_mobile.gd",
+  "final": "Button35",
+  "expect": "UI_panel/MarginContainer4/VBoxContainer5/UI_scroll/UI_content/PanelContainer30/MarginContainer31/VBoxContainer32/HBoxContainer33/Button35",
+  "intended": "UI_panel/MarginContainer4/VBoxContainer5/UI_scroll/UI_content/PanelContainer30/MarginContainer31/VBoxContainer32/HBoxContainer33/Button35",
+  "site": "extracted/Scenes/Mobile/turret_menu_shop_mobile.gd:22"
+ },
+ {
+  "tscn": "res://Scenes/Mobile/GameScene_mobile.tscn",
+  "node_full": "",
+  "script": "res://Scenes/Mobile/Controllers/game_scene_mobile.gd",
+  "final": "HUD",
+  "expect": "UI/HUD",
+  "intended": "UI/HUD",
+  "site": "extracted/Scenes/Mobile/Controllers/game_scene_mobile.gd:102"
+ },
+ {
+  "tscn": "res://Scenes/Mobile/GameScene_mobile.tscn",
+  "node_full": "",
+  "script": "res://Scenes/Mobile/Controllers/game_scene_mobile.gd",
+  "final": "StatsPanel",
+  "expect": "UI/StatsPanel",
+  "intended": "UI/StatsPanel",
+  "site": "extracted/Scenes/Mobile/Controllers/game_scene_mobile.gd:118"
+ },
+ {
+  "tscn": "res://Scenes/Mobile/GameScene_mobile.tscn",
+  "node_full": "",
+  "script": "res://Scenes/Mobile/Controllers/game_scene_mobile.gd",
+  "final": "UI",
+  "expect": "UI",
+  "intended": "UI",
+  "site": "extracted/Scenes/Mobile/Controllers/game_scene_mobile.gd:166"
+ },
+ {
+  "tscn": "res://Scenes/Mobile/GameScene_mobile.tscn",
+  "node_full": "",
+  "script": "res://Scenes/Mobile/Controllers/game_scene_mobile.gd",
+  "final": "InfoBar",
+  "expect": "UI/HUD/InfoBar",
+  "intended": "UI/HUD/InfoBar",
+  "site": "extracted/Scenes/Mobile/Controllers/game_scene_mobile.gd:200"
+ },
+ {
+  "tscn": "res://Scenes/Mobile/GameScene_mobile.tscn",
+  "node_full": "",
+  "script": "res://Scenes/Mobile/Controllers/game_scene_mobile.gd",
+  "final": "GameControl",
+  "expect": "UI/HUD/GameControl",
+  "intended": "UI/HUD/GameControl",
+  "site": "extracted/Scenes/Mobile/Controllers/game_scene_mobile.gd:204"
+ },
+ {
+  "tscn": "res://Scenes/Mobile/GameScene_mobile.tscn",
+  "node_full": "",
+  "script": "res://Scenes/Mobile/Controllers/game_scene_mobile.gd",
+  "final": "BuildDockPanel",
+  "expect": "UI/HUD/BuildDockPanel",
+  "intended": "UI/HUD/BuildDockPanel",
+  "site": "extracted/Scenes/Mobile/Controllers/game_scene_mobile.gd:208"
+ },
+ {
+  "tscn": "res://Scenes/Mobile/GameScene_mobile.tscn",
+  "node_full": "",
+  "script": "res://Scenes/Mobile/Controllers/game_scene_mobile.gd",
+  "final": "BuldBar",
+  "expect": "UI/HUD/BuldBar",
+  "intended": "UI/HUD/BuldBar",
+  "site": "extracted/Scenes/Mobile/Controllers/game_scene_mobile.gd:212"
+ },
+ {
+  "tscn": "res://Scenes/SupportScenes/TurretMenu.tscn",
+  "node_full": "",
+  "script": "res://Scenes/SupportScenes/TurretMenu.gd",
+  "final": "V",
+  "expect": "V",
+  "intended": "V",
+  "site": "extracted/Scenes/SupportScenes/TurretMenu.gd:21"
+ },
+ {
+  "tscn": "res://Scenes/SupportScenes/TurretMenu.tscn",
+  "node_full": "",
+  "script": "res://Scenes/SupportScenes/TurretMenu.gd",
+  "final": "Up",
+  "expect": "V/HButton/Up",
+  "intended": "V/HButton/Up",
+  "site": "extracted/Scenes/SupportScenes/TurretMenu.gd:51"
+ },
+ {
+  "tscn": "res://Scenes/SupportScenes/TurretMenu.tscn",
+  "node_full": "",
+  "script": "res://Scenes/SupportScenes/TurretMenu.gd",
+  "final": "HButton",
+  "expect": "V/HButton",
+  "intended": "V/HButton",
+  "site": "extracted/Scenes/SupportScenes/TurretMenu.gd:120"
+ },
+ {
+  "tscn": "res://Scenes/SupportScenes/TurretMenu.tscn",
+  "node_full": "",
+  "script": "res://Scenes/SupportScenes/TurretMenu.gd",
+  "final": "Lvl",
+  "expect": "V/NameAndLvl/Lvl",
+  "intended": "V/NameAndLvl/Lvl",
+  "site": "extracted/Scenes/SupportScenes/TurretMenu.gd:159"
+ },
+ {
+  "tscn": "res://Scenes/SupportScenes/TurretMenu.tscn",
+  "node_full": "",
+  "script": "res://Scenes/SupportScenes/TurretMenu.gd",
+  "final": "HButton",
+  "expect": "V/HButton",
+  "intended": "V/HButton",
+  "site": "extracted/Scenes/SupportScenes/TurretMenu.gd:173"
+ },
+ {
+  "tscn": "res://Scenes/SupportScenes/TurretMenu.tscn",
+  "node_full": "",
+  "script": "res://Scenes/SupportScenes/TurretMenu.gd",
+  "final": "V",
+  "expect": "V",
+  "intended": "V",
+  "site": "extracted/Scenes/SupportScenes/TurretMenu.gd:191"
+ },
+ {
+  "tscn": "res://Scenes/SupportScenes/TurretMenu.tscn",
+  "node_full": "",
+  "script": "res://Scenes/SupportScenes/TurretMenu.gd",
+  "final": "V",
+  "expect": "V",
+  "intended": "V",
+  "site": "extracted/Scenes/SupportScenes/TurretMenu.gd:203"
+ },
+ {
+  "tscn": "res://Scenes/SupportScenes/TurretMenu.tscn",
+  "node_full": "",
+  "script": "res://Scenes/SupportScenes/TurretMenu.gd",
+  "final": "NameAndLvl",
+  "expect": "V/NameAndLvl",
+  "intended": "V/NameAndLvl",
+  "site": "extracted/Scenes/SupportScenes/TurretMenu.gd:206"
+ },
+ {
+  "tscn": "res://Scenes/SupportScenes/buy_box_open.tscn",
+  "node_full": "",
+  "script": "res://Scenes/SupportScenes/buy_box_open.gd",
+  "final": "VBoxContainer",
+  "expect": "Panel/VBoxContainer/VBoxContainer",
+  "intended": "Panel/VBoxContainer/VBoxContainer",
+  "site": "extracted/Scenes/SupportScenes/buy_box_open.gd:31"
+ },
+ {
+  "tscn": "res://Scenes/SupportScenes/buy_box_open.tscn",
+  "node_full": "",
+  "script": "res://Scenes/SupportScenes/buy_box_open.gd",
+  "final": "Panel",
+  "expect": "Panel",
+  "intended": "Panel",
+  "site": "extracted/Scenes/SupportScenes/buy_box_open.gd:33"
+ },
+ {
+  "tscn": "res://Scenes/SupportScenes/buy_box_open.tscn",
+  "node_full": "",
+  "script": "res://Scenes/SupportScenes/buy_box_open.gd",
+  "final": "GlowCanvas",
+  "expect": "Panel/GlowCanvas",
+  "intended": "Panel/GlowCanvas",
+  "site": "extracted/Scenes/SupportScenes/buy_box_open.gd:35"
+ },
+ {
+  "tscn": "res://Scenes/SupportScenes/buy_box_open.tscn",
+  "node_full": "",
+  "script": "res://Scenes/SupportScenes/buy_box_open.gd",
+  "final": "TextureRect",
+  "expect": "Panel/VBoxContainer/HBoxContainer/TextureRect",
+  "intended": "Panel/VBoxContainer/HBoxContainer/TextureRect",
+  "site": "extracted/Scenes/SupportScenes/buy_box_open.gd:37"
+ },
+ {
+  "tscn": "res://Scenes/SupportScenes/buy_box_open.tscn",
+  "node_full": "",
+  "script": "res://Scenes/SupportScenes/buy_box_open.gd",
+  "final": "CardOf",
+  "expect": "Panel/VBoxContainer/CardOf",
+  "intended": "Panel/VBoxContainer/CardOf",
+  "site": "extracted/Scenes/SupportScenes/buy_box_open.gd:39"
+ },
+ {
+  "tscn": "res://Scenes/SupportScenes/buy_box_open.tscn",
+  "node_full": "",
+  "script": "res://Scenes/SupportScenes/buy_box_open.gd",
+  "final": "Button",
+  "expect": "Panel/VBoxContainer/CardOf/Button",
+  "intended": "Panel/VBoxContainer/CardOf/Button",
+  "site": "extracted/Scenes/SupportScenes/buy_box_open.gd:41"
+ },
+ {
+  "tscn": "res://Scenes/SupportScenes/buy_box_open.tscn",
+  "node_full": "",
+  "script": "res://Scenes/SupportScenes/buy_box_open.gd",
+  "final": "Label",
+  "expect": "Panel/VBoxContainer/CardOf/Button/Label",
+  "intended": "Panel/VBoxContainer/CardOf/Button/Label",
+  "site": "extracted/Scenes/SupportScenes/buy_box_open.gd:43"
+ },
+ {
+  "tscn": "res://Scenes/SupportScenes/buy_box_open.tscn",
+  "node_full": "",
+  "script": "res://Scenes/SupportScenes/buy_box_open.gd",
+  "final": "CounterBadge",
+  "expect": "Panel/VBoxContainer/HeaderRow/CounterBadge",
+  "intended": "Panel/VBoxContainer/HeaderRow/CounterBadge",
+  "site": "extracted/Scenes/SupportScenes/buy_box_open.gd:45"
+ },
+ {
+  "tscn": "res://Scenes/SupportScenes/buy_box_open.tscn",
+  "node_full": "",
+  "script": "res://Scenes/SupportScenes/buy_box_open.gd",
+  "final": "CounterLabel",
+  "expect": "Panel/VBoxContainer/HeaderRow/CounterBadge/CounterLabel",
+  "intended": "Panel/VBoxContainer/HeaderRow/CounterBadge/CounterLabel",
+  "site": "extracted/Scenes/SupportScenes/buy_box_open.gd:47"
+ },
+ {
+  "tscn": "res://Scenes/SupportScenes/buy_box_open.tscn",
+  "node_full": "",
+  "script": "res://Scenes/SupportScenes/buy_box_open.gd",
+  "final": "ClosedHint",
+  "expect": "Panel/VBoxContainer/VBoxContainer/ClosedHint",
+  "intended": "Panel/VBoxContainer/VBoxContainer/ClosedHint",
+  "site": "extracted/Scenes/SupportScenes/buy_box_open.gd:49"
+ },
+ {
+  "tscn": "res://Scenes/SupportScenes/buy_box_open.tscn",
+  "node_full": "",
+  "script": "res://Scenes/SupportScenes/buy_box_open.gd",
+  "final": "RarityStars",
+  "expect": "Panel/VBoxContainer/VBoxContainer/RarityStars",
+  "intended": "Panel/VBoxContainer/VBoxContainer/RarityStars",
+  "site": "extracted/Scenes/SupportScenes/buy_box_open.gd:51"
+ },
+ {
+  "tscn": "res://Scenes/SupportScenes/choose_game_mode.tscn",
+  "node_full": "",
+  "script": "res://Scenes/SupportScenes/choose_game_mode.gd",
+  "final": "ButtonModifiers",
+  "expect": "Panel/HBoxContainer/ButtonModifiers",
+  "intended": null,
+  "site": "extracted/Scenes/SupportScenes/choose_game_mode.gd:8"
+ },
+ {
+  "tscn": "res://Scenes/SupportScenes/daily_tasks.tscn",
+  "node_full": "",
+  "script": "res://Scenes/SupportScenes/daily_tasks.gd",
+  "final": "Panel",
+  "expect": "Panel",
+  "intended": "Panel",
+  "site": "extracted/Scenes/SupportScenes/daily_tasks.gd:69"
+ },
+ {
+  "tscn": "res://Scenes/SupportScenes/daily_tasks.tscn",
+  "node_full": "",
+  "script": "res://Scenes/SupportScenes/daily_tasks.gd",
+  "final": "VBoxContainer",
+  "expect": "Panel/MarginContainer/VBoxContainer/ControlAll/Control3/VBoxContainer",
+  "intended": "Panel/MarginContainer/VBoxContainer/ControlAll/Control3/VBoxContainer",
+  "site": "extracted/Scenes/SupportScenes/daily_tasks.gd:304"
+ },
+ {
+  "tscn": "res://Scenes/SupportScenes/daily_tasks.tscn",
+  "node_full": "",
+  "script": "res://Scenes/SupportScenes/daily_tasks.gd",
+  "final": "Daily",
+  "expect": "Panel/MarginContainer/VBoxContainer/HBoxButton/Daily",
+  "intended": "Panel/MarginContainer/VBoxContainer/HBoxButton/Daily",
+  "site": "extracted/Scenes/SupportScenes/daily_tasks.gd:430"
+ },
+ {
+  "tscn": "res://Scenes/SupportScenes/daily_tasks.tscn",
+  "node_full": "",
+  "script": "res://Scenes/SupportScenes/daily_tasks.gd",
+  "final": "Weekly",
+  "expect": "Panel/MarginContainer/VBoxContainer/HBoxButton/Weekly",
+  "intended": "Panel/MarginContainer/VBoxContainer/HBoxButton/Weekly",
+  "site": "extracted/Scenes/SupportScenes/daily_tasks.gd:431"
+ },
+ {
+  "tscn": "res://Scenes/SupportScenes/daily_tasks.tscn",
+  "node_full": "",
+  "script": "res://Scenes/SupportScenes/daily_tasks.gd",
+  "final": "Career",
+  "expect": "Panel/MarginContainer/VBoxContainer/HBoxButton/Career",
+  "intended": "Panel/MarginContainer/VBoxContainer/HBoxButton/Career",
+  "site": "extracted/Scenes/SupportScenes/daily_tasks.gd:432"
+ },
+ {
+  "tscn": "res://Scenes/SupportScenes/info_mastery.tscn",
+  "node_full": "",
+  "script": "res://Scenes/SupportScenes/info_mastery.gd",
+  "final": "Label79",
+  "expect": "UI_panel/MarginContainer62/VBoxContainer63/ScrollContainer67/VBoxContainer68/PanelContainer75/MarginContainer76/VBoxContainer77/Label79",
+  "intended": "UI_panel/MarginContainer62/VBoxContainer63/ScrollContainer67/VBoxContainer68/PanelContainer75/MarginContainer76/VBoxContainer77/Label79",
+  "site": "extracted/Scenes/SupportScenes/info_mastery.gd:77"
+ },
+ {
+  "tscn": "res://Scenes/SupportScenes/promotion.tscn",
+  "node_full": "",
+  "script": "res://Scenes/SupportScenes/promotion.gd",
+  "final": "TextureButton",
+  "expect": "VBoxContainer/Panel/VBoxContainer/HBoxContainerLevel/TextureButton",
+  "intended": "VBoxContainer/Panel/VBoxContainer/HBoxContainerLevel/TextureButton",
+  "site": "extracted/Scenes/SupportScenes/promotion.gd:41"
+ },
+ {
+  "tscn": "res://Scenes/SupportScenes/promotion_level.tscn",
+  "node_full": "",
+  "script": "res://Scenes/SupportScenes/promotion_level.gd",
+  "final": "ScrollContainer",
+  "expect": "VBoxContainer/Panel/VBoxContainer/ScrollContainer",
+  "intended": "VBoxContainer/Panel/VBoxContainer/ScrollContainer",
+  "site": "extracted/Scenes/SupportScenes/promotion_level.gd:131"
+ },
+ {
+  "tscn": "res://Scenes/SupportScenes/promotion_level.tscn",
+  "node_full": "",
+  "script": "res://Scenes/SupportScenes/promotion_level.gd",
+  "final": "ScrollContainer",
+  "expect": "VBoxContainer/Panel/VBoxContainer/ScrollContainer",
+  "intended": "VBoxContainer/Panel/VBoxContainer/ScrollContainer",
+  "site": "extracted/Scenes/SupportScenes/promotion_level.gd:163"
+ },
+ {
+  "tscn": "res://Scenes/SupportScenes/shop.tscn",
+  "node_full": "",
+  "script": "res://Scenes/SupportScenes/shop.gd",
+  "final": "ButArmanent",
+  "expect": "VBoxContainer/Panel/VBoxContainer/HBoxContainer/ButArmanent",
+  "intended": "VBoxContainer/Panel/VBoxContainer/HBoxContainer/ButArmanent",
+  "site": "extracted/Scenes/SupportScenes/shop.gd:50"
+ },
+ {
+  "tscn": "res://Scenes/SupportScenes/shop.tscn",
+  "node_full": "",
+  "script": "res://Scenes/SupportScenes/shop.gd",
+  "final": "ButShop",
+  "expect": "VBoxContainer/Panel/VBoxContainer/HBoxContainer/ButShop",
+  "intended": "VBoxContainer/Panel/VBoxContainer/HBoxContainer/ButShop",
+  "site": "extracted/Scenes/SupportScenes/shop.gd:51"
+ },
+ {
+  "tscn": "res://Scenes/SupportScenes/shop.tscn",
+  "node_full": "",
+  "script": "res://Scenes/SupportScenes/shop.gd",
+  "final": "Close",
+  "expect": "VBoxContainer/Panel/VBoxContainer/HBoxContainer/Close",
+  "intended": "VBoxContainer/Panel/VBoxContainer/HBoxContainer/Close",
+  "site": "extracted/Scenes/SupportScenes/shop.gd:52"
+ },
+ {
+  "tscn": "res://Scenes/SupportScenes/shop.tscn",
+  "node_full": "",
+  "script": "res://Scenes/SupportScenes/shop.gd",
+  "final": "ButSkins",
+  "expect": "VBoxContainer/Panel/VBoxContainer/HBoxContainer/ButSkins",
+  "intended": "VBoxContainer/Panel/VBoxContainer/HBoxContainer/ButSkins",
+  "site": "extracted/Scenes/SupportScenes/shop.gd:53"
+ },
+ {
+  "tscn": "res://Scenes/SupportScenes/info_buy_card.tscn",
+  "node_full": "",
+  "script": "res://Scenes/SupportScenes/task_info_dialog.gd",
+  "final": "Dimmer",
+  "expect": "Dimmer",
+  "intended": "Dimmer",
+  "site": "extracted/Scenes/SupportScenes/task_info_dialog.gd:6"
+ },
+ {
+  "tscn": "res://Scenes/SupportScenes/info_buy_card.tscn",
+  "node_full": "",
+  "script": "res://Scenes/SupportScenes/task_info_dialog.gd",
+  "final": "Close",
+  "expect": "Panel/Close",
+  "intended": "Panel/Close",
+  "site": "extracted/Scenes/SupportScenes/task_info_dialog.gd:10"
+ },
+ {
+  "tscn": "res://Scenes/SupportScenes/info_buy_card.tscn",
+  "node_full": "",
+  "script": "res://Scenes/SupportScenes/task_info_dialog.gd",
+  "final": "Panel",
+  "expect": "Panel",
+  "intended": "Panel",
+  "site": "extracted/Scenes/SupportScenes/task_info_dialog.gd:20"
+ },
+ {
+  "tscn": "res://Scenes/SupportScenes/tasks_panel_daily.tscn",
+  "node_full": "",
+  "script": "res://Scenes/SupportScenes/tasks_panel_daily.gd",
+  "final": "Button",
+  "expect": "HBoxContainer/VBoxContainer/HBoxContainer/Button",
+  "intended": "HBoxContainer/VBoxContainer/HBoxContainer/Button",
+  "site": "extracted/Scenes/SupportScenes/tasks_panel_daily.gd:105"
+ },
+ {
+  "tscn": "res://Scenes/SupportScenes/turret_max.tscn",
+  "node_full": "",
+  "script": "res://Scenes/SupportScenes/turret_max.gd",
+  "final": "WellBg",
+  "expect": "VBoxContainer/TextureRect/WellBg",
+  "intended": "VBoxContainer/TextureRect/WellBg",
+  "site": "extracted/Scenes/SupportScenes/turret_max.gd:41"
+ },
+ {
+  "tscn": "res://Scenes/SupportScenes/turret_max.tscn",
+  "node_full": "",
+  "script": "res://Scenes/SupportScenes/turret_max.gd",
+  "final": "Button",
+  "expect": "VBoxContainer/Button",
+  "intended": "VBoxContainer/Button",
+  "site": "extracted/Scenes/SupportScenes/turret_max.gd:178"
+ },
+ {
+  "tscn": "res://Scenes/Turrets/Turret_2T1.tscn",
+  "node_full": "",
+  "script": "res://Scenes/Turrets/AreaTower.gd",
+  "final": "Panel",
+  "expect": "Panel",
+  "intended": "Panel",
+  "site": "extracted/Scenes/Turrets/AreaTower.gd:221"
+ },
+ {
+  "tscn": "res://Scenes/Turrets/Turret_2T1.tscn",
+  "node_full": "",
+  "script": "res://Scenes/Turrets/AreaTower.gd",
+  "final": "Label",
+  "expect": "Panel/Label",
+  "intended": "Panel/Label",
+  "site": "extracted/Scenes/Turrets/AreaTower.gd:222"
+ },
+ {
+  "tscn": "res://Scenes/Turrets/Turret_14T1.tscn",
+  "node_full": "",
+  "script": "res://Scenes/Turrets/ChakramTower.gd",
+  "final": "CollisionShape2D",
+  "expect": "Range/CollisionShape2D",
+  "intended": "Range/CollisionShape2D",
+  "site": "extracted/Scenes/Turrets/ChakramTower.gd:100"
+ },
+ {
+  "tscn": "res://Scenes/Turrets/Turret_14T1.tscn",
+  "node_full": "",
+  "script": "res://Scenes/Turrets/ChakramTower.gd",
+  "final": "CollisionShape2D",
+  "expect": "Range/CollisionShape2D",
+  "intended": "Range/CollisionShape2D",
+  "site": "extracted/Scenes/Turrets/ChakramTower.gd:106"
+ },
+ {
+  "tscn": "res://Scenes/Turrets/Turret_14T1.tscn",
+  "node_full": "",
+  "script": "res://Scenes/Turrets/ChakramTower.gd",
+  "final": "AnimationPlayer",
+  "expect": "AnimationPlayer",
+  "intended": "AnimationPlayer",
+  "site": "extracted/Scenes/Turrets/ChakramTower.gd:223"
+ },
+ {
+  "tscn": "res://Scenes/Turrets/Drone.tscn",
+  "node_full": "",
+  "script": "res://Scenes/Turrets/Drone.gd",
+  "final": "Turret",
+  "expect": "Turret",
+  "intended": "Turret",
+  "site": "extracted/Scenes/Turrets/Drone.gd:35"
+ },
+ {
+  "tscn": "res://Scenes/Turrets/Drone.tscn",
+  "node_full": "",
+  "script": "res://Scenes/Turrets/Drone.gd",
+  "final": "Turret",
+  "expect": "Turret",
+  "intended": "Turret",
+  "site": "extracted/Scenes/Turrets/Drone.gd:75"
+ },
+ {
+  "tscn": "res://Scenes/Turrets/Turret_20T1.tscn",
+  "node_full": "",
+  "script": "res://Scenes/Turrets/EchoarchiveTower.gd",
+  "final": "AnimationPlayer",
+  "expect": "AnimationPlayer",
+  "intended": "AnimationPlayer",
+  "site": "extracted/Scenes/Turrets/EchoarchiveTower.gd:135"
+ },
+ {
+  "tscn": "res://Scenes/Turrets/Turret_20T1.tscn",
+  "node_full": "",
+  "script": "res://Scenes/Turrets/EchoarchiveTower.gd",
+  "final": "CollisionShape2D",
+  "expect": "Range/CollisionShape2D",
+  "intended": "Range/CollisionShape2D",
+  "site": "extracted/Scenes/Turrets/EchoarchiveTower.gd:209"
+ },
+ {
+  "tscn": "res://Scenes/Turrets/Turret_20T1.tscn",
+  "node_full": "",
+  "script": "res://Scenes/Turrets/EchoarchiveTower.gd",
+  "final": "AnimationPlayer",
+  "expect": "AnimationPlayer",
+  "intended": "AnimationPlayer",
+  "site": "extracted/Scenes/Turrets/EchoarchiveTower.gd:291"
+ },
+ {
+  "tscn": "res://Scenes/Turrets/Turret_16T1.tscn",
+  "node_full": "",
+  "script": "res://Scenes/Turrets/FlamethrowerTower.gd",
+  "final": "CollisionShape2D",
+  "expect": "Range/CollisionShape2D",
+  "intended": "Range/CollisionShape2D",
+  "site": "extracted/Scenes/Turrets/FlamethrowerTower.gd:104"
+ },
+ {
+  "tscn": "res://Scenes/Turrets/Turret_16T1.tscn",
+  "node_full": "",
+  "script": "res://Scenes/Turrets/FlamethrowerTower.gd",
+  "final": "CollisionShape2D",
+  "expect": "Range/CollisionShape2D",
+  "intended": "Range/CollisionShape2D",
+  "site": "extracted/Scenes/Turrets/FlamethrowerTower.gd:183"
+ },
+ {
+  "tscn": "res://Scenes/Turrets/Turret_9T1.tscn",
+  "node_full": "",
+  "script": "res://Scenes/Turrets/HangmanTower.gd",
+  "final": "CollisionShape2D",
+  "expect": "Range/CollisionShape2D",
+  "intended": "Range/CollisionShape2D",
+  "site": "extracted/Scenes/Turrets/HangmanTower.gd:110"
+ },
+ {
+  "tscn": "res://Scenes/Turrets/Turret_13T1.tscn",
+  "node_full": "",
+  "script": "res://Scenes/Turrets/LaserPrismTower.gd",
+  "final": "CollisionShape2D",
+  "expect": "Range/CollisionShape2D",
+  "intended": "Range/CollisionShape2D",
+  "site": "extracted/Scenes/Turrets/LaserPrismTower.gd:89"
+ },
+ {
+  "tscn": "res://Scenes/Turrets/Turret_13T1.tscn",
+  "node_full": "",
+  "script": "res://Scenes/Turrets/LaserPrismTower.gd",
+  "final": "CollisionShape2D",
+  "expect": "Range/CollisionShape2D",
+  "intended": "Range/CollisionShape2D",
+  "site": "extracted/Scenes/Turrets/LaserPrismTower.gd:200"
+ },
+ {
+  "tscn": "res://Scenes/Turrets/Turret_15T1.tscn",
+  "node_full": "",
+  "script": "res://Scenes/Turrets/MimicTower.gd",
+  "final": "AnimationPlayer",
+  "expect": "AnimationPlayer",
+  "intended": "AnimationPlayer",
+  "site": "extracted/Scenes/Turrets/MimicTower.gd:135"
+ },
+ {
+  "tscn": "res://Scenes/Turrets/Turret_15T1.tscn",
+  "node_full": "",
+  "script": "res://Scenes/Turrets/MimicTower.gd",
+  "final": "Base",
+  "expect": "Base",
+  "intended": "Base",
+  "site": "extracted/Scenes/Turrets/MimicTower.gd:383"
+ },
+ {
+  "tscn": "res://Scenes/Turrets/Turret_6T1.tscn",
+  "node_full": "",
+  "script": "res://Scenes/Turrets/MoneyTower.gd",
+  "final": "Panel",
+  "expect": "Panel",
+  "intended": "Panel",
+  "site": "extracted/Scenes/Turrets/MoneyTower.gd:177"
+ },
+ {
+  "tscn": "res://Scenes/Turrets/Turret_6T1.tscn",
+  "node_full": "",
+  "script": "res://Scenes/Turrets/MoneyTower.gd",
+  "final": "Label",
+  "expect": "Panel/Label",
+  "intended": "Panel/Label",
+  "site": "extracted/Scenes/Turrets/MoneyTower.gd:178"
+ },
+ {
+  "tscn": "res://Scenes/Turrets/Turret_6T1.tscn",
+  "node_full": "",
+  "script": "res://Scenes/Turrets/MoneyTower.gd",
+  "final": "Timer",
+  "expect": "Timer",
+  "intended": "Timer",
+  "site": "extracted/Scenes/Turrets/MoneyTower.gd:202"
+ },
+ {
+  "tscn": "res://Scenes/Turrets/Turret_6T1.tscn",
+  "node_full": "",
+  "script": "res://Scenes/Turrets/MoneyTower.gd",
+  "final": "AnimationPlayer",
+  "expect": "AnimationPlayer",
+  "intended": "AnimationPlayer",
+  "site": "extracted/Scenes/Turrets/MoneyTower.gd:206"
+ },
+ {
+  "tscn": "res://Scenes/Turrets/Turret_18T1.tscn",
+  "node_full": "",
+  "script": "res://Scenes/Turrets/MortarTower.gd",
+  "final": "CollisionShape2D",
+  "expect": "Range/CollisionShape2D",
+  "intended": "Range/CollisionShape2D",
+  "site": "extracted/Scenes/Turrets/MortarTower.gd:36"
+ },
+ {
+  "tscn": "res://Scenes/Turrets/Turret_18T1.tscn",
+  "node_full": "",
+  "script": "res://Scenes/Turrets/MortarTower.gd",
+  "final": "AnimationPlayer",
+  "expect": "AnimationPlayer",
+  "intended": "AnimationPlayer",
+  "site": "extracted/Scenes/Turrets/MortarTower.gd:92"
+ },
+ {
+  "tscn": "res://Scenes/Turrets/Turret_5T1.tscn",
+  "node_full": "",
+  "script": "res://Scenes/Turrets/MovementTower.gd",
+  "final": "CollisionShape2D",
+  "expect": "Range/CollisionShape2D",
+  "intended": "Range/CollisionShape2D",
+  "site": "extracted/Scenes/Turrets/MovementTower.gd:36"
+ },
+ {
+  "tscn": "res://Scenes/Turrets/Turret_5T1.tscn",
+  "node_full": "",
+  "script": "res://Scenes/Turrets/MovementTower.gd",
+  "final": "AnimationPlayer",
+  "expect": "AnimationPlayer",
+  "intended": "AnimationPlayer",
+  "site": "extracted/Scenes/Turrets/MovementTower.gd:48"
+ },
+ {
+  "tscn": "res://Scenes/Turrets/Turret_19T1.tscn",
+  "node_full": "",
+  "script": "res://Scenes/Turrets/ResonatorTower.gd",
+  "final": "AnimationPlayer",
+  "expect": "AnimationPlayer",
+  "intended": "AnimationPlayer",
+  "site": "extracted/Scenes/Turrets/ResonatorTower.gd:26"
+ },
+ {
+  "tscn": "res://Scenes/Turrets/Turret_19T1.tscn",
+  "node_full": "",
+  "script": "res://Scenes/Turrets/ResonatorTower.gd",
+  "final": "CollisionShape2D",
+  "expect": "Range/CollisionShape2D",
+  "intended": "Range/CollisionShape2D",
+  "site": "extracted/Scenes/Turrets/ResonatorTower.gd:96"
+ },
+ {
+  "tscn": "res://Scenes/Turrets/Turret_19T1.tscn",
+  "node_full": "",
+  "script": "res://Scenes/Turrets/ResonatorTower.gd",
+  "final": "AnimationPlayer",
+  "expect": "AnimationPlayer",
+  "intended": "AnimationPlayer",
+  "site": "extracted/Scenes/Turrets/ResonatorTower.gd:136"
+ },
+ {
+  "tscn": "res://Scenes/Turrets/Turret_19T1.tscn",
+  "node_full": "",
+  "script": "res://Scenes/Turrets/ResonatorTower.gd",
+  "final": "CollisionShape2D",
+  "expect": "Range/CollisionShape2D",
+  "intended": "Range/CollisionShape2D",
+  "site": "extracted/Scenes/Turrets/ResonatorTower.gd:339"
+ },
+ {
+  "tscn": "res://Scenes/Turrets/Turret_4T1.tscn",
+  "node_full": "",
+  "script": "res://Scenes/Turrets/SlowTower.gd",
+  "final": "CollisionShape2D",
+  "expect": "Range/CollisionShape2D",
+  "intended": "Range/CollisionShape2D",
+  "site": "extracted/Scenes/Turrets/SlowTower.gd:101"
+ },
+ {
+  "tscn": "res://Scenes/Turrets/Turret_17T1.tscn",
+  "node_full": "",
+  "script": "res://Scenes/Turrets/SniperTower.gd",
+  "final": "CollisionShape2D",
+  "expect": "Range/CollisionShape2D",
+  "intended": "Range/CollisionShape2D",
+  "site": "extracted/Scenes/Turrets/SniperTower.gd:38"
+ },
+ {
+  "tscn": "res://Scenes/Turrets/Turret_17T1.tscn",
+  "node_full": "",
+  "script": "res://Scenes/Turrets/SniperTower.gd",
+  "final": "CollisionShape2D",
+  "expect": "Range/CollisionShape2D",
+  "intended": "Range/CollisionShape2D",
+  "site": "extracted/Scenes/Turrets/SniperTower.gd:76"
+ },
+ {
+  "tscn": "res://Scenes/Turrets/Turret_17T1.tscn",
+  "node_full": "",
+  "script": "res://Scenes/Turrets/SniperTower.gd",
+  "final": "AnimationPlayer",
+  "expect": "AnimationPlayer",
+  "intended": "AnimationPlayer",
+  "site": "extracted/Scenes/Turrets/SniperTower.gd:202"
+ },
+ {
+  "tscn": "res://Scenes/UI/Menu.tscn",
+  "node_full": "",
+  "script": "res://Scenes/UI/Menu.gd",
+  "final": "Reward",
+  "expect": "Reward",
+  "intended": "Reward",
+  "site": "extracted/Scenes/UI/Menu.gd:249"
+ },
+ {
+  "tscn": "res://Scenes/UI/Menu.tscn",
+  "node_full": "",
+  "script": "res://Scenes/UI/Menu.gd",
+  "final": "Reward",
+  "expect": "Reward",
+  "intended": "Reward",
+  "site": "extracted/Scenes/UI/Menu.gd:440"
+ },
+ {
+  "tscn": "res://Scenes/UI/StatsPanel.tscn",
+  "node_full": "",
+  "script": "res://Scenes/UI/stats_panel.gd",
+  "final": "CloseButton",
+  "expect": "VBoxContainer/HeaderRow/CloseButton",
+  "intended": "VBoxContainer/HeaderRow/CloseButton",
+  "site": "extracted/Scenes/UI/stats_panel.gd:22"
+ },
+ {
+  "tscn": "res://Scenes/Mobile/daily_tasks_mobile.tscn",
+  "node_full": "",
+  "script": "res://Scenes/Mobile/daily_tasks_mobile.gd",
+  "final": "Time",
+  "expect": "Panel/MarginContainer/VBoxContainer/ControlAll/Control1/VBoxContainer/HBoxContainer/Time",
+  "intended": "Panel/MarginContainer/VBoxContainer/ControlAll/Control1/VBoxContainer/HBoxContainer/Time",
+  "site": "extracted/Scenes/Mobile/daily_tasks_mobile.gd:447"
+ },
+ {
+  "tscn": "res://Scenes/SupportScenes/daily_tasks.tscn",
+  "node_full": "",
+  "script": "res://Scenes/SupportScenes/daily_tasks.gd",
+  "final": "Time",
+  "expect": "Panel/MarginContainer/VBoxContainer/ControlAll/Control1/VBoxContainer/HBoxContainer/Time",
+  "intended": "Panel/MarginContainer/VBoxContainer/ControlAll/Control1/VBoxContainer/HBoxContainer/Time",
+  "site": "extracted/Scenes/SupportScenes/daily_tasks.gd:438"
+ },
+ {
+  "tscn": "res://Scenes/SupportScenes/shop.tscn",
+  "node_full": "",
+  "script": "res://Scenes/SupportScenes/shop.gd",
+  "final": "HFlowContainer",
+  "expect": "VBoxContainer/Panel/VBoxContainer/Shop/MarginContainer/ScrollContainer/HFlowContainer",
+  "intended": "VBoxContainer/Panel/VBoxContainer/Shop/MarginContainer/ScrollContainer/HFlowContainer",
+  "site": "extracted/Scenes/SupportScenes/shop.gd:65"
+ },
+ {
+  "tscn": "res://Scenes/SupportScenes/shop.tscn",
+  "node_full": "",
+  "script": "res://Scenes/SupportScenes/shop.gd",
+  "final": "HFlowContainer",
+  "expect": "VBoxContainer/Panel/VBoxContainer/Shop/MarginContainer/ScrollContainer/HFlowContainer",
+  "intended": "VBoxContainer/Panel/VBoxContainer/Shop/MarginContainer/ScrollContainer/HFlowContainer",
+  "site": "extracted/Scenes/SupportScenes/shop.gd:321"
+ },
+ {
+  "tscn": "res://Scenes/SupportScenes/shop.tscn",
+  "node_full": "",
+  "script": "res://Scenes/SupportScenes/shop.gd",
+  "final": "HBoxContainer",
+  "expect": "VBoxContainer/Panel/VBoxContainer/Armanent/CurrentDeckPanel/VBoxContainer/HBoxContainer",
+  "intended": "VBoxContainer/Panel/VBoxContainer/Armanent/CurrentDeckPanel/VBoxContainer/HBoxContainer",
+  "site": "extracted/Scenes/SupportScenes/shop.gd:333"
+ },
+ {
+  "tscn": "res://Scenes/SupportScenes/shop.tscn",
+  "node_full": "",
+  "script": "res://Scenes/SupportScenes/shop.gd",
+  "final": "HBoxContainer",
+  "expect": "VBoxContainer/Panel/VBoxContainer/Armanent/CurrentDeckPanel/VBoxContainer/HBoxContainer",
+  "intended": "VBoxContainer/Panel/VBoxContainer/Armanent/CurrentDeckPanel/VBoxContainer/HBoxContainer",
+  "site": "extracted/Scenes/SupportScenes/shop.gd:448"
+ }
+]
