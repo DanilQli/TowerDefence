@@ -2,8 +2,8 @@
 
 POST is terminated here; GET and WebSocket upgrade bytes are forwarded to the
 loopback-only legacy server. Authentication derives UID solely from Firebase.
-The economic mutation endpoints intentionally fail closed until an authoritative
-wallet and inventory are integrated.
+Economic mutation endpoints fail closed until an authoritative wallet and inventory
+are integrated; promo redemption is an isolated, database-backed receipt flow.
 """
 import asyncio
 import json
@@ -14,11 +14,9 @@ from urllib.parse import urlsplit
 MAX_HEADER = 16384
 # Обычные запросы маленькие (клан, друзья, сессии) — им хватает 8 КБ.
 MAX_BODY = 8192
-# Прогресс игры — это один JSON всего сохранения (до 4 МБ, см.
-# chat_store.PROGRESS_MAX_CHARS). Пока здесь стоял общий лимит 8 КБ, КАЖДАЯ
-# выгрузка прогресса отбивалась ответом 413 body_too_large: клиент молча
-# повторял попытку, а в player_progress не появлялось ни одной строки.
-MAX_BODY_PROGRESS = 6_000_000
+# Progress API принимает JSON-строку с account snapshot; учитываем экранирование
+# во внешнем JSON body. Нормализованный payload ограничен валидатором.
+MAX_BODY_PROGRESS = 12_000_000
 # Маршруты, которым разрешено тело больше MAX_BODY.
 BIG_BODY_ROUTES = {'/api/progress/save'}
 TIMEOUT = 15
@@ -30,7 +28,7 @@ def body_limit_for(path: str) -> int:
 
 async def _write_json(writer, status, value):
     body = json.dumps(value, ensure_ascii=False, separators=(',', ':')).encode('utf-8')
-    reason = {200:'OK',400:'Bad Request',401:'Unauthorized',404:'Not Found',405:'Method Not Allowed',413:'Payload Too Large',415:'Unsupported Media Type',431:'Request Header Fields Too Large',500:'Internal Server Error',503:'Service Unavailable'}.get(status, 'Error')
+    reason = {200:'OK',400:'Bad Request',401:'Unauthorized',404:'Not Found',405:'Method Not Allowed',409:'Conflict',413:'Payload Too Large',415:'Unsupported Media Type',431:'Request Header Fields Too Large',500:'Internal Server Error',503:'Service Unavailable'}.get(status, 'Error')
     writer.write((f'HTTP/1.1 {status} {reason}\r\nContent-Type: application/json; charset=utf-8\r\nContent-Length: {len(body)}\r\nCache-Control: no-store\r\nConnection: close\r\n\r\n').encode('ascii') + body)
     await writer.drain()
 
@@ -91,6 +89,43 @@ async def dispatch_post(path, headers, body, verify, store):
         if not isinstance(data, dict): raise ValueError('not object')
     except (ValueError, UnicodeDecodeError):
         return 400, {'ok': False, 'error': 'invalid_json'}
+    if path == '/api/promo/redeem':
+        # Promo claims are safe to expose independently of the experimental
+        # economy: reward values come only from promo_codes, and the server writes
+        # an idempotent receipt in the same PostgreSQL transaction. Never let a
+        # production claim silently fall back to a local SQLite file.
+        code = data.get('code')
+        if not isinstance(code, str) or not code.strip():
+            return 400, {'ok': False, 'error': 'invalid_request'}
+        if not store._pg_dsn():
+            return 503, {'ok': False, 'error': 'database_not_configured'}
+        store._init_db()
+        if store._MODE != 'postgres':
+            return 503, {'ok': False, 'error': 'database_unavailable'}
+        try:
+            import server_rewards as rewards
+            ok, reason, receipt = rewards.redeem(uid, code)
+            if not ok:
+                status = 409 if reason in ('already_redeemed', 'legacy_redemption', 'limit_reached') else 400
+                return status, {'ok': False, 'error': reason}
+            if not isinstance(receipt, dict):
+                return 503, {'ok': False, 'error': 'database_unavailable'}
+            # Normalize the API contract expected by clients. server_rewards
+            # stores compact ledger fields (gold/diamonds/cards/skins).
+            reward = {
+                'code': str(receipt.get('code', code)).strip().upper(),
+                'reward_gold': int(receipt.get('gold', receipt.get('reward_gold', 0)) or 0),
+                'reward_diamonds': int(receipt.get('diamonds', receipt.get('reward_diamonds', 0)) or 0),
+                'reward_cards': receipt.get('cards', receipt.get('reward_cards', {})),
+                'reward_cosmetics': receipt.get('skins', receipt.get('reward_cosmetics', [])),
+            }
+            if bool(receipt.get('already_redeemed', False)):
+                reward['already_redeemed'] = True
+            return 200, {'ok': True, 'reward': reward}
+        except Exception:
+            # Do not leak SQL details, DSNs, or credentials into client responses.
+            return 503, {'ok': False, 'error': 'database_unavailable'}
+
     if path.startswith('/api/glory/'):
         import clan_transactions as econ
         try:
@@ -110,7 +145,7 @@ async def dispatch_post(path, headers, body, verify, store):
             return 200, result
         except econ.EconomyError as exc:
             return 400, {'ok': False, 'error': str(exc)}
-    economic = path in ('/api/clan/create', '/api/clan/cards/donate', '/api/clan/cards/request', '/api/promo/redeem', '/api/economy/register', '/api/economy/snapshot', '/api/economy/exchange', '/api/economy/tower', '/api/economy/battle/start', '/api/economy/battle/finish')
+    economic = path in ('/api/clan/create', '/api/clan/cards/donate', '/api/clan/cards/request', '/api/economy/register', '/api/economy/snapshot', '/api/economy/exchange', '/api/economy/tower', '/api/economy/battle/start', '/api/economy/battle/finish')
     if economic:
         # Experimental isolated server economy only. Never enable in production
         # until all game earnings, spending and progress are server-authoritative.
@@ -118,16 +153,9 @@ async def dispatch_post(path, headers, body, verify, store):
             error = 'inventory_unavailable' if path == '/api/clan/cards/request' else 'economy_unavailable'
             return 503, {'ok': False, 'error': error}
         import clan_transactions as econ
-        import server_rewards as rewards
         try:
             if path == '/api/economy/register': return 200, {'ok':True,'wallet':econ.register(uid)}
             if path == '/api/economy/snapshot': return 200, {'ok':True,'wallet':econ.snapshot(uid)}
-            if path == '/api/promo/redeem':
-                code = data.get('code')
-                if not isinstance(code,str): raise econ.EconomyError('invalid_request')
-                ok, reason, receipt = rewards.redeem(uid,code)
-                if not ok: return 400, {'ok':False,'error':reason}
-                return 200, {'ok':True,'reward':receipt,'wallet':econ.register(uid)}
             operation_id = data.get('op_id')
             if path == '/api/clan/create' and not isinstance(operation_id, str):
                 # Уникальный id операции нужен серверной экономике для защиты от
@@ -219,13 +247,15 @@ async def dispatch_post(path, headers, body, verify, store):
                 payload = data.get('payload')
                 if not isinstance(payload, str) or not payload:
                     return 400, {'ok': False, 'error': 'invalid_payload'}
-                revision = data.get('revision', -1)
-                if isinstance(revision, bool) or not isinstance(revision, int):
-                    revision = -1
+                revision = data.get('revision')
+                if isinstance(revision, bool) or not isinstance(revision, int) or revision < 0:
+                    return 400, {'ok': False, 'error': 'invalid_revision'}
                 result = store.progress_put(uid, payload, str(data.get('device_id', '') or ''), revision)
                 if not result.get('ok'):
                     return (409 if result.get('conflict') else 400), {'ok': False, **result}
-                return 200, {'ok': True, 'revision': result['revision'], 'updated_at': result['updated_at']}
+                return 200, {'ok': True, 'revision': result['revision'], 'updated_at': result['updated_at'],
+                             'stored_keys': result.get('stored_keys', []),
+                             'filtered_local_only': bool(result.get('filtered_local_only', False))}
             if path == '/api/progress/load':
                 return 200, {'ok': True, 'data': store.progress_get(uid)}
             if path == '/api/profile/save':

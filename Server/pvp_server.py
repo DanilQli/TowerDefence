@@ -184,6 +184,7 @@ async def handle_hello(ws, session_id: str, data: dict) -> str:
         "rating": rating_of(player_id),
         "grace_seconds": GRACE_SECONDS,
         "server_time": int(time.time()),
+        "features": ["draft_pickban_v1"],
     })
     log("hello_ok", player=player_id, auth=auth_kind, client_v=claimed_version)
     return player_id
@@ -196,7 +197,7 @@ async def handler(websocket, *_args):
     # Тело POST-запроса без Upgrade дочитываем здесь: у websockets 14+ это
     # соединение уже принято, а bytes сверх заголовков лежат в его буфере.
     # Без дочитывания гость прокси считает ответ «оборванным» → 502.
-    from pvp_core import ALLOW_LEGACY, CONNECTED_CLIENTS, GRACE_SECONDS, HELLO_TIMEOUT, LOBBIES, MAX_CLIENTS, MAX_MSG_BYTES, MAX_PER_IP, METRICS, PLAYER_META, PLAYER_QUEUE, PROTOCOL_VERSION, client_ip, count_ip_clients, duel_code, is_duel_mode, log, meta_of, now, send_json, take_rate_token; from pvp_http import _drain_body; from pvp_lobby import close_lobby, drop_from_queues, handle_find_match, handle_leave_room, notify_lobby_closed; from pvp_match import handle_game_over, handle_ready, handle_rejoin, handle_spell_cast, handle_update_state
+    from pvp_core import ALLOW_LEGACY, CONNECTED_CLIENTS, GRACE_SECONDS, HELLO_TIMEOUT, LOBBIES, MAX_CLIENTS, MAX_MSG_BYTES, MAX_PER_IP, METRICS, PLAYER_META, PLAYER_QUEUE, PROTOCOL_VERSION, client_ip, count_ip_clients, duel_code, is_duel_mode, log, meta_of, now, send_json, take_rate_token; from pvp_http import _drain_body; from pvp_lobby import close_lobby, drop_from_queues, handle_draft_action, handle_find_match, handle_leave_room, notify_lobby_closed; from pvp_match import handle_game_over, handle_ready, handle_rejoin, handle_spell_cast, handle_update_state
     body_reader = getattr(websocket, "body_reader", None)
     if body_reader is not None and not body_reader.done:
         try:
@@ -283,6 +284,8 @@ async def handler(websocket, *_args):
 
             if action == "find_match":
                 await handle_find_match(websocket, player_id, data)
+            elif action == "draft_action":
+                await handle_draft_action(player_id, data)
             elif action == "cancel_search":
                 for mode in drop_from_queues(player_id):
                     if is_duel_mode(mode):
@@ -360,7 +363,7 @@ async def cleanup_session(player_id: str, session_id: str, websocket) -> None:
         if not room:
             continue
         survivor = room["p2"] if player_id == room["p1"] else room["p1"]
-        if not room["started"]:
+        if not room["started"] and room.get("mode") != "draft":
             GRACE_TASKS.pop(room_id, None)
             ROOMS.pop(room_id, None)
             if is_duel_mode(room["mode"]):

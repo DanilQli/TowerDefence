@@ -161,10 +161,10 @@ func launch_gift_box(cleared_wave: int = 0) -> void:
 
 	var status_lbl := box_gift.get_node_or_null("Panel/V/StatusLabel") as Label
 	if status_lbl:
-		status_lbl.text = ("Нажмите на один из 3 сундуков, чтобы усилить башню" if is_ru else "Tap one of the 3 chests to strengthen a tower")
+		status_lbl.text = (tr("KEY_TAP_ONE_OF_THE_3_CHESTS_TO_STRENGTHEN_A_TOWER"))
 	var wait_hint := box_gift.find_child("WaitHint", true, false) as Label
 	if wait_hint:
-		wait_hint.text = ("Выберите любой сундук" if is_ru else "Choose any chest")
+		wait_hint.text = (tr("KEY_CHOOSE_ANY_CHEST"))
 
 	generate_gift(box_gift, is_mobile)
 
@@ -242,7 +242,7 @@ func generate_gift(box_gift: Node, is_mobile: bool = false) -> void:
 				tex.modulate = Color(0.82, 0.90, 1.0, 0.78)
 			var nm_lbl := modifier.get_node_or_null("Name") as Label
 			if nm_lbl:
-				nm_lbl.text = ("Награда" if is_ru else "Reward")
+				nm_lbl.text = (tr("KEY_REWARD"))
 			_style_mystery_card(modifier)
 
 	var hbox_mods := box_gift.get_node_or_null("Panel/V/HBox") as Control

@@ -1,14 +1,11 @@
 ,ru,en
-KEY_WELCOME,Добро пожаловать,Welcome
 KEY_NEW_GAME,Новая игра,New game
 KEY_CONTINUE,Продолжить,Continue
-KEY_RULES,База знаний,Rules
 KEY_SETTINGS,Настройки,Settings
 KEY_EXIT,Взять перерыв,Take a break
 KEY_EXIT_MENU,Выход в меню,Exit menu
 KEY_EXPANSION,Расширение,Expansion
 KEY_LANGUAGE,Язык,Language
-KEY_SOUND,Звук,Sound
 KEY_RESET_SETTINGS,Сбросить настройки,Reset settings
 KEY_ACHIEVEMENTS_COMPLETED,Достижений выполнены:,Achievements completed:
 KEY_LEVEL_REWARDS,Награды за уровень:,Level rewards:
@@ -16,8 +13,6 @@ KEY_PROMOTION,Достижения,Achievement
 KEY_PROMOTION_DETAILS,Детали достижения,Achievement Details
 KEY_RUSSIAN,Русский,Russian
 KEY_ENGLISH,Английский,English
-KEY_BACK,← Назад,← Back
-KEY_FORWARD,Вперёд,Forward
 KEY_ARMAMENT,Вооружение,Armament
 KEY_SHOP,Магазин,Shop
 KEY_NAME,Туррель - ,Turel - 
@@ -33,13 +28,6 @@ KEY_UP_ATTACK_SPEED,Увеличение скорости атаки,Increased a
 KEY_DURATION_PHASE_1,Длительность первой фазы,Duration of the first phase
 KEY_DURATION_PHASE_2,Длительность второй фазы,Duration of the second phase
 KEY_MONEY,Монеты,Money
-KEY_RATING,🏆 Рейтинг: ,🏆 Rating:
-KEY_VICTORY_1,⚔️ Победы: ,⚔️ Victory:
-KEY_DEFEAT,💀 Поражения: ,💀 Defeat: :
-KEY_BEST_WAVE,🌊 Лучшая волна: ,🌊 The best wave
-KEY_GOLD,💰 Золото: ,💰 Gold:
-KEY_TOWERS,🏰 Башен: ,🏰 Towers:
-KEY_CHANGE,Изменить,Change
 KEY_PVP_AI,PvP vs AI,PvP vs AI
 KEY_LVL_UP,Улучшить,Lvl Up
 KEY_LVL_MAX,Макс уровень,Lvl Max
@@ -52,7 +40,6 @@ KEY_INTENSIVITY,Интенсивность,Intensivity
 KEY_DURATION,Длительность,Duration
 KEY_DISTANCE,Дистанция,Distance
 KEY_INCOME,Доход,Income
-KEY_SPEED,Скорость,Speed
 KEY_INTERVAL,Интервал,Interval
 KEY_TRAP_DAMAGE,Урон от ловушки,Trap damage
 KEY_CRITICAL_DAMAGE,Критический урон,Critical damage
@@ -65,13 +52,6 @@ KEY_CHOOSE,Выбрать,Choose
 KEY_ENTRANCE,Вход,Entrance
 KEY_PROFILE,Профиль,Profile
 KEY_FRIENDS,Друзья,Friends
-KEY_LOG_OUT_OF_PROFILE,Выйти из профиля,Log out of profile
-KEY_SEND_GIFT,🎁 Отправить подарок,🎁 Send a gift
-KEY_COPY_DECK,📋 Копировать колоду,📋 Copy the deck
-KEY_PROFILE_1,👤 Профиль,👤 Profile
-KEY_DELETE_FRIENDS,❌ Удалить из друзей,❌ Delete from friends
-KEY_ADD_FRIEND,+ Добавить друга,+ Add a friend
-KEY_COPY,Копировать,Copy
 KEY_TASKS,Ежедневные задачи,Tasks
 KEY_GAME_MODE,Режим боя,Game mode
 KEY_PLOT,Сюжет,Plot
@@ -112,32 +92,22 @@ KEY_UP_UP_3,Дистанция,Distance
 KEY_PLAY,Играть,Play
 KEY_COMPANY,Компания,Company
 KEY_SANDBOX,Песочница,Sandbox
-KEY_TRIALS,Испытания,Trials
 KEY_COINS_RECEIVED,Монет получено:,Coins received:
 KEY_CURRENT_SCORE,Текущий счёт:,Current score:
 KEY_BEST_SCORE,Лучший счёт:,Best score:
 KEY_WIN,Победа,Win
 KEY_REWARD_FOR_STARS,Награда за звёзды,Reward for stars
-KEY_UNBLOCK_FOR,Открыть за ,Unblock for
-KEY_AVAILABLE_ON1,Будет доступно на,Will be available on
-KEY_AVAILABLE_ON2,уровне,level
-KEY_UP,Улучшить за ,Upgrade for
 KEY_NOT_FOUND, Не найдено, Not found
-KEY_COMPLETED,Завершено,Completed
 KEY_PROGRESS,Прогресс:,Progress:
 KEY_PROGRESS_SOURCE_TITLE,Прогресс аккаунта,Account progress
-KEY_PROGRESS_SOURCE_HINT,"У аккаунта есть сохранение в облаке. Выберите, какой прогресс загрузить — этот выбор делается при каждом входе.",This account has a cloud save. Choose which progress to load - you will be asked at every sign-in.
+KEY_PROGRESS_SOURCE_HINT,"Сравните сохранения. Выбор применяется к уровням, башням, заклинаниям, ресурсам, скинам и косметике.","Compare the saves. Your choice applies to levels, towers, spells, resources, skins, and cosmetics."
 KEY_PROGRESS_SOURCE_LOCAL,Текущий прогресс на устройстве,Current progress on this device
 KEY_PROGRESS_SOURCE_CLOUD,Прогресс из облака,Progress from the cloud
-KEY_PROGRESS_SOURCE_WARNING,"Выбор «Текущий» перезапишет облако. Выбор «Из облака» удалит локальный прогресс. Выберите тот, который нужен.",Choosing Current overwrites the cloud. Choosing From the cloud deletes local progress. Pick the one you need.
+KEY_PROGRESS_SOURCE_WARNING,"«Текущий» отправит эти данные устройства в облако. «Из облака» загрузит серверную копию этих данных. Задания, награды и настройки устройства не заменяются.","Current uploads this device's synchronized data. From the cloud loads the server copy of those fields. Tasks, rewards, and device settings are not replaced."
 KEY_PROGRESS_SOURCE_EMPTY,пусто (нет прогресса),empty (no progress)
 KEY_PROGRESS_SOURCE_LEVELS,Уровни:,Levels:
 KEY_PROGRESS_SOURCE_GLORY,Слава:,Glory:
-KEY_PROGRESS_SOURCE_COINS,Монеты:,Coins:
 KEY_CLOUD_SAVE_ERROR_TITLE,Ошибка сохранения в облаке,Cloud save error
-KEY_CLOUD_SAVE_TOO_BIG,"Сохранение весит %d КБ — больше лимита одного облачного документа. Прогресс сохранён на устройстве, отправлю позже.",The save is %d KB - larger than a single cloud document. Progress is stored on this device and will be sent later.
-KEY_CLOUD_READ_BLOCKED,"Не удалось прочитать облачное сохранение (%s). Прогресс на устройстве сохранён, облако не тронуто.","Could not read the cloud save (%s). Progress on this device is kept, the cloud is untouched."
-KEY_CLOUD_PUSH_FAILED_TITLE,Облако не приняло сохранение,The cloud rejected the save
 KEY_AWARDS_DETAILS,Детали награды,Award Details
 KEY_PROMOTION_LEVEL,Уровень достижения,Achievement level
 KEY_BOX,Сундук,Chest
@@ -166,18 +136,12 @@ KEY_TIME_FOR_NEW_TASKS,До новых заданий: ,Until new tasks:
 KEY_TASKS_COMPLETE_ALL,"Выполните все задания, чтобы получить награду",Complete all the tasks to get the reward
 KEY_STAGE,Этап: ,Stage:
 KEY_INFO,Инфо,Info
-KEY_CLEARLY,Понятно,Clearly
 KEY_SEARCH_PVP,Поиск соперника,Finding an opponent
 KEY_SEARCH_PVP_NO,Не удалось найти соперника. Попробуйте позже.,Couldn't find an opponent. Try again later.
 KEY_DRONE_DAMAGE,Урон дрона,Drone Damage
 KEY_RELOAD_DRONE,Скорость атаки дрона,Drone's attack speed
 KEY_STAT_GAME_SESSION,Статистика матча,MATCH STATISTICS
-KEY_STATS_GAME_TIME, Время игры: ,Game Time:
-KEY_STATS_WAVE, Волна: ,Wave:
-KEY_STATS_BASE_HEALTH, Базовое здоровье: ,Base Health:
 KEY_STATS_GOLD,Золото: ,Gold:
-KEY_STATS_DAMAGE_BY_TOWERS, Урон башен: ,DAMAGE BY TOWERS:
-KEY_STATS_CLOSE,Закрыть,Close
 KEY_SETTINGS_FPS_LIMIT,FPS лимит:,FPS Limit:
 KEY_FPS_30,30 FPS,30 FPS
 KEY_FPS_60,60 FPS,60 FPS
@@ -195,11 +159,9 @@ KEY_ACTION_SHOW_STATS,Статистика,Show Statistics
 KEY_ACTION_SHOW_RANGES,Радиусы башен,Show Tower Ranges
 KEY_PRESS_KEY,Нажмите любую клавишу...,Press any key...
 KEY_CONFLICT,Конфликт! Выберите другую клавишу,Conflict! Choose another key
-KEY_RESET_KEYS,Сбросить на стандартные,Reset to Defaults
 KEY_STATS_TIME,Время в бою,Battle Time
 KEY_STATS_KILLS,Уничтожено врагов,Enemies Killed
 KEY_STATS_TOTAL_DAMAGE,Общий урон,Total Damage
-KEY_STATS_DECK_EFFICIENCY,Эффективность колоды,Deck Efficiency
 KEY_MASTERY_LVL_1,+1% к базовому урону,+1% to base damage
 KEY_MASTERY_LVL_2,+1% к скорости атаки,+1% attack speed
 KEY_MASTERY_LVL_3,-1% от стоимости постройки,-1% of the cost of construction
@@ -237,19 +199,6 @@ KEY_TASK_9,Получите карточек обычных башен: ,Get com
 KEY_TASK_10,Получите карточек редких башен: ,Get rare tower cards: 
 KEY_TASK_11,Получите карточек эпических башен: ,Get epic tower cards: 
 KEY_TASK_12,Выиграйте матчей: ,Win matches:
-KEY_ENEMY_BOSS_1,Каждые [color='blue']3[/color] секунды [color='blue']3[/color] башни окаменеют на [color='blue']5[/color] секунд,Every [color='blue']3[/color] seconds [color='blue']3[/color] towers will petrify for [color='blue']5[/color] seconds
-KEY_ENEMY_BOSS_2,Блокирует [color='blue']10%[/color] получаемого урона,Blocks [color='blue']10%[/color] of damage received
-KEY_ENEMY_BOSS_3,"При появлении на дороге заливает её водой, ускоряя движение всех врагов на [color='blue']20%[/color]","When it appears on the road, it fills it with water, speeding up the movement of all enemies by [color='blue']20%[/color]"
-KEY_ENEMY_BOSS_4,Периодически призывает нескольких врагов,Periodically summons several enemies
-KEY_ENEMY_BOSS_5,Каждые [color='blue']5[/color] секунд восстанавливает себе [color='blue']5%[/color] максимального здоровья,"Every [color='blue']5[/color] seconds, [color='blue'] restores 5%[/color] of maximum health to himself"
-KEY_ENEMY_BOSS_6,При появлении уничтожает случайную башню,Destroys a random tower when it appears.
-KEY_ENEMY_BOSS_7,Пожиратель мощности. За каждый нанесённый башней урон по боссу эта башня теряет [color='blue']0.01%[/color] своей атаки навсегда,"The power eater. For every damage inflicted by a tower on a boss, this tower loses [color='blue']0.01%[/color] of its attack forever"
-KEY_ENEMY_BOSS_8,"Споровый культиватор. Заражает спорами башни мимо которых проходит, заражённые башни атакуют на [color='blue']20%[/color] медленнее, при смерти босса споры тоже погибают","A spore cultivator. Infects towers with spores that it passes by, infected towers attack by [color='blue']20%[/color] slower, spores also die when the boss dies"
-KEY_ENEMY_BOSS_9,Каждые [color='blue']3[/color] секунды становится неуязвимым. Длительность неуязвимости [color='blue']3[/color] секунды,Every [color='blue']3[/color] seconds it becomes non-vulnerable. Invulnerability duration [color='blue']3[/color] seconds
-KEY_ENEMY_BOSS_10,"Гонец. При смерти появляются [color='blue']3 скорости[/color] на дороге в случайных позициях. Любой враг, взявший скорость, получает [color='blue']+20%[/color] скорости навсегда (максимум [color='blue']60%[/color])","The messenger. At death, [color='blue']3 speeds[/color] appear on the road in random positions. Any enemy who takes speed gains [color='blue']+20%[/color] speed forever (maximum [color='blue']60%[/color])"
-KEY_ENEMY_BOSS_11,Медик. Появляется со 'свитой'. Каждые [color='blue']3[/color] секунды излечивает 'свиту' на [color='blue']3%[/color] от их текущего здоровья,The medic. Appears with a 'retinue'. Every [color='blue']3[/color] seconds heals a 'retinue' by [color='blue']3%[/color] of their current health
-KEY_ENEMY_BOSS_12,"Поглотитель всплесков. Попадание сплеш-зарядов на [color='blue']75%[/color] менее эффективно. Любое замедление ускоряет поглотителя, максимум [color='blue']250%[/color] от начальной скорости","A splash absorber. Splash charges hitting [color='blue']75%[/color] are less effective. Any deceleration accelerates the absorber, a maximum of [color='blue']250%[/color] of the initial velocity"
-KEY_ENEMY_BOSS_13,"Дракон. Поджигает башни, с вероятностью [color='blue']20%[/color] уменьшая их уровень на [color='blue']1[/color]; башни [color='blue']1[/color] уровня в безопасности",The dragon. Sets towers on fire with a [color='blue']20%[/color] chance to reduce their level by [color='blue']1[/color]; level [color='blue']1[/color] towers are safe
 KEY_TURRET1_DESC,"Скорострельная башня одиночного огня для стабильного урона по передовой цели. Каждые [color='blue']1.00–0.50 с[/color] наносит базовый урон ([color='blue']30–166.8[/color]) и случайный дополнительный разброс от [color='blue']0[/color] до [color='blue']40–222.4[/color] ед. (усиливается при крите), дистанция [color='blue']245–290[/color].",Rapid single-target tower built for steady frontline DPS. Every [color='blue']1.00–0.50 s[/color] it deals base damage ([color='blue']30–166.8[/color]) plus random bonus scatter from [color='blue']0[/color] to [color='blue']40–222.4[/color] (scaled by crits) at [color='blue']245–290[/color] range.
 KEY_TURRET1_UP0_DESC,С шансом [color='blue']50%[/color] пушка наносит по цели два последовательных удара.,"With a [color='blue']50%[/color] chance, the cannon hits its target twice in succession."
 KEY_TURRET1_UP1_DESC,Добавляет от [color='blue']0%[/color] до [color='blue']40%[/color] к критическому урону.,Adds [color='blue']0%[/color] to [color='blue']40%[/color] critical damage.
@@ -290,15 +239,11 @@ KEY_SKINS_TITLE,Скины башен,Tower skins
 KEY_SKIN_DEFAULT,Стандартный,Default
 KEY_SKIN_CHOSEN,Выбран,Selected
 KEY_SKIN_CHOOSE,Выбрать,Select
-KEY_SKIN_BUY,Купить за %d алм.,Buy for %d diamonds
-KEY_SKIN_BALANCE,Алмазы: %d,Diamonds: %d
-KEY_SKIN_CONFIRM,Купить «%s» за %d алм.?,Buy “%s” for %d diamonds?
 KEY_SKIN_CANCEL,Отмена,Cancel
 KEY_SKIN_NO_MONEY,Недостаточно алмазов,Not enough diamonds
 KEY_SKIN_SAVE_ERROR,Не удалось сохранить данные. Покупка не выполнена.,Could not save data. Purchase was not completed.
 KEY_SKIN_UNKNOWN,Скин недоступен,Skin unavailable
 KEY_SKIN_SAVED,Выбор сохранён,Selection saved
-KEY_SKIN_CLOSE,Закрыть,Close
 KEY_SKIN_PURCHASED,Куплен — можно выбрать,Purchased — ready to select
 KEY_SKIN_T01_01,Лазурный страж,Azure Guard
 KEY_SKIN_T01_02,Пламенная кузница,Ember Forge
@@ -340,7 +285,6 @@ KEY_SKIN_CONFIRM_BUTTON,Купить,Buy
 KEY_SKIN_TOWER,Башня,Tower
 KEY_SKIN_PICK_HINT,"Нажмите на скин, чтобы посмотреть и купить или выбрать его","Select a skin to inspect, buy or equip it"
 KEY_SKIN_OWNED,Куплен,Owned
-KEY_SKIN_PRICE,%d алм.,%d diamonds
 KEY_PAUSE_TITLE,Пауза,Paused
 KEY_PAUSE_RESUME,Продолжить,Resume
 KEY_PAUSE_MAP,Выйти на карту,Exit to map
@@ -350,8 +294,6 @@ KEY_PAUSE_EXIT,"Да, выйти","Yes, exit"
 KEY_SKIN_LEVELS_HINT,Внешний вид на каждом уровне боя. Уровни 1–2 и 9–10 используют одинаковые стадии.,Appearance at every battle level. Levels 1–2 and 9–10 share the same stages.
 KEY_SKIN_BATTLE_LEVEL,Уровень %d,Level %d
 KEY_SKIN_PREVIEW_UNAVAILABLE,Превью недоступно,Preview unavailable
-KEY_LEVEL_1,Уровень 1,Level 1
-KEY_1_TO_BASE_DAMAGE,+1% к базовому урону,+1% to base damage
 KEY_GUN,Пушка,Gun
 KEY_DEAL_DAMAGE_WITH_PAWN_466,Нанесите урон пешкой: 466,Deal damage with a pawn: 466
 KEY_QUESTS_AND_REWARDS,Задания и награды,Quests and rewards
@@ -360,24 +302,11 @@ KEY_23H_59M,23ч 59м,23h 59m
 KEY_GOLDEN_STRATEGIST4444444,ЗОЛОТОЙ СТРАТЕГ4444444,GOLDEN STRATEGIST4444444
 KEY_PATH_OF_GLORY,ПУТЬ СЛАВЫ,PATH OF GLORY
 KEY_CURRENT_LEVEL_0,Текущий уровень: 0,Current level: 0
-KEY_MODE_PVP,РЕЖИМ: PvP,MODE: PvP
-KEY_BATTLE,В БОЙ!,BATTLE!
-KEY_MODE_SELECTION,ВЫБОР РЕЖИМА,MODE SELECTION
-KEY_CAMPAIGN_STORY,"КАМПАНИЯ
-(Сюжет)","CAMPAIGN
-(Story)"
-KEY_SANDBOX_ENDLESS,"ПЕСОЧНИЦА
-(Бесконечная)","SANDBOX
-(Endless)"
-KEY_PVP_ARENA_MULTIPLAYER,"PvP АРЕНА
-(Мультиплеер)","PvP ARENA
-(Multiplayer)"
 KEY_COMBAT_DECK,БОЕВЫЕ БАШНИ,COMBAT TOWERS
 KEY_FOUND_CARDS,НАЙДЕННЫЕ БАШНИ,FOUND TOWERS
 KEY_NOT_FOUND_0_12,НЕ НАЙДЕНО: 0/12,NOT FOUND: 0/12
 KEY_PROFILE_VARIANT_2,ПРОФИЛЬ,PROFILE
 KEY_STATISTICS_TITLES_DECK,СТАТИСТИКА  •  ТИТУЛЫ  •  КОЛОДА,STATISTICS • TITLES • DECK
-KEY_BACK_BACK,←  НАЗАД,← BACK
 KEY_CHANGE_AVATAR,СМЕНИТЬ АВАТАР,CHANGE AVATAR
 KEY_PLAYER_PROFILE,ПРОФИЛЬ ИГРОКА,PLAYER PROFILE
 KEY_PLAYER,Игрок,Player
@@ -393,45 +322,23 @@ KEY_TOWERS_BUILT,БАШНИ ПОСТРОЕНЫ,TOWERS BUILT
 KEY_ACTIVE_DECK,АКТИВНАЯ КОЛОДА,ACTIVE DECK
 KEY_FOUR_TOWERS_CHOSEN_FOR_BATTLE,"Четыре башни, выбранные для боя",Four towers chosen for battle
 KEY_TITLES_AND_ACHIEVEMENTS,ТИТУЛЫ И ДОСТИЖЕНИЯ,TITLES AND ACHIEVEMENTS
-KEY_BACK_BACK_VARIANT_2,← Назад,← Back
-KEY_FRIENDS_VARIANT_2,Друзья,Friends
-KEY_PLUS_ADD_FRIEND,＋  Добавить друга,＋ Add a friend
-KEY_NO_FRIENDS_YET_ADD_YOUR_FIRST_FRIEND_USING_THEIR,Пока нет друзей — добавьте первого по коду,No friends yet — add your first friend using their code
-KEY_NO_NEW_REQUESTS,Новых заявок нет,No new requests
-KEY_NO_GIFTS_YET,Подарков пока нет,No gifts yet
-KEY_LEADERBOARD_WILL_FILL_UP_WHEN_FRIENDS_APPEAR,"Лидерборд заполнится, когда появятся друзья",The leaderboard will fill up when friends appear
-KEY_ADD_FRIEND_VARIANT_2,Добавить друга,Add a friend
-KEY_ENTER_YOUR_FRIEND_S_CODE_FROM_THEIR_PROFILE,Введите код друга из его профиля,Enter your friend's code from their profile
-KEY_SEND_REQUEST,Отправить заявку,Send a request
 KEY_CANCEL,Отмена,Cancel
-KEY_LOADING_VARIANT_2,⏳ Загрузка...,⏳ Loading...
 KEY_SIGN_IN_WITH_GOOGLE,Войти через Google,Sign in with Google
 KEY_SIGN_IN_WITH_EMAIL,Войти через Email,Sign in with email
 KEY_PLAY_AS_GUEST,Играть как гость,Play as a guest
 KEY_COME_UP_WITH_NICKNAME,Придумайте никнейм,Come up with a nickname
 KEY_NICKNAME_3_16_CHARACTERS,Никнейм (3-16 символов),Nickname (3-16 characters)
 KEY_CHANGE_NICKNAME,Сменить никнейм,Change nickname
-KEY_SIGN_IN_WITH_EMAIL_VARIANT_2,Вход через Email,Sign in with email
 KEY_NICKNAME,Никнейм,Nickname
 KEY_PASSWORD,Пароль,Password
 KEY_SIGN_IN,Войти,Sign in
 KEY_SIGN_UP,Регистрация,Sign up
 KEY_OFFLINE,⚫ Не в сети,⚫ Offline
-KEY_FRIEND_CODE,Код друга: —,Friend code: -
 KEY_COPY_VARIANT_3,Копировать,Copy
-KEY_PVP_VICTORIES,🏆 Побед в PvP: —,🏆 PvP victories: —
-KEY_BEST_WAVE_VARIANT_3,🌊 Лучшая волна: —,🌊 Best wave: —
-KEY_DAMAGE_DONE,⚔️ Нанесён урон: —,⚔️ Damage done: —
-KEY_FRIEND_S_DECK,Колода друга,Friend's deck
 KEY_LOADING_DECK,⏳ Загрузка колоды...,⏳Loading deck...
-KEY_LOADING_DATA,⏳ Загрузка данных...,⏳ Loading data...
-KEY_ACCEPT_REQUEST,✅ Принять заявку,✅ Accept request
-KEY_REJECT,Отклонить,Reject
 KEY_COPY_DECK_VARIANT_2,📋 Скопировать колоду,📋Copy deck
 KEY_GIVE_50_GOLD,🎁 Подарить 50 золота,🎁 Give 50 gold
 KEY_UNFRIEND,🗑 Удалить из друзей,🗑 Unfriend
-KEY_CLOSE_VARIANT_2,Закрыть,Close
-KEY_SELECT_AVATAR,Выберите аватар,Select an avatar
 KEY_ALL_DAILY_REWARDS_HAVE_BEEN_RECEIVED_CHECK_BACK_TOMORROW,Все ежедневные награды получены — возвращайтесь завтра!,All daily rewards have been received - check back tomorrow!
 KEY_ALL_WEEKLY_REWARDS_HAVE_BEEN_COLLECTED,Все еженедельные награды собраны!,All weekly rewards have been collected!
 KEY_THERE_ARE_NO_TASKS_AT_THIS_STAGE_YET,На этом этапе пока нет заданий,There are no tasks at this stage yet
@@ -441,18 +348,11 @@ KEY_CURRENT_LEVEL_NUMBER,Текущий Уровень: %d,Current Level: %d
 KEY_MODE,РЕЖИМ: ,MODE: 
 KEY_NOT_FOUND_VARIANT_2,НЕ НАЙДЕНО: ,NOT FOUND: 
 KEY_EMPTY,ПУСТО,EMPTY
-KEY_UNFRIEND_VARIANT_2,Удалить из друзей,Unfriend
 KEY_DELETE,Удалить,Delete
 KEY_GIFT_IN_NUMBER_DAYS,⏳ Подарок через %d дн.,⏳ Gift in %d days.
 KEY_CHECKING_DECK,⏳ Проверка колоды...,⏳Checking the deck...
-KEY_DECK_NOT_AVAILABLE,📋 Колода недоступна,📋 Deck not available
 KEY_FAILED_TO_COPY,❌ Не удалось скопировать,❌ Failed to copy
-KEY_THIS_PLAYER,этого игрока,this player
-KEY_UNFRIEND_TEXT_ENTRY_WILL_BE_DELETED_FOR_BOTH_OF,"Удалить %s из друзей?
-Запись будет удалена у вас обоих.","Unfriend %s?
-The entry will be deleted for both of you."
 KEY_REMOVAL,⏳ Удаление...,⏳ Removal...
-KEY_FAILED_TO_DELETE,❌ Не удалось удалить,❌ Failed to delete
 KEY_PLAYER_VARIANT_2,Игрок ,Player 
 KEY_FRIEND_CODE_VARIANT_2,Код друга: ,Friend Code: 
 KEY_UNKNOWN,неизвестен,unknown
@@ -472,9 +372,6 @@ The connection will be deleted for both of you."
 KEY_COULD_NOT_REMOVE_TRY_AGAIN,❌ Не удалось удалить — повторить,❌ Could not remove — try again
 KEY_ONLINE_VARIANT_2,🟢 В сети,🟢 Online
 KEY_IN_BATTLE,🔴 В бою,🔴In battle
-KEY_VICTORIES_IN_PVP,🏆 Побед в PvP: ,🏆 Victories in PvP: 
-KEY_BEST_WAVE_VARIANT_4,🌊 Лучшая волна: ,🌊 Best wave: 
-KEY_DAMAGE_DONE_VARIANT_2,⚔️ Нанесён урон: ,⚔️Damage done: 
 KEY_DECK_NOT_AVAILABLE_VARIANT_2,Колода недоступна,Deck not available
 KEY_FAILED_TO_LOAD_FRIEND_S_DECK,Не удалось загрузить колоду друга,Failed to load friend's deck
 KEY_COPIED,✓ Скопировано,✓ Copied
@@ -486,7 +383,6 @@ KEY_DAMAGE_VARIANT_2,Урон,Damage
 KEY_TO_MAIN_MENU,В ГЛАВНОЕ МЕНЮ,TO MAIN MENU
 KEY_NICKNAME_MUST_BE_3_16_CHARACTERS,Никнейм должен быть от 3 до 16 символов,Nickname must be 3–16 characters
 KEY_ERROR_PROFILEMANAGER_NOT_FOUND,Ошибка: ProfileManager не найден,Error: ProfileManager not found
-KEY_FAILED_TO_CHANGE_NICKNAME_DETAILS_IN_CONSOLE,Не удалось изменить никнейм. Проверьте длину (3–16 символов) и допустимые символы.,Failed to change nickname. Check length (3-16 chars) and allowed characters.
 KEY_NICKNAME_HAS_BEEN_CHANGED,Никнейм изменён!,Nickname has been changed!
 KEY_LAUNCHING_AI_SERVER,Запуск AI сервера...,Launching the AI ​​server...
 KEY_AI_LAUNCH_ERROR,❌ Ошибка запуска AI,❌ AI launch error
@@ -516,28 +412,10 @@ KEY_DECK_IS_NOT_CONFIGURED_YET,Колода ещё не настроена,The d
 KEY_TOWERS_SELECTED_NUMBER_OUT_OF_4,Выбрано башен: %d из 4,Towers selected: %d out of 4
 KEY_NO_DATE_SPECIFIED,дата не указана,no date specified
 KEY_COPIED_VARIANT_2,СКОПИРОВАНО,COPIED
-KEY_CODE_MUST_START_WITH,❌ Код должен начинаться с #,❌ The code must start with #
 KEY_CODE_FORMAT_8_DIGITS_FOR_EXAMPLE_12345678,"❌ Формат кода: # + 8 цифр (например, #12345678)","❌ Code format: # + 8 digits (for example, #12345678)"
 KEY_SENDING_REQUEST,⏳ Отправка заявки...,⏳ Sending request...
 KEY_REQUEST_SENT,✅ Заявка отправлена!,✅ Request sent!
 KEY_FAILED_TO_SUBMIT_REQUEST_DETAILS_IN_CONSOLE,Не удалось отправить заявку. Проверьте подключение к сети и код игрока.,Failed to submit request. Check your connection and friend code.
-KEY_VICTORIES_IN_PVP_VARIANT_2,Победы в PvP,Victories in PvP
-KEY_BEST_WAVE_VARIANT_5,Лучшая волна,Best wave
-KEY_DAMAGE_DONE_VARIANT_3,Нанесён урон,Damage done
-KEY_LMB_PROFILE_RMB_ACTIONS,"ЛКМ — профиль, ПКМ — действия","LMB - profile, RMB - actions"
-KEY_CODE,"
-Код: ","
-Code: "
-KEY_LMB_PROFILE_ACCEPT_REJECT_RMB_REJECT,"ЛКМ — профиль (принять/отклонить), ПКМ — отклонить","LMB - profile (accept/reject), RMB - reject"
-KEY_SENT_TO_TEXT,📤  Отправлена: %s,📤 Sent to: %s
-KEY_LMB_PROFILE_RMB_CANCEL_REQUEST,"ЛКМ — профиль, ПКМ — отменить заявку","LMB - profile, RMB - cancel request"
-KEY_FRIEND_CODE_VARIANT_3,"
-Код друга: ","
-Friend Code: "
-KEY_GOLD_VARIANT_3,💰 Золото,💰 Gold
-KEY_CARD,🎴 Карта,🎴 Card
-KEY_TEXT_FROM_TEXT_TIMES_NUMBER,%s  от %s: ×%d,%s from %s: ×%d
-KEY_LMB_RECEIVE_RMB_SENDER_PROFILE,"ЛКМ — получить, ПКМ — профиль отправителя","LMB - receive, RMB - sender profile"
 KEY_NO_WAVE_DATA_FOR_LEVEL_NUMBER,Нет данных волн для уровня %d,No wave data for level %d
 KEY_NO_AUTHORIZATION_LOG_IN_TO_YOUR_ACCOUNT,Нет авторизации — войдите в аккаунт,No authorization - log in to your account
 KEY_YOU_CAN_T_ADD_YOURSELF,Нельзя добавить самого себя,You can't add yourself
@@ -547,7 +425,6 @@ KEY_REQUEST_ALREADY_SENT_AWAITING_RESPONSE,Заявка уже отправле�
 KEY_THIS_PLAYER_ALREADY_SENT_YOU_REQUEST_CHECK_REQUESTS_TAB,Этот игрок уже отправил вам заявку — смотрите вкладку «Заявки»,This player already sent you a request — check the Requests tab
 KEY_NICKNAME_CAN_ONLY_CONTAIN_LETTERS_NUMBERS_AND,"Никнейм может содержать только буквы, цифры, одиночные пробелы, _ и -","Nickname can only contain letters, numbers, single spaces, _ and -"
 KEY_NICKNAME_CONTAINS_INAPPROPRIATE_WORDS,Никнейм содержит недопустимые слова,Nickname contains inappropriate words
-KEY_TITLE_CONTAINS_INVALID_WORDS,Название содержит недопустимые слова,The title contains invalid words
 KEY_ACCOUNT_WITH_THIS_EMAIL_WAS_NOT_FOUND_CHECK_YOUR,Аккаунт с таким email не найден — проверьте email или зарегистрируйтесь,An account with this email was not found - check your email or register
 KEY_INVALID_EMAIL_OR_PASSWORD,Неверный email или пароль,Invalid email or password
 KEY_THIS_ACCOUNT_IS_BLOCKED,Этот аккаунт заблокирован,This account is blocked
@@ -569,28 +446,18 @@ KEY_EMAIL_LOGIN_IS_NOT_SUPPORTED_SEE_LOG_LIST_OF,Email вход не подде�
 KEY_REGISTRATION_IS_NOT_SUPPORTED_SEE_LOG_LIST_OF_AUTH,Регистрация не поддерживается — смотри лог: список методов узла Auth,Registration is not supported - see log: list of Auth node methods
 KEY_SIGNING_IN,Вход...,Signing in...
 KEY_SIGNING_UP,Регистрация...,Signing up...
-KEY_CAMPAIGN,КАМПАНИЯ,CAMPAIGN
-KEY_SANDBOX_VARIANT_2,ПЕСОЧНИЦА,SANDBOX
 KEY_NICKNAME_IS_TOO_SHORT_MINIMUM_NUMBER_CHARACTERS,Никнейм слишком короткий (минимум %d символа),Nickname is too short (minimum %d characters)
 KEY_NICKNAME_IS_TOO_LONG_MAXIMUM_NUMBER_CHARACTERS,Никнейм слишком длинный (максимум %d символов),Nickname is too long (maximum %d characters)
-KEY_NAME_IS_TOO_SHORT_MINIMUM_NUMBER_CHARACTERS,Название слишком короткое (минимум %d символа),Name is too short (minimum %d characters)
-KEY_NAME_IS_TOO_LONG_MAXIMUM_NUMBER_CHARACTERS,Название слишком длинное (максимум %d символов),Name is too long (maximum %d characters)
 KEY_REFRESH_IN_NUMBER_H_NUMBER_MIN,Обновление через %d ч %d мин,Refresh in %d h %d min
 KEY_REFRESH_IN_NUMBER_D_NUMBER_H,Обновление через %d д %d ч,Refresh in %d d %d h
-KEY_S,с,s
-KEY_UNITS,ед,units
 KEY_MAX_LVL,Максимальный уровень,Max level
-KEY_BUY,Купить,Buy
 KEY_UNIT_SECONDS,с,s
 KEY_UNIT_UNITS,ед,units
 KEY_UI_PLACEHOLDER_TOWER,Название башни,Tower Name
 KEY_UI_PLACEHOLDER_ACTION,Действие,Action Name
 KEY_UI_PLACEHOLDER_KEY,Клавиша,Key
 KEY_UI_LOGIN_TAGLINE,Эпическая стратегия защиты башен,Epic Tower Defense Strategy
-KEY_UI_PLACEHOLDER_LEVEL,УРОВЕНЬ 5,LEVEL 5
-KEY_UI_PLACEHOLDER_PROGRESS,Уровень 5 • 7/10,Level 5 • 7/10
 KEY_UI_WAVE_SHORT,В:,W:
-KEY_UI_FRIEND_NAME,Имя друга,Friend Name
 KEY_TITLE_LEGEND,ЛЕГЕНДА,LEGEND
 KEY_TITLE_LEGEND_DESC,Топ-1 в вечном лидерборде (лучшая волна),Rank 1 on the all-time leaderboard (best wave)
 KEY_TITLE_WAVE_KING,Повелитель Волн,Wave King
@@ -612,10 +479,7 @@ KEY_TITLE_SURVIVOR_DESC,Достиг волны 50 в Песочнице,Reach w
 KEY_TITLE_BUILDER,Строитель,Builder
 KEY_TITLE_BUILDER_DESC,Построено 1000 башен,"Build 1,000 towers"
 KEY_AVATAR_PICK_TITLE,Выбор аватара,Choose an avatar
-KEY_AVATAR_SELECTED,Выбран аватар №%d,Selected avatar #%d
-KEY_AVATAR_NUMBER,Аватар №%d,Avatar #%d
 KEY_AVATAR_NOT_READY,Аватар №%d пока недоступен,Avatar #%d is not available yet
-KEY_AVATAR_CLOSE,Закрыть,Close
 KEY_FRIEND_TAB_REQUESTS,Заявки,Requests
 KEY_FRIEND_TAB_GIFTS,Подарки,Gifts
 KEY_FRIEND_TAB_LEADERBOARD,Лидеры,Leaderboard
@@ -670,7 +534,6 @@ KEY_TASK_24,Победите боссов на разных уровнях ка�
 KEY_CAMPAIGN_DIAMOND_REWARD,Получено алмазов: %d,Diamonds earned: %d
 KEY_PERIOD_DIAMONDS_PENDING,За все задания: %d алм.,Complete all tasks: %d diamonds
 KEY_PERIOD_DIAMONDS_GRANTED,За все задания получено: %d алм.,All-task reward received: %d diamonds
-KEY_DIAMOND_BALANCE,Баланс алмазов: %d,Diamond balance: %d
 KEY_TASK_25,Постройте башен за несколько боёв: ,Build towers across battles: 
 KEY_TASK_26,Улучшите башни в боях: ,Upgrade towers in battles: 
 KEY_TASK_27,Завершите боёв: ,Finish battles: 
@@ -878,10 +741,6 @@ KEY_GUIDE_BOSS_11,При появлении создаёт трёх спутни
 KEY_GUIDE_BOSS_12,"Получает лишь 25% урона от площадных атак, а эффекты замедления вместо торможения ускоряют его.","Takes only 25% damage from area attacks, and slow effects accelerate it instead of slowing it down."
 KEY_GUIDE_BOSS_13,"С вероятностью 20% снижает уровень башен в своём радиусе на 1, если их уровень выше начального.",Has a 20% chance to reduce the level of towers in range by 1 if they are above their initial level.
 KEY_GUIDE_DIAMONDS_CAREER,Некоторые карьерные задания также дают алмазы; награда указана на карточке задания.,Some career tasks also award diamonds; each task card shows its reward.
-KEY_CAREER_RECEIPT_TITLE,Награда получена,Reward received
-KEY_CAREER_RECEIPT_CARDS,Полученные карты,Cards received
-KEY_CAREER_RECEIPT_CARD_AMOUNT,× %d,× %d
-KEY_CAREER_RECEIPT_CLOSE,Отлично,Done
 KEY_AVATAR_SELECTED_NAMED,Аватар №%d — %s,Avatar #%d — %s
 KEY_AVATAR_NAME_01,Лазурный рыцарь,Azure Knight
 KEY_AVATAR_NAME_02,Огненный дракон,Fire Dragon
@@ -933,7 +792,6 @@ KEY_AVATAR_NAME_47,Ворон-пират,Raven Pirate
 KEY_AVATAR_NAME_48,Лесная дриада,Forest Dryad
 KEY_AVATAR_NAME_49,Ёж-путешественник,Hedgehog Explorer
 KEY_AVATAR_NAME_50,Облачный джинн,Cloud Djinn
-
 KEY_SKIN_T12_XP1,Золотой контур,Golden Conduit
 KEY_SKIN_T12_XP2,Солнечный нексус,Solar Nexus
 KEY_SKIN_T01_XP1,Лазурная батарея,Azure Battery
@@ -963,18 +821,8 @@ KEY_SKIN_CONFIRM_TITLE,Купить «%s»?,Buy “%s”?
 KEY_SKIN_PRICE_LABEL,Цена: %s,Price: %s
 KEY_NAV_DECK,Колода,Deck
 KEY_SEARCHING,Поиск соперника...,Searching opponent...
-KEY_REWARDS,Награды,Rewards
 KEY_ACCOUNT,Аккаунт,Account
 KEY_MATCH_FOUND,Соперник найден!,Match found!
-KEY_CTRL_SPEED,Ускорение игры,Game Speed
-KEY_CTRL_PAUSE,Пауза,Pause
-KEY_CTRL_RANGES,Радиусы башен,Tower Ranges
-KEY_CTRL_STATS,Статистика боя,Battle Stats
-KEY_CTRL_TOWER_1,Башня 1,Tower 1
-KEY_CTRL_TOWER_2,Башня 2,Tower 2
-KEY_CTRL_TOWER_3,Башня 3,Tower 3
-KEY_CTRL_TOWER_4,Башня 4,Tower 4
-KEY_CTRL_CANCEL,Отмена / Закрыть,Cancel / Close
 KEY_SEARCH_RETRY,🔄 Повторить,🔄 Try again
 KEY_AUTH_CREATE_ACCOUNT,Создать аккаунт,Create Account
 KEY_AUTH_FORGOT_PASSWORD,Забыли пароль?,Forgot password?
@@ -993,7 +841,6 @@ KEY_AUTH_CONFIRM_PASSWORD,Повторите пароль,Confirm Password
 KEY_AUTH_PASSWORDS_DO_NOT_MATCH,Пароли не совпадают. Проверьте ввод.,Passwords do not match. Please check your input.
 KEY_GLORY_TOKENS,Жетоны славы,Glory Tokens
 KEY_GLORY_TRACK_FREE,ОБЫЧНЫЙ,FREE
-KEY_GLORY_BUY_VIP,👑 VIP ПУТЬ · %d,👑 VIP PASS · %d
 KEY_GLORY_BUY_VIP_SHORT,👑 VIP · %d,👑 VIP · %d
 KEY_GLORY_VIP_ACTIVE,👑 VIP АКТИВЕН,👑 VIP ACTIVE
 KEY_GLORY_MAX_LEVEL,МАКС. УРОВЕНЬ,MAX LEVEL
@@ -1025,12 +872,10 @@ KEY_LOADER_STEP_2,Заряжаем магические башни...,Charging a
 KEY_LOADER_STEP_3,Открываем врата цитадели...,Opening citadel gates...
 KEY_MIRROR_PVP,PVP: Зеркальные колоды,PVP: Mirror Decks
 KEY_MIRROR_DESC,Равные колоды,Equal Decks
-KEY_MIRROR_DESC_LONG,4 случайные башни • Ур. 5 • 1-я способность • Равный крит,4 random towers • Lvl 5 • 1st ability • Fair crit
 KEY_MIRROR_SEARCHING,🪞 Поиск матча (Зеркальные колоды)...,🪞 Searching match (Mirror Decks)...
 KEY_MIRROR_PVP_AI,Зеркальные,Mirror
 KEY_MIRROR_BANNER_TITLE,🪞 ЗЕРКАЛЬНАЯ КОЛОДА МАТЧА,🪞 MATCH MIRROR DECK
 KEY_MIRROR_BANNER_STD,Турнирный стандарт: ур. карт 5 • 1-я способность • крит 100%,Tournament Standard: Card Lvl 5 • 1st Ability • 100% Crit
-
 KEY_PRISM_MAX_HEAT,Разогрев:,Max Heat:
 KEY_NAME_TURRET_13,Лазерная Призма,Laser Prism
 KEY_TURRET13_DESC,"Энергетическая башня непрерывного луча — «плавщик» боссов и тяжёлых целей. Наносит урон каждые [color='blue']0.10 с[/color], а при непрерывном удержании одной цели поэтапно разогревает кристалл (через [color='blue']1.2 с -> 2.5 с -> 4.0 с[/color]) вплоть до [color='blue']максимального разогрева (300%–350%)[/color]. Разогрев сбрасывается при смене живой цели или оглушении.","Continuous-beam energy tower built to melt bosses and heavy targets. Deals damage every [color='blue']0.10 s[/color], ramping crystal heat in stages ([color='blue']1.2 s -> 2.5 s -> 4.0 s[/color]) while holding the same target up to its [color='blue']Max Heat (300%–350%)[/color]. Heat resets when switching off a living target or when stunned."
@@ -1041,13 +886,6 @@ KEY_SKIN_T13_02,Изумрудный спектр,Emerald Spectrum
 KEY_SKIN_T13_03,Призма Пустоты,Void Prism
 KEY_SKIN_T13_XP1,Солнечный зенит,Solar Zenith
 KEY_SKIN_T13_XP2,Радужная грань,Prismatic Edge
-KEY_MASTERY_DESC_PRISM,"«Лазерная Призма» накапливает опыт мастерства тремя способами:
-• Урон луча и преломления: +1 XP за каждые 1 000 000 ед. нанесённого урона.
-• Расплавленные цели: +1 XP за каждую 1 000 уничтоженных врагов.
-• Пиковый разогрев кристалла: +1 XP за каждые 250 тиков луча на максимальной ступени разогрева (300%–350%).","Laser Prism earns Mastery XP in three ways:
-• Beam & Refraction Damage: +1 XP per 1,000,000 damage dealt.
-• Melted Targets: +1 XP per 1,000 enemies destroyed.
-• Peak Crystal Overcharge: +1 XP per 250 beam ticks at maximum crystal heat (300%–350%)."
 KEY_PROMOTION_NAME_38,Солнечный фокус,Solar Focus
 KEY_PROMOTION_DESC_38,Тиков «Призмы» на пике разогрева:,Max-heat Laser Prism ticks:
 KEY_MASTERY_DESC_T1,"«Пушка» накапливает опыт мастерства в бою:
@@ -1289,7 +1127,6 @@ KEY_MASTERY_DESC_T16,"«Огнемёт» накапливает опыт мас�
 • Napalm Mastery: +1 XP per 250 flame cone pulses and Burn ticks applied to enemies."
 KEY_PROMOTION_NAME_41,Выжженная земля,Scorched Earth
 KEY_PROMOTION_DESC_41,Импульсов пламени и горения «Огнемёта»:,Flamethrower scorch & burn ticks:
-
 KEY_NAME_TURRET_17,Снайпер,Sniper
 KEY_TURRET17_DESC,"Сверхдальняя винтовка для точечного устранения целей. Раз в [color='blue']2.20–1.65 с[/color] стреляет на дистанцию [color='blue']456–552[/color] ([color='blue']68–347.8[/color] урона), имеет врождённый бонус [color='blue']+15%[/color] к шансу крита и на дальней половине радиуса усиливает урон ещё до [color='blue']+20%[/color].","Ultra-long-range precision rifle. Every [color='blue']2.20–1.65 s[/color] it fires across [color='blue']456–552[/color] range ([color='blue']68–347.8[/color] damage), carries an innate [color='blue']+15%[/color] critical chance, and deals up to [color='blue']+20%[/color] extra damage in the outer half of its range."
 KEY_TURRET17_UP0_DESC,"Бронебойный патрон: накладывает Пробитие на [color='blue']3,5 с[/color] с бонусом [color='blue']+12%[/color] урона от союзников.","Armor-Piercing Round: Applies Breach for [color='blue']3.5s[/color], causing [color='blue']+12%[/color] damage from allies."
@@ -1417,7 +1254,6 @@ KEY_CHOICE_T18_L7_O2_NAME,Тяжёлый снаряд,Heavy Shell
 KEY_CHOICE_T18_L7_O2_DESC,Урон по цели в эпицентре увеличен на 18%.,Damage to the epicenter target is increased by 18%.
 KEY_CHOICE_T18_L10_O1_NAME,Беглый огонь,Rapid Fire
 KEY_CHOICE_T18_L10_O1_DESC,"Каждый пятый залп выпускает второй снаряд через 0,3 с; он наносит 40% урона.","Every fifth volley fires a second shell after 0.3s, dealing 40% damage."
-KEY_TURRET_FALLBACK,Башня %d,Tower %d
 KEY_SNIPER_CRIT_BONUS,Бонус к шансу критического удара,Critical chance bonus
 KEY_MASTERY_DESC_T19,"«Резонатор» накапливает мастерство за боевой вклад:
 • Нанесённый урон: +1 XP за каждые 1 000 000 ед. урона.
@@ -1596,23 +1432,7 @@ KEY_CHOICE_T13_L10_O1_NAME,Тепловой след,Thermal Trail
 KEY_CHOICE_T13_L10_O1_DESC,Цель на пике нагрева получает +8% урона от призмы на 2 с.,Targets at peak heat take +8% Prism damage for 2 s.
 KEY_TURRET_ABILITY_LOCK_SHORT,Ур. %d,Lv. %d
 KEY_TURRET_ABILITY_LOCKED_CARD,Закрыто,Locked
-KEY_ABILITY_CHOICE_PICK_AND_BUY,Выбрать и открыть • %d монет,Choose & unlock • %d coins
-KEY_ABILITY_CHOICE_PROGRESS,НАСТРОЙКА ВЕТОК,BRANCH SETUP
-KEY_ABILITY_CHOICE_BADGE,УРОВЕНЬ %d,LEVEL %d
-KEY_ABILITY_CHOICE_FIXED_BADGE,УРОВЕНЬ 10,LEVEL 10
-KEY_ABILITY_CHOICE_TITLE,%s — выбор способности,%s — ability choice
-KEY_ABILITY_CHOICE_FIXED_TITLE,%s — способность 10 ур.,%s — level 10 ability
-KEY_ABILITY_CHOICE_SUBTITLE,Выберите ветку способности для этого уровня.,Choose an ability branch for this level.
-KEY_ABILITY_CHOICE_FIXED_SUBTITLE,Фиксированная способность 10-го уровня.,Fixed level 10 ability.
-KEY_ABILITY_CHOICE_CONTINUE,ПРОДОЛЖИТЬ,CONTINUE
-KEY_ABILITY_CHOICE_CONFIRM,ПОДТВЕРДИТЬ И ОТКРЫТЬ,CONFIRM & UNLOCK
-KEY_ABILITY_CHOICE_OPTION,ВАРИАНТ %s,OPTION %s
 KEY_ABILITY_CHOICE_SELECTED,ВЫБРАНО,SELECTED
-KEY_ABILITY_CHOICE_PICK_HINT,"Нажмите, чтобы выбрать этот вариант",Tap to choose this option
-KEY_ABILITY_CHOICE_FIXED_SUMMARY,Активная способность: %s,Active ability: %s
-KEY_ABILITY_CHOICE_SUMMARY,"Пороги способностей: %d, %d и %d ур.","Ability milestones: Lv. %d, %d and %d"
-KEY_ABILITY_CHOICE_LEVEL_SHORT,Ур.,Lv.
-KEY_ABILITY_CHOICE_FALLBACK_NAME,Способность,Ability
 KEY_MIMIC_SWITCH_HEADER,Гибкая форма (1/1 в волне):,Flexible Form (1/1 this wave):
 KEY_MIMIC_SWITCH_WAITING,Смена в след. цикле: %s,Switching next cycle: %s
 KEY_MIMIC_SWITCH_USED,Гибкая форма: использовано в волне,Flexible Form: used this wave
@@ -1632,13 +1452,43 @@ KEY_GUIDE_MODES_CAMPAIGN,"Кампания (50 уровней): 6 глав, 18 �
 KEY_GUIDE_MODES_SANDBOX,"Песочница: бесконечные волны (10 ОЗ базы, старт с 500 боевого золота, без рун). Приносит золото (очки / 20), сундуки по пройденным волнам и +2 к рейтингу за каждую новую рекордную волну.","Sandbox: endless survival waves (10 base HP, 500 starting gold, no runes). Grants gold (score / 20), wave-tiered chests, and +2 rating per new personal-best wave."
 KEY_GUIDE_MODES_PVP,"Сетевое PvP (Обычное и Зеркальное): матчи 1 на 1 (100 ОЗ базы, 2–3 симметричные руны). В Зеркальном PvP оба игрока сражаются полностью одинаковыми колодами. Победа даёт +25…+32 рейтинга, поражение −15.","Online PvP (Classic & Mirror): 1v1 duels (100 base HP, 2–3 symmetric runes). In Mirror PvP, both players fight with the exact same mirrored deck. Winning awards +25 to +32 rating; losing deducts 15."
 KEY_GUIDE_MODES_AI,"Бой с ИИ: тренировочный поединок 1 на 1 против командира ИИ (100 ОЗ базы, без рун). Приносит золото, очки Пути славы, карты и +5…+9 рейтинга за победу (−4 за поражение).","PvP vs AI: 1v1 match against an AI commander (100 base HP, no runes). Grants gold, Path of Glory XP, cards, and +5 to +9 rating on victory (−4 on defeat)."
-KEY_GUIDE_DRAFT_TITLE,Режим Draft (готовится),Draft Mode (coming soon)
+KEY_GUIDE_DRAFT_TITLE,Режим Draft — выбор и запреты,Draft Mode — picks and bans
 KEY_GUIDE_DRAFT_INTRO,"Draft — соревновательный режим с фазой выбора: игроки по очереди запрещают и выбирают башни, поэтому каждая партия строится вокруг новой колоды, а заученный «мета-билд» не работает.","Draft is a competitive mode with a pick-and-ban phase: players take turns banning and picking towers, so every match is built around a fresh deck and the memorized meta build stops working."
-KEY_GUIDE_DRAFT_PICKBAN,"Фаза Draft до боя: раунды запретов и выбора — башни, которые вы не выбрали, становятся недоступными в матче.","Draft phase before the match: ban and pick rounds — towers you did not pick are unavailable in the battle."
-KEY_GUIDE_DRAFT_SOON,"Режим в разработке: пока это только описание в справке — сам бой появится позже.","The mode is a work in progress: this is a help entry for now — the battle itself will arrive later."
-KEY_DRAFT_MODE,Режим Draft,Draft Mode
-KEY_DRAFT_SOON,Скоро,Coming soon
-KEY_DRAFT_COMING_BODY,"Режим в разработке — появится в одном из следующих обновлений.","The mode is in development — it will arrive in a future update."
+KEY_GUIDE_DRAFT_PICKBAN,Перед боем каждый игрок запрещает одну башню. Затем игроки по очереди выбирают по 4 разные башни; запреты и выбор соперника вам недоступны.,Before battle each player bans one tower. Then players alternate four unique picks each; banned towers and the opponent’s picks are unavailable to you.
+KEY_GUIDE_DRAFT_RULES,Драфт-колода действует только в этом матче. Башни доступны на уровне 5 с первой способностью для равных условий.,Your Draft deck is used only for this match. Picked towers use level 5 and their first ability for a fair match.
+KEY_DRAFT_MODE,Режим драфта,Draft Mode
+KEY_DRAFT_SHORT_DESC,Выбор и запреты • 4 башни,Pick & ban • 4 towers
+KEY_DRAFT_SEARCHING,🃏 Поиск соперника для драфта…,🃏 Finding a draft opponent…
+KEY_DRAFT_SERVER_UNSUPPORTED,Сервер PvP ещё не поддерживает Draft. Обновите его и попробуйте снова.,This PvP server does not support Draft yet. Update it and try again.
+KEY_DRAFT_TITLE,ДРАФТ • ВЫБОР БАШЕНЬ,DRAFT • TOWER PICKS
+KEY_DRAFT_SUBTITLE,Сначала по одному запрету — затем по четыре уникальные башни каждому.,One ban each — then four unique tower picks per player.
+KEY_DRAFT_PHASE_BAN,Фаза запретов,BAN PHASE
+KEY_DRAFT_PHASE_PICK,Выбор колоды,PICK PHASE
+KEY_DRAFT_PHASE_COMPLETE,Драфт завершён — колода готова,DRAFT COMPLETE — DECK READY
+KEY_DRAFT_CONNECTING,Подключаемся к этапу драфта…,Connecting to the draft…
+KEY_DRAFT_YOUR_DECK,Ваша колода (%d/4),Your deck (%d/4)
+KEY_DRAFT_OPPONENT_DECK,Колода соперника (%d/4),Opponent deck (%d/4)
+KEY_DRAFT_BANS_NONE,Запреты: ещё нет,Bans: none yet
+KEY_DRAFT_BANNED_LIST,Запрещены:,Banned:
+KEY_DRAFT_TIMER,ХОД,TURN
+KEY_DRAFT_TIMER_DONE,ГОТОВО,DONE
+KEY_DRAFT_LEAVE,Выйти из драфта,Leave draft
+KEY_DRAFT_BACK_TO_MENU,В меню,Back to menu
+KEY_DRAFT_ENTER_BATTLE,Перейти к бою,Enter battle
+KEY_DRAFT_ACTION_REJECTED,Ход не принят. Выберите доступную башню.,Action rejected. Choose an available tower.
+KEY_DRAFT_OPPONENT_DISCONNECTED,Соперник отключился. Ждём %d сек.,Opponent disconnected. Waiting %d sec.
+KEY_DRAFT_OPPONENT_LEFT,Соперник покинул драфт. Можно вернуться в меню.,Opponent left the draft. You can return to the menu.
+KEY_DRAFT_CONNECTION_LOST,Связь потеряна. Вернитесь в меню и попробуйте снова.,Connection lost. Return to the menu and try again.
+KEY_DRAFT_WAITING_CONFIRMATION,Отправлено. Ждём подтверждение сервера…,Sent. Waiting for the server…
+KEY_DRAFT_COMPLETE_HINT,"Колода готова. Нажмите «Перейти к бою», когда будете готовы.",Your deck is ready. Press “Enter battle” when you’re ready.
+KEY_DRAFT_YOUR_BAN_TURN,Ваш ход: запретите одну башню. Этот запрет действует для обоих игроков.,Your turn: ban one tower. That ban applies to both players.
+KEY_DRAFT_YOUR_PICK_TURN,Ваш ход: выберите башню для своей колоды.,Your turn: pick a tower for your deck.
+KEY_DRAFT_OPPONENT_BAN_TURN,Соперник выбирает башню для запрета…,Your opponent is choosing a tower to ban…
+KEY_DRAFT_OPPONENT_PICK_TURN,Соперник выбирает башню…,Your opponent is picking a tower…
+KEY_DRAFT_YOU_PICKED,ВЫ ВЫБРАЛИ,YOUR PICK
+KEY_DRAFT_OPPONENT_PICKED_SHORT,ВЫБРАЛ СОПЕРНИК,OPP PICK
+KEY_DRAFT_BANNED,ЗАПРЕЩЕНО,BANNED
+KEY_DRAFT_AVAILABLE,ДОСТУПНА,AVAILABLE
 KEY_GUIDE_TAB_MODIFIERS,Усиления волн,Wave Chests
 KEY_GUIDE_MODIFIERS_TITLE,Сундуки модификаторов (каждые 10 волн),Modifier Chests (Every 10 Waves)
 KEY_GUIDE_MODIFIERS_INTRO,"Каждые 10 пройденных волн (10, 20, 30…) в Кампании и Песочнице игра ставится на паузу и предлагает на выбор 3 сундука усиления для ваших башен.","Every 10 cleared waves (10, 20, 30…) in Campaign and Sandbox, battle pauses and presents 3 mystery modifier chests tied to your towers."
@@ -1734,10 +1584,8 @@ KEY_SHOP_TAB_COSMETICS,Скины и Оформление,Skins & Looks
 KEY_SHOP_TAB_TREASURY,Казна / Обмен,Treasury / Exchange
 KEY_SHOP_SOLD_OUT,ПОЛУЧЕНО,RECEIVED
 KEY_SHOP_FREE_GIFT_TITLE,Ежедневный подарок магазина,Daily Store Gift
-KEY_SHOP_FREE_GIFT_DESC,Забирайте бесплатную награду каждый день,Claim your free reward every day
 KEY_SHOP_CLAIM_FREE,Забрать бесплатно,Claim Free
 KEY_CLAIMED,Получено,Claimed
-KEY_SHOP_REROLL_FREE,Обновить · БЕСПЛАТНО,Refresh · FREE
 KEY_SHOP_REROLL_PAID,Обновить за %d 💎,Refresh for %d 💎
 KEY_SHOP_RESET_IN,До обновления: %s,Resets in: %s
 KEY_SHOP_DAILY_LOTS,Ежедневные лоты карт и свитков,Daily Card & Scroll Offers
@@ -1746,13 +1594,8 @@ KEY_SHOP_ALL_SKINS_OWNED,Все премиальные скины уже в ко
 KEY_SHOP_LOCKED_CAMPAIGN3,Откроется после 3 ур. Кампании,Unlocks after Campaign Lv. 3
 KEY_SHOP_BOUGHT_LIMIT,Лимит: %d / %d,Limit: %d / %d
 KEY_SHOP_LIMIT_DAILY,Обновление каждый день,Resets every day
-KEY_SHOP_LIMIT_WEEKLY,Обновление каждый понедельник,Resets every Monday
 KEY_SHOP_PITY_COUNTER,Гарант редкой награды: %d / %d,Guaranteed drop pity: %d / %d
 KEY_SHOP_PITY_READY,Следующий сундук с ГАРАНТИЕЙ!,Next chest is GUARANTEED!
-KEY_SHOP_OPEN_FOR_GOLD,Открыть за %s зол.,Open for %s gold
-KEY_SHOP_OPEN_FOR_DIAMONDS,Открыть за %s 💎,Open for %s 💎
-KEY_SHOP_BUY_PACK,Купить набор,Buy Pack
-KEY_SHOP_EXCHANGE_BTN,Обменять,Exchange
 KEY_SHOP_NOT_ENOUGH_GOLD,Недостаточно золота,Not enough gold
 KEY_SHOP_NOT_ENOUGH_DIAMONDS,Недостаточно алмазов,Not enough diamonds
 KEY_COSM_SUB_SKINS,Скины башен,Tower Skins
@@ -1800,7 +1643,6 @@ KEY_EXCH_D2T_S,Набор следопыта,Pathfinder Pack
 KEY_EXCH_D2T_L,Знамя Славы (+13%),Banner of Glory (+13%)
 KEY_EXCH_G2D_W,Малый ларец алмазов,Small Diamond Casket
 KEY_EXCH_G2D_W_DESC,Обмен золота на алмазы · строгий лимит 1 раз в неделю,Trade gold for diamonds · strict 1/week limit
-KEY_PVP_SPLASH_VS,ПРОТИВ,VS
 KEY_PVP_COUNTDOWN_READY,ПРИГОТОВЬТЕСЬ,GET READY
 KEY_PVP_COUNTDOWN_GO,В БОЙ!,FIGHT!
 KEY_PVP_AI_COMMANDER,ИИ-Командир,AI Commander
@@ -1860,7 +1702,6 @@ KEY_MOD_20_NAME,Истощение Ядра,Core Depletion
 KEY_MOD_20_DESC,"Накопление Энергии Ядра замедлено на 30%, а перезарядка заклинаний увеличена на 25%.",Core Energy charges 30% slower and spell cooldown is 25% longer.
 KEY_MOD_POLARITY_GOOD,плюс к бою,beneficial
 KEY_MOD_POLARITY_BAD,минус к бою,harmful
-
 KEY_DUEL_LOBBY_TITLE,Приватное лобби,Private lobby
 KEY_DUEL_LOBBY_SUBTITLE,"Дружеская дуэль по коду приглашения: рейтинг не меняется, случайные модификаторы отключены.","Friendly duel by invite code: rating is unaffected, random modifiers are disabled."
 KEY_DUEL_CODE_LABEL,Код приглашения: %s,Invite code: %s
@@ -1875,10 +1716,6 @@ KEY_DUEL_DECK_STANDARD,Турнирный стандарт,Tournament standard
 KEY_DUEL_DECK_MIRROR,Зеркальные колоды,Mirror decks
 KEY_DUEL_BOSS_RACE,Гонка с боссом,Boss race
 KEY_DUEL_RUNES,Клетки Силы,Rune cells
-KEY_DUEL_BOSS_RACE_ON,Гонка с боссом включена,Boss race enabled
-KEY_DUEL_BOSS_RACE_OFF,Гонка с боссом отключена,Boss race disabled
-KEY_DUEL_RUNES_ON,Клетки Силы включены,Rune cells enabled
-KEY_DUEL_RUNES_OFF,Клетки Силы отключены,Rune cells disabled
 KEY_DUEL_WAITING,Ожидаем соперника: отправьте другу код приглашения.,Waiting for the opponent: send the invite code to your friend.
 KEY_DUEL_IN_ROOM,"Вы в приватной комнате. Ждём, пока хост начнёт дуэль.",You are in the private room. Waiting for the host to start.
 KEY_DUEL_LEAVE,Выйти из лобби,Leave lobby
@@ -1892,7 +1729,6 @@ KEY_DUEL_INVITE_RECEIVED,вызывает вас на дуэль,challenges you 
 KEY_DUEL_ACCEPT,Принять,Accept
 KEY_DUEL_DECLINE,Отклонить,Decline
 KEY_DUEL_MENU_BUTTON,⚔️ Дуэль,⚔️ Duel
-KEY_DUEL_ACTION,Вызвать на дуэль,Challenge to a duel
 KEY_DUEL_CREATED,Лобби создано: отправьте код другу.,Lobby created: send the code to your friend.
 KEY_DUEL_JOINED,Вы вошли в приватную комнату.,You joined the private room.
 KEY_DUEL_RULES_CHANGED,"Правила изменены — код обновлён, отправьте его другу заново.","Rules changed - the code is new, send it to your friend again."
@@ -1912,9 +1748,458 @@ KEY_NET_KEEP_PLAYING,Продолжить бой,Keep fighting
 KEY_NET_UPDATE_REQUIRED,Игра обновилась на сервере (версия %s). Установите обновление игры.,The game server was updated (version %s). Please update the game.
 KEY_NET_AUTH_FAILED,Сервер не принял вход по аккаунту. Войдите заново.,The server rejected your account session. Please sign in again.
 KEY_HUD_YOU,ВЫ,YOU
-KEY_SIGNAL_OK,Связь восстановлена,Connection restored
 KEY_WEAK_SIGNAL,Связь нестабильна,Connection is unstable
-KEY_CLOUD_SAVE_FAILED,"Не удалось сохранить прогресс в облаке (код %d). Данные на устройстве целы, повторю при следующем сохранении.",Could not save progress to the cloud (code %d). Local data is safe; will retry on the next save.
 KEY_CLOUD_SAVE_FAILED_NET,Не удалось сохранить прогресс в облако. Проверьте интернет — данные на устройстве целы.,Could not save progress to the cloud. Check your connection — local data is safe.
-KEY_SERVER_UNAVAILABLE,Сервер недоступен,Server unavailable
-KEY_SIGNAL_RESTORED,Соединение восстановлено,Connection restored
+KEY_TOWER_FALLBACK,Башня %d,Tower %d
+KEY_5TH_SLOT_UNLOCKED_SPELLS_NUNLOCKED_KINETIC_STRIKE,ОТКРЫТ 5-Й СЛОТ: ЗАКЛИНАНИЯ!\nПолучено: Кинетический Удар,5TH SLOT UNLOCKED: SPELLS!\nUnlocked: Kinetic Strike
+KEY_TAP_ONE_OF_THE_3_CHESTS_TO_STRENGTHEN_A_TOWER,"Нажмите на один из 3 сундуков, чтобы усилить башню",Tap one of the 3 chests to strengthen a tower
+KEY_CHOOSE_ANY_CHEST,Выберите любой сундук,Choose any chest
+KEY_REWARD,Награда,Reward
+KEY_EXIT_2,Выйти,Exit
+KEY_RETRY,Повторить,Retry
+KEY_STATS,📊 Урон,📊 Stats
+KEY_RANGE_ON,🎯 Радиус: ВКЛ,🎯 Range: ON
+KEY_RANGE_2,🎯 Радиус,🎯 Range
+KEY_ATTACK_RANGES_ON_BUILD_A_TOWER_TO_SEE_ITS_RANGE,🎯 Показ радиуса атаки: ВКЛ (постройте башню на карте),🎯 Attack ranges: ON (build a tower to see its range)
+KEY_ALL_TOWER_ATTACK_RANGES_ON,🎯 Показ радиуса атаки всех башен: ВКЛ,🎯 All tower attack ranges: ON
+KEY_TOWER_ATTACK_RANGES_OFF,🎯 Показ радиуса атаки башен: ВЫКЛ,🎯 Tower attack ranges: OFF
+KEY_VERSION,Версия %s,Version %s
+KEY_CONTACT_US,Связаться с нами,Contact us
+KEY_TAP_TO_COPY_THE_ADDRESS,"нажмите, чтобы скопировать адрес",tap to copy the address
+KEY_THANKS_FOR_PLAYING,"Спасибо, что играете!",Thanks for playing!
+KEY_COPIED_2,✅ %s — скопировано,✅ %s copied
+KEY_HOW_TO_SWAP_TOWERS_TAP_A,"💡 Как сменить башню: нажмите на слот боевой колоды сверху, а затем выберите башню из найденных снизу","💡 How to swap towers: tap a combat deck slot above, then pick an unlocked tower below"
+KEY_SKINS,Скины,Skins
+KEY_ACCEPT,Принять,Accept
+KEY_DECLINE,Отклонить,Decline
+KEY_MESSAGE,💬 Написать,💬 Message
+KEY_SOCIAL_HUB,СОЦИАЛЬНЫЙ ЦЕНТР,SOCIAL HUB
+KEY_YOUR_FRIEND_CODE,Ваш код друга,Your Friend Code
+KEY_ADD_FRIEND,Добавить,Add Friend
+KEY_GLOBAL_PVP_RATING,ОБЩИЙ РЕЙТИНГ PVP,GLOBAL PVP RATING
+KEY_LOADING_RATING,Загружаю рейтинг…,Loading rating…
+KEY_FULL_RATING,Весь рейтинг,Full rating
+KEY_YOUR_RATING_PLAYERS_IN_TABLE,Ваш рейтинг: %d очков · игроков в таблице: %d,Your rating: %d · players in table: %d
+KEY_PLAY_AN_ONLINE_MATCH_TO_GET_RANKED,"Сыграйте онлайн-бой, чтобы попасть в рейтинг",Play an online match to get ranked
+KEY_YOUR_PLACE_OF_RATING,Ваше место: %d из %d · %d очков,Your place: %d of %d · %d rating
+KEY_ADD_FRIEND_2,Добавить друга,Add Friend
+KEY_ENTER_THE_PLAYER_S_8_DIGIT_CODE_E_G_12345678,"Введите 8-значный код игрока (например, #12345678):",Enter the player's 8-digit code (e.g. #12345678):
+KEY_SEND,Отправить,Send
+KEY_NO_FRIENDS_YET,Список друзей пока пуст,No friends yet
+KEY_SHARE_YOUR_CODE_OR_TAP_ADD_FRIEND_ABOVE,Отправьте свой код другу или нажмите «Добавить» выше!,Share your code or tap 'Add Friend' above!
+KEY_NO_PENDING_REQUESTS,Нет активных заявок,No pending requests
+KEY_INCOMING_AND_OUTGOING_FRIEND_REQUESTS_WILL_APPEAR_HERE,Входящие и отправленные заявки в друзья появятся здесь.,Incoming and outgoing friend requests will appear here.
+KEY_INCOMING_REQUESTS,ВХОДЯЩИЕ ЗАЯВКИ (%d),INCOMING REQUESTS (%d)
+KEY_WANTS_TO_BE_FRIENDS,Хочет добавить вас в друзья,Wants to be friends
+KEY_SENT_REQUESTS,ОТПРАВЛЕННЫЕ (%d),SENT REQUESTS (%d)
+KEY_AWAITING_RESPONSE,Ожидает ответа,Awaiting response
+KEY_JUST_NOW,только что,just now
+KEY_NO_PENDING_GIFTS,Новых подарков нет,No pending gifts
+KEY_SEND_50_GOLD_TO_FRIENDS_AND_RECEIVE_GIFTS_BACK,Отправляйте по 50 золота друзьям — они ответят взаимностью!,Send 50 gold to friends and receive gifts back!
+KEY_LEADERBOARD_IS_EMPTY,Рейтинг пока пуст,Leaderboard is empty
+KEY_PLAY_A_BATTLE_TO_RECORD_YOUR_SCORE,"Сыграйте бой, чтобы обновить статистику!",Play a battle to record your score!
+KEY_YOU,Вы,You
+KEY_SEASON_OVER_REFRESHING,Сезон завершён — обновление…,Season over — refreshing…
+KEY_NO_CONNECTION_SHOWING_THE_LAST_DATA,нет связи — показаны последние данные,no connection — showing the last data
+KEY_OF,%d из %d,%d of %d
+KEY_PLAYERS_UPDATED_JUST_NOW,Всего игроков: %d · обновлено только что,Players: %d · updated just now
+KEY_PROMO_CODE,Промокод,Promo code
+KEY_ABOUT_THE_APP,ℹ️ О приложении,ℹ️ About the app
+KEY_MUSIC,🎵 Музыка: %d%%,🎵 Music: %d%%
+KEY_SFX,💥 Эффекты: %d%%,💥 SFX: %d%%
+KEY_SOUND_HAPTICS,Звук и вибрация (%d%%),Sound & Haptics (%d%%)
+KEY_LOG_OUT,Выйти из аккаунта,Log Out
+KEY_CLAIM,🎁 Забрать,🎁 Claim
+KEY_SCROLL_DOWN_TAP_AN_AVAILABLE_REWARD,Листайте вниз · нажмите на доступную награду,Scroll down · tap an available reward
+KEY_AI_BOT,🤖 ИИ-СОПЕРНИК,🤖 AI BOT
+KEY_PLAY_AGAIN,🔄 Сыграть ещё раз,🔄 Play Again
+KEY_BATTLE_REWARDS_WAVES,НАГРАДА ЗА БОЙ (ВОЛН: %d),BATTLE REWARDS (WAVES: %d)
+KEY_GLORY,👑 +%d Славы,👑 +%d Glory
+KEY_CARDS,🃏 +%d карт,🃏 +%d cards
+KEY_GOLD,золота,gold
+KEY_S,с,s
+KEY_MASTER,Общая %d%%,Master %d%%
+KEY_MUSIC_2,Музыка %d%%,Music %d%%
+KEY_SFX_2,Эффекты %d%%,SFX %d%%
+KEY_MY_CODE,Мой код:,My Code:
+KEY_SHARE_YOUR_CODE_OR_CLICK_ADD_FRIEND_ABOVE,Отправьте свой код другу или нажмите «Добавить друга» вверху!,Share your code or click 'Add Friend' above!
+KEY_INCOMING_FRIEND_REQUEST,Входящая заявка в друзья,Incoming friend request
+KEY_BATTLE_REWARDS_WAVES_2,НАГРАДЫ ЗА БОЙ (ВОЛН: %d),BATTLE REWARDS (WAVES: %d)
+KEY_GOLD_CARDS_GLORY_WAVES,💰 +%d монет · 🃏 +%d карт · ⭐ +%d славы (волн: %d),💰 +%d gold · 🃏 +%d cards · ⭐ +%d glory (waves: %d)
+KEY_NO_NEW_REQUESTS,Новых заявок нет.,No new requests.
+KEY_INVITE_TO_CLAN,ПРИГЛАСИТЬ В КЛАН,INVITE TO CLAN
+KEY_FRIEND_UID,UID или ник друга,Friend UID
+KEY_INVITE,Пригласить,Invite
+KEY_ENTER_THE_PLAYER_S_UID,Укажите UID игрока.,Enter the player's UID.
+KEY_PROMOTE,Повысить,Promote
+KEY_PROMOTE_TO,Повысить до «%s»,Promote to %s
+KEY_DEMOTE,Понизить,Demote
+KEY_DEMOTE_TO,Понизить до «%s»,Demote to %s
+KEY_MAKE_LEADER,В лидеры,Make leader
+KEY_TRANSFER_LEADERSHIP,Передать лидерство,Transfer leadership
+KEY_KICK,Изгнать,Kick
+KEY_CLAN_SETTINGS,НАСТРОЙКИ КЛАНА,CLAN SETTINGS
+KEY_TELL_PLAYERS_ABOUT_YOUR_CLAN,"Расскажите о клане: правила, активность, язык общения...",Tell players about your clan...
+KEY_SAVE,Сохранить,Save
+KEY_LEAVE_CLAN,Покинуть клан,Leave Clan
+KEY_INVITE_CODE,КОД ПРИГЛАШЕНИЯ,INVITE CODE
+KEY_COPY,Копировать,Copy
+KEY_CODE_COPIED,Код %s скопирован,Code %s copied
+KEY_NEW_CODE,Новый код,New code
+KEY_FRIENDS_JOIN_WITH_THIS_CODE_WITHOUT,Друзья вступают по коду без заявки. Новый код отменяет старый.,Friends join with this code without a request. A new code cancels the old one.
+KEY_ENTER_AN_INVITE_CODE,Введите код приглашения.,Enter an invite code.
+KEY_ACCESS_LEVELS,УРОВНИ ДОСТУПА,ACCESS LEVELS
+KEY_ALL_CLAN_NAME_PROFILE_APPROVALS_PROMOTIONS_TRANSFER,"всё: имя клана, витрина, приём, повышения, передача лидерства","all: clan name, profile, approvals, promotions, transfer"
+KEY_CLAN_PROFILE_APPROVALS_INVITES_KICK_MENTORS,"витрина клана, приём заявок, приглашения, исключение наставников","clan profile, approvals, invites, kick mentors"
+KEY_APPROVALS_INVITES_KICK_MEMBERS_AND_SENIORS,"приём заявок, приглашения, исключение участников и старших","approvals, invites, kick members and seniors"
+KEY_INVITES_TO_CLOSED_CLANS_CHAT_CARD_REQUESTS,"приглашения в закрытый клан, чат, запросы карт","invites to closed clans, chat, card requests"
+KEY_CLAN_CHAT_CARD_REQUESTS_INVITES_FRIENDS_IN_OPEN_CLANS,"чат клана, запросы карт; в открытом клане может звать друзей","clan chat, card requests; invites friends in open clans"
+KEY_ME,  · я,  · me
+KEY_LEADER,Лидер,Leader
+KEY_DEPUTY,Заместитель,Deputy
+KEY_MENTOR,Наставник,Mentor
+KEY_SENIOR,Старший,Senior
+KEY_MEMBER,Участник,Member
+KEY_CARD_REQUESTS_EVERY_8_HOURS,ЗАПРОС КАРТ  ·  раз в 8 часов,CARD REQUESTS  ·  every 8 hours
+KEY_REQUEST,Запросить,Request
+KEY_COMMON_UP_TO_10_RARE_UP_TO_4_ONE_MEMBER_GIVES_AT_MOST_4,"Обычная карта — до 10 штук, редкая — до 4. Один участник отдаёт не больше 4.","Common up to 10, rare up to 4. One member gives at most 4."
+KEY_ASKS_FOR,%s просит «%s»,"%s asks for \""%s\"""
+KEY_HELPED,Помогли: ,Helped: 
+KEY_YOUR_REQUEST,Ваша заявка,Your request
+KEY_FILLED,Собрано,Filled
+KEY_LIMIT,Лимит %d/%d,Limit %d/%d
+KEY_NO_CARD,Нет карты,No card
+KEY_YOU_NEED_THIS_CARD_IN_YOUR_SAVE_TO_HELP,"Эта карта нужна в вашем сохранении, чтобы помочь",You need this card in your save to help
+KEY_GIVE_1,Помочь +1 · %d/%d,Give +1 · %d/%d
+KEY_CLANS,Кланы,Clans
+KEY_MEMBERS,Участники,Members
+KEY_CHAT,Чат,Chat
+KEY_FIND,Найти,Find
+KEY_CREATE,Создать,Create
+KEY_SIGN_IN_TO_OPEN_YOUR_CLAN,"Войдите в аккаунт, чтобы открыть клан.",Sign in to open your clan.
+KEY_SHIELD,Щит,Shield
+KEY_OPEN_2,Открытый,Open
+KEY_INTERNATIONAL,Международное,International
+KEY_NEVER,не заходил,never
+KEY_ONLINE_2,в сети,online
+KEY_NAME_MUST_CONTAIN_3_TO_24_CHARACTERS,Название должно содержать от 3 до 24 символов.,Name must contain 3 to 24 characters.
+KEY_ERROR,Ошибка: ,Error: 
+KEY_YOU_DO_NOT_HAVE_THIS_CARD_IN_YOUR_SAVE,Этой карты нет в вашем сохранении.,You do not have this card in your save.
+KEY_CARD_SENT,Карта отправлена!,Card sent!
+KEY_CLAN_CHAT,ЧАТ КЛАНА,CLAN CHAT
+KEY_NO_MESSAGES_YET_SAY_HI,Сообщений пока нет — напишите первым.,No messages yet. Say hi!
+KEY_CLAN_MESSAGE,Сообщение в клан...,Clan message...
+KEY_MIN_AGO,%d мин назад,%d min ago
+KEY_H_AGO,%d ч назад,%d h ago
+KEY_D_AGO,%d дн назад,%d d ago
+KEY_SEARCH_A_CLAN_BY_NAME,Найдите клан по названию,Search a clan by name
+KEY_JOIN_BY_CODE,ВСТУПИТЬ ПО КОДУ,JOIN BY CODE
+KEY_JOIN,Вступить,Join
+KEY_FIND_A_CLAN,ПОИСК КЛАНА,FIND A CLAN
+KEY_CLAN_NAME_OR_ID,Название клана или #ID,Clan name or #ID
+KEY_SEARCH,Найти,Search
+KEY_ALL_TYPES,Все типы,All types
+KEY_ANY_REGION,Любой регион,Any region
+KEY_APPLY,Применить,Apply
+KEY_SEARCH_RESULTS,РЕЗУЛЬТАТЫ ПОИСКА,SEARCH RESULTS
+KEY_NO_CLANS_FOUND_TRY_ANOTHER_NAME,Кланы не найдены. Попробуйте другое название.,No clans found. Try another name.
+KEY_FULL,Полон,Full
+KEY_REQUEST_2,Заявка,Request
+KEY_INVITE_ONLY,По приглашению,Invite only
+KEY_CREATE_CLAN,Создать клан,Create Clan
+KEY_CLAN_NAME,НАЗВАНИЕ КЛАНА,CLAN NAME
+KEY_FOR_EXAMPLE_NIGHT_WATCH,"Например, Ночной дозор","For example, Night Watch"
+KEY_EMBLEM,СИМВОЛ,EMBLEM
+KEY_VIEW,Просмотр,View
+KEY_DESCRIPTION,ОПИСАНИЕ,DESCRIPTION
+KEY_TELL_PLAYERS_ABOUT_YOUR_CLAN_RULES_ACTIVITY_LANGUAGE,"Расскажите о клане: правила, активность, язык общения...","Tell players about your clan: rules, activity, language..."
+KEY_UP_TO_200_CHARACTERS,До 200 символов,Up to 200 characters
+KEY_CLAN_TYPE,ТИП КЛАНА,CLAN TYPE
+KEY_TROPHIES_REQUIRED,НУЖНО ТРОФЕЕВ,TROPHIES REQUIRED
+KEY_0_NO_LIMIT,0 — без ограничений,0 — no limit
+KEY_LOCATION,РАСПОЛОЖЕНИЕ,LOCATION
+KEY_CREATE_2,Создать · %d 💎,Create · %d 💎
+KEY_CLAN_EMBLEM,Символ клана,Clan emblem
+KEY_LOCATION_2,Расположение,Location
+KEY_DAILY_BONUS,ЕЖЕДНЕВНЫЙ БОНУС!,DAILY BONUS!
+KEY_ALL_DAILY_TASKS_COMPLETED,Все ежедневные задания выполнены!,All daily tasks completed!
+KEY_WEEKLY_BONUS,ЕЖЕНЕДЕЛЬНЫЙ БОНУС!,WEEKLY BONUS!
+KEY_ALL_WEEKLY_TASKS_COMPLETED,Все еженедельные задания выполнены!,All weekly tasks completed!
+KEY_TAP_TO_CONTINUE,"Нажмите, чтобы продолжить",Tap to continue
+KEY_THIS_SECTION_NEEDS_AN_INTERNET_CONNECTION,Этому разделу нужен интернет.,This section needs an internet connection.
+KEY_LOADING_MESSAGES,Загрузка сообщений...,Loading messages...
+KEY_WRITE_A_MESSAGE,Написать сообщение...,Write a message...
+KEY_RE_LOGIN_REQUIRED_401,Требуется повторный вход в аккаунт (401),Re-login required (401)
+KEY_CHAT_SERVER_UNAVAILABLE_CODE,Сервер чата недоступен (код %d),Chat server unavailable (code %d)
+KEY_INVALID_CHAT_SERVER_RESPONSE,Ошибка ответа сервера чата,Invalid chat server response
+KEY_NO_MESSAGES_YET_SAY_HI_2,Сообщений пока нет — напишите первым! 👋,No messages yet — say hi! 👋
+KEY_GUARANTEED_CARDS,Гарантировано карт,Guaranteed cards
+KEY_CLAIMED_2,  •  ✓ Получено,  •  ✓ Claimed
+KEY_DROP_DISTRIBUTION_BY_RARITY,Шансы и распределение по редкости:,Drop distribution by rarity:
+KEY_0_CARDS_0,0 шт.  (0%),0 cards  (0%)
+KEY_CLAIM_CHEST,🎁 Забрать сундук,🎁 Claim Chest
+KEY_VIP_PATH_OF_GLORY,VIP ПУТЬ СЛАВЫ,VIP PATH OF GLORY
+KEY_EXCLUSIVE_REWARDS_ACROSS_ALL_50_LEVELS,Эксклюзивные награды на всех 50 уровнях!,Exclusive rewards across all 50 levels!
+KEY_UNLOCKS_ALL_50_VIP_REWARDS_IN_ADDITION_TO_FREE_REWARDS,✦ Открывает все 50 VIP-наград в дополнение к бесплатным!,✦ Unlocks all 50 VIP rewards in addition to Free rewards!
+KEY_ROYAL_MYTHIC_CHESTS_PACKED_WITH_EPIC,✦ Королевские и мифические сундуки с эпическими и легендарными картами башен.,✦ Royal & Mythic chests packed with Epic and Legendary tower cards.
+KEY_MASSIVE_GOLD_STASHES_CRITICAL_DAMAGE_BOOSTS,"✦ Крупные запасы золота, бонус к критическому урону и возврат до 360 алмазов на рубежах.","✦ Massive gold stashes, critical damage boosts, and up to 360 milestone diamonds."
+KEY_ALL_PREVIOUSLY_REACHED_PATH_OF_GLORY,✦ Все уже достигнутые уровни Пути славы можно забрать сразу после активации!,✦ All previously reached Path of Glory levels can be claimed immediately!
+KEY_VIP_ALREADY_ACTIVE,👑 VIP УЖЕ АКТИВЕН,👑 VIP ALREADY ACTIVE
+KEY_COULD_NOT_UNLOCK_VIP_PLEASE_TRY_AGAIN,Не удалось активировать VIP. Попробуйте снова.,Could not unlock VIP. Please try again.
+KEY_PLEASE_ENTER_A_NEW_NICKNAME,Введите новый никнейм.,Please enter a new nickname.
+KEY_THIS_NICKNAME_IS_ALREADY_SET,Этот никнейм уже установлен.,This nickname is already set.
+KEY_NICKNAME_MUST_BE_3_16_CHARACTERS_LETTERS_DIGITS_SPACE_OR,"Никнейм должен быть от 3 до 16 символов (буквы, цифры, пробел, _ или -).","Nickname must be 3–16 characters (letters, digits, space, _ or -)."
+KEY_NICKNAME_CHANGE_LIMIT_REACHED_FOR_THIS,"Лимит смены никнейма за сессию исчерпан. Перезайдите в игру, чтобы сменить снова.",Nickname change limit reached for this session. Restart the game to change it again.
+KEY_TOWERS,Башни %d,Towers %d
+KEY_SPELLS,Заклинания %d,Spells %d
+KEY_RESOURCES_NO_SNAPSHOT,Ресурсы: нет снимка,Resources: no snapshot
+KEY_SKINS_2,Скины %d,Skins %d
+KEY_SELECTED, · выбраны , · selected 
+KEY_SKINS_NO_SNAPSHOT,Скины: нет снимка,Skins: no snapshot
+KEY_COSMETICS,Косметика %d,Cosmetics %d
+KEY_EQUIPPED_2, · выбраны , · equipped 
+KEY_COSMETICS_NO_SNAPSHOT,Косметика: нет снимка,Cosmetics: no snapshot
+KEY_COULD_NOT_READ_PROGRESSION_FROM_THE,Не удалось прочитать прогресс через игровой сервер; локальное сохранение не изменено.,Could not read progression from the game server; the local save was left unchanged.
+KEY_THE_SERVER_VERSION_DOES_NOT_SUPPORT,"Версия сервера ещё не поддерживает синхронизацию ресурсов, скинов и косметики. Локальное сохранение не потеряно.","The server version does not support Resources, Skins, and Cosmetics sync yet. The local save is safe."
+KEY_PROMO_CODE_2,ПРОМОКОД,PROMO CODE
+KEY_ENTER_THE_CODE_YOUR_REWARD_ARRIVES_INSTANTLY,Введите код — награда придёт сразу,Enter the code — your reward arrives instantly
+KEY_FOR_EXAMPLE_BUNNYHUG2027,"Например, BUNNYHUG2027","For example, BUNNYHUG2027"
+KEY_ENTER_THE_CODE_WITHOUT_SPACES_LETTER,Введите код без пробелов. Регистр не важен.,Enter the code without spaces. Letter case does not matter.
+KEY_REDEEM,АКТИВИРОВАТЬ,REDEEM
+KEY_THE_GAME_SERVER_VALIDATES_THE_CODE,🔒 Код проверяется игровым сервером. Для активации нужен интернет.,🔒 The game server validates the code. An internet connection is required.
+KEY_NO_RESPONSE_FROM_SERVER_CHECK_YOUR_INTERNET, Нет ответа от сервера — проверьте интернет., No response from server — check your internet.
+KEY_ENTER_A_CODE,Введите код.,Enter a code.
+KEY_SERVER_UNAVAILABLE,Сервер недоступен.,Server unavailable.
+KEY_CHECKING,Проверка...,Checking...
+KEY_SIGN_IN_TO_REDEEM_PROMO_CODES,Войдите в аккаунт для активации промокода.,Sign in to redeem promo codes.
+KEY_PROMO_CODE_NOT_FOUND,Промокод не найден.,Promo code not found.
+KEY_PROMO_CODE_IS_INACTIVE,Промокод неактивен.,Promo code is inactive.
+KEY_PROMO_CODE_EXPIRED,Срок действия промокода истёк.,Promo code expired.
+KEY_REDEMPTION_LIMIT_REACHED,Лимит активаций исчерпан.,Redemption limit reached.
+KEY_THIS_PROMO_CODE_WAS_ALREADY_REDEEMED,Этот промокод уже активирован.,This promo code was already redeemed.
+KEY_THE_SERVER_POSTGRESQL_DATABASE_IS_NOT,Серверная PostgreSQL не настроена для промокодов.,The server PostgreSQL database is not configured for promo codes.
+KEY_PROMO_DATABASE_IS_TEMPORARILY_UNAVAILABLE_TRY,База данных промокодов временно недоступна. Повторите позже.,Promo database is temporarily unavailable. Try again later.
+KEY_PROMO_REDEMPTION_IS_DISABLED_ON_THE_SERVER,Активация промокодов отключена на сервере.,Promo redemption is disabled on the server.
+KEY_THIS_PROMO_HAS_AN_INVALID_REWARD,У промокода некорректно настроена награда. Сообщите разработчику.,This promo has an invalid reward configuration. Contact support.
+KEY_CHECK_THE_PROMO_CODE_FORMAT,Проверьте формат промокода.,Check the promo code format.
+KEY_SERVER_RESPONSE_DID_NOT_INCLUDE_A_REWARD,Ответ сервера не содержит награду.,Server response did not include a reward.
+KEY_THE_SERVER_RETURNED_AN_EMPTY_REWARD_RECEIPT,Сервер вернул пустую квитанцию награды.,The server returned an empty reward receipt.
+KEY_ALREADY_REDEEMED,Вы уже активировали этот промокод.,Already redeemed.
+KEY_COINS,Монеты,Coins
+KEY_DIAMONDS,Алмазы,Diamonds
+KEY_REWARD_CLAIMED,Награда получена,Reward claimed
+KEY_FRIENDS_REWARDS,Друзья и награды,Friends & Rewards
+KEY_INVITE_10_FRIENDS_WHO_REACH_GLORY_LV_5,Пригласите 10 друзей до 5 ур. Пути славы,Invite 10 friends who reach Glory Lv.5
+KEY_PROGRESS_0_10,Прогресс: 0 / 10,Progress: 0 / 10
+KEY_INVITE_2,🎁 Пригласить,🎁 Invite
+KEY_RULES,📖 Правила,📖 Rules
+KEY_CLAIM_MAIN_REWARD,👑 Забрать главную награду,👑 Claim main reward
+KEY_ENTER_A_FRIEND_S_CODE,Введите код друга,Enter a friend's code
+KEY_REDEEM_2,Активировать,Redeem
+KEY_YOUR_FRIENDS,Ваши друзья,Your friends
+KEY_FRIEND_CODE_NOT_RECEIVED_FROM_SERVER_YET,Код друга ещё не получен от сервера.,Friend code not received from server yet.
+KEY_ENTER_THE_8_DIGIT_FRIEND_CODE_E_G_12345678,"Введите 8-значный код друга, например #12345678","Enter the 8-digit friend code, e.g. #12345678"
+KEY_YOU_CANNOT_REDEEM_YOUR_OWN_CODE,Нельзя ввести собственный код.,You cannot redeem your own code.
+KEY_CHECKING_THE_CODE,Проверяем код...,Checking the code...
+KEY_PLAYER_WITH_THIS_CODE_WAS_NOT_FOUND,Игрок с таким кодом не найден.,Player with this code was not found.
+KEY_SERVER_UNAVAILABLE_TRY_AGAIN_LATER,"Сервер недоступен, попробуйте позже.","Server unavailable, try again later."
+KEY_THE_CODE_WAS_ALREADY_REDEEMED_EARLIER,Код уже был активирован ранее.,The code was already redeemed earlier.
+KEY_FRIEND_CODE_ALREADY_REDEEMED_IT_CAN_BE_ENTERED_ONLY_ONCE,Код друга уже активирован — повторно ввести нельзя.,Friend code already redeemed — it can be entered only once.
+KEY_FRIEND_CODE_REDEEMED_ANOTHER_CODE_CANNOT_BE_ENTERED,🔒 Код друга активирован. Ввести другой код нельзя.,🔒 Friend code redeemed. Another code cannot be entered.
+KEY_NOBODY_YET,👥  Пока никого нет,👥  Nobody yet
+KEY_SHARE_YOUR_CODE_A_FRIEND_APPEARS,"Поделитесь своим кодом — как только друг его активирует, он появится здесь.",Share your code — a friend appears here right after redeeming it.
+KEY_CLEAR_3_LEVELS_AT_3,Пройти 3 уровня на 3★,Clear 3 levels at 3★
+KEY_GLORY_LV_3,Путь славы 3 ур.,Glory Lv.3
+KEY_10_CARDS,+10 карт,+10 cards
+KEY_GLORY_LV_5,Путь славы 5 ур.,Glory Lv.5
+KEY_5_PVP_WINS,5 побед в PvP,5 PvP wins
+KEY_GLORY_LV_10,Путь славы 10 ур.,Glory Lv.10
+KEY_CLAIMED_3,✓ Забрано,✓ Claimed
+KEY_CLAIM_2,Забрать,Claim
+KEY_IN_PROGRESS,В процессе,In progress
+KEY_RECEIVED_5,🎁 Получено: +5 💎!,🎁 Received: +5 💎!
+KEY_RECEIVED_10_CARDS,🎁 Получено: +10 карт!,🎁 Received: +10 cards!
+KEY_RECEIVED_1000,🎁 Получено: +1000 🪙!,🎁 Received: +1000 🪙!
+KEY_RECEIVED_10,🎁 Получено: +10 💎!,🎁 Received: +10 💎!
+KEY_RECEIVED_10_LEGENDARY_CARDS_AND_THE,👑 Получено: +10 легендарных карт и рамка «Хранитель Братства»!,👑 Received: +10 Legendary cards and the “Brotherhood Keeper” frame!
+KEY_FRIEND_QUEST_RULES,Правила заданий друга,Friend Quest Rules
+KEY_INVITE_FRIENDS_AND_COLLECT_REWARDS,Приглашайте друзей и забирайте награды,Invite friends and collect rewards
+KEY_1_HOW_IT_WORKS,1. Как это работает,1. How it works
+KEY_TAP_INVITE_THE_CODE_IS_COPIED_TO_THE_CLIPBOARD,Нажмите «Пригласить» — код скопируется в буфер.,Tap “Invite” — the code is copied to the clipboard.
+KEY_YOUR_FRIEND_OPENS_FRIENDS_INVITE_AND,Друг открывает Друзья → Приглашение и вводит ваш код. Код вводится один раз.,Your friend opens Friends → Invite and enters your code. It can be entered only once.
+KEY_YOUR_FRIEND_COMPLETES_QUESTS_YOU_CLAIM,Друг выполняет задания — вы забираете награды за каждое.,Your friend completes quests — you claim a reward for each one.
+KEY_2_REWARD_FOR_REDEEMING_A_CODE,2. Награда за активацию кода,2. Reward for redeeming a code
+KEY_WHOEVER_REDEEMS_A_FRIEND_CODE_INSTANTLY,"Тот, кто вводит код друга, сразу получает 5 💎 и 1 редкую карту.",Whoever redeems a friend code instantly gets 5 💎 and 1 rare card.
+KEY_3_FRIEND_QUESTS,3. Задания друга,3. Friend quests
+KEY_CLEAR_3_CAMPAIGN_LEVELS_AT_3,Пройти 3 уровня кампании на 3★,Clear 3 campaign levels at 3★
+KEY_REACH_GLORY_PATH_LV_3,Достичь 3-го уровня Пути славы,Reach Glory Path Lv.3
+KEY_REACH_GLORY_PATH_LV_5,Достичь 5-го уровня Пути славы,Reach Glory Path Lv.5
+KEY_WIN_5_PVP_BATTLES,Одержать 5 побед в PvP,Win 5 PvP battles
+KEY_REACH_GLORY_PATH_LV_10,Достичь 10-го уровня Пути славы,Reach Glory Path Lv.10
+KEY_4_MAIN_REWARD,4. Главная награда,4. Main reward
+KEY_10_FRIENDS_AT_GLORY_PATH_LV,10 друзей на 5 ур. Пути славы — 10 легендарных карт и эксклюзивная рамка «Хранитель Братства».,10 friends at Glory Path Lv.5 — 10 Legendary cards and the exclusive “Brotherhood Keeper” frame.
+KEY_NOTE_A_FRIEND_CODE_CAN_BE,Важно: код друга можно ввести только один раз. Награда за активацию выдаётся сразу и не повторяется.,Note: a friend code can be entered only once. The redemption reward is granted immediately and never twice.
+KEY_GOT_IT,Понятно,Got it
+KEY_ACCOUNT_OPENED_ON_ANOTHER_DEVICE,Аккаунт открыт на другом устройстве,Account opened on another device
+KEY_YOU_HAVE_BEEN_SIGNED_OUT_HERE_TO_KEEP_PROGRESS_IN_SYNC,"Вы вышли из аккаунта здесь, чтобы прогресс не смешивался.",You have been signed out here to keep progress in sync.
+KEY_STEP_1_TAP_AN_ALLIED_TOWER,ШАГ 1: ВЫБЕРИТЕ СОЮЗНУЮ БАШНЮ,STEP 1: TAP AN ALLIED TOWER
+KEY_STEP_1_CLICK_ALLIED_TOWER_RMB_ESC_CANCEL,ШАГ 1: КЛИКНИТЕ ПО БАШНЕ (ПКМ / ESC — ОТМЕНА),STEP 1: CLICK ALLIED TOWER (RMB / ESC — CANCEL)
+KEY_STEP_2_TAP_AN_EMPTY_TILE_TO_LAND,ШАГ 2: ВЫБЕРИТЕ СВОБОДНУЮ КЛЕТКУ,STEP 2: TAP AN EMPTY TILE TO LAND
+KEY_STEP_2_CLICK_EMPTY_TILE_TO_LAND,ШАГ 2: ВЫБЕРИТЕ СВОБОДНУЮ КЛЕТКУ ДЛЯ ПОСАДКИ,STEP 2: CLICK EMPTY TILE TO LAND
+KEY_TAP_AN_EMPTY_TILE_TO_PROJECT_CLONE,ВЫБЕРИТЕ СВОБОДНУЮ КЛЕТКУ ДЛЯ ДВОЙНИКА,TAP AN EMPTY TILE TO PROJECT CLONE
+KEY_CLICK_EMPTY_TILE_FOR_PHANTOM_CLONE_RMB_ESC_CANCEL,ВЫБЕРИТЕ СВОБОДНУЮ КЛЕТКУ ДЛЯ ДВОЙНИКА (ПКМ / ESC — ОТМЕНА),CLICK EMPTY TILE FOR PHANTOM CLONE (RMB / ESC — CANCEL)
+KEY_TAP_ROAD_LANE_TO_OPEN_PLASMA_RIFT,ВЫБЕРИТЕ УЧАСТОК ДОРОГИ ДЛЯ РАЗЛОМА,TAP ROAD LANE TO OPEN PLASMA RIFT
+KEY_CLICK_ROAD_LANE_FOR_PLASMA_RIFT_RMB_ESC_CANCEL,ВЫБЕРИТЕ УЧАСТОК ДОРОГИ ДЛЯ РАЗЛОМА (ПКМ / ESC — ОТМЕНА),CLICK ROAD LANE FOR PLASMA RIFT (RMB / ESC — CANCEL)
+KEY_TAP_ROAD_SEGMENT_TO_DEPLOY_BARRICADE,ВЫБЕРИТЕ УЧАСТОК ДОРОГИ ДЛЯ БАРРИКАДЫ,TAP ROAD SEGMENT TO DEPLOY BARRICADE
+KEY_CLICK_ROAD_SEGMENT_TO_BLOCK_RMB_ESC_CANCEL,ВЫБЕРИТЕ УЧАСТОК ДОРОГИ (ПКМ / ESC — ОТМЕНА),CLICK ROAD SEGMENT TO BLOCK (RMB / ESC — CANCEL)
+KEY_TAP_MAP_GLOBAL_TOWER_ASSAULT,КОСНИТЕСЬ КАРТЫ — ШТУРМ ВСЕХ БАШЕН!,TAP MAP — GLOBAL TOWER ASSAULT!
+KEY_CLICK_MAP_BUFF_ALL_TOWERS_RMB_ESC_CANCEL,КЛИК ПО КАРТЕ — ШТУРМ ВСЕХ БАШЕН (ПКМ / ESC — ОТМЕНА),CLICK MAP — BUFF ALL TOWERS (RMB / ESC — CANCEL)
+KEY_TAP_MAP_UNLEASH_GLOBAL_ION_STORM,КОСНИТЕСЬ КАРТЫ — ГЛОБАЛЬНЫЙ ИОННЫЙ ШТОРМ!,TAP MAP — UNLEASH GLOBAL ION STORM!
+KEY_CLICK_MAP_GLOBAL_ION_STORM_RMB_ESC_CANCEL,КЛИК ПО КАРТЕ — ИОННЫЙ ШТОРМ ПО 5 ЛИДЕРАМ (ПКМ / ESC — ОТМЕНА),CLICK MAP — GLOBAL ION STORM (RMB / ESC — CANCEL)
+KEY_TAP_ALLIED_TOWERS_TO_BUFF,ВЫБЕРИТЕ ОБЛАСТЬ СОЮЗНЫХ БАШЕН,TAP ALLIED TOWERS TO BUFF
+KEY_TAP_BATTLEFIELD_TO_CAST,КОСНИТЕСЬ КАРТЫ ДЛЯ ПРИМЕНЕНИЯ,TAP BATTLEFIELD TO CAST
+KEY_CLICK_ALLIED_TOWERS_RMB_ESC_CANCEL,НАВЕДИТЕ НА БАШНИ (ПКМ / ESC — ОТМЕНА),CLICK ALLIED TOWERS (RMB / ESC — CANCEL)
+KEY_CLICK_TARGET_ON_MAP_RMB_ESC_CANCEL,УКАЖИТЕ ЦЕЛЬ НА КАРТЕ (ПКМ / ESC — ОТМЕНА),CLICK TARGET ON MAP (RMB / ESC — CANCEL)
+KEY_RARE_SPELL,Редкое заклинание,Rare Spell
+KEY_EPIC_SPELL,Эпическое заклинание,Epic Spell
+KEY_LEGENDARY_SPELL,Легендарное заклинание,Legendary Spell
+KEY_COMMON_SPELL,Обычное заклинание,Common Spell
+KEY_NOT_FOUND_2,Не найдено,Not Found
+KEY_MAX_LEVEL,МАКС. УРОВЕНЬ,MAX LEVEL
+KEY_S_2,сек,s
+KEY_GOLD_2,золота,Gold
+KEY_BASE_DAMAGE,Базовый урон,Base Damage
+KEY_WAVE_DAMAGE_GROWTH,Рост урона с волной,Wave Damage Growth
+KEY_BOSS_DAMAGE,Урон по Боссам,Boss Damage
+KEY_BLAST_RADIUS,Радиус взрыва,Blast Radius
+KEY_IMPACT_DELAY,Задержка удара,Impact Delay
+KEY_COOLDOWN,Перезарядка,Cooldown
+KEY_ENERGY_COST,Затраты энергии,Energy Cost
+KEY_ENEMY_FREEZE_DURATION,Заморозка врагов,Enemy Freeze Duration
+KEY_EFFECT_VS_BOSSES,Эффект по Боссам,Effect vs Bosses
+KEY_SPEED,скорости,speed
+KEY_FREEZE_RADIUS,Радиус заморозки,Freeze Radius
+KEY_ENERGY_COST_LOB_DELAY,Затраты энергии / Бросок,Energy Cost / Lob Delay
+KEY_TOWER_CLEANSE,Очищение башен,Tower Cleanse
+KEY_REMOVES_PETRIFY_BOSS_DEBUFFS,"Снимает стан, камень и дебаффы",Removes petrify & boss debuffs
+KEY_ATTACK_SPEED_BUFF,Бонус скорости атаки,Attack Speed Buff
+KEY_BUFF_DURATION,Длительность усиления,Buff Duration
+KEY_PULSE_RADIUS,Радиус импульса,Pulse Radius
+KEY_BASE_FIRE_DPS,Базовый урон огня в сек,Base Fire DPS
+KEY_VULNERABILITY_IN_FIRE,Уязвимость врагов в огне,Vulnerability in Fire
+KEY_TOWER_DAMAGE,к урону башен,tower damage
+KEY_BURN_DURATION,Длительность горения,Burn Duration
+KEY_ZONE_RADIUS_BOSS_DAMAGE,Радиус зоны / Урон Боссам,Zone Radius / Boss Damage
+KEY_COOLDOWN_ENERGY_COST,Перезарядка / Энергия,Cooldown / Energy Cost
+KEY_ENEMY_PUSHBACK_DISTANCE,Отброс врагов назад,Enemy Pushback Distance
+KEY_BOSS_PUSHBACK_DISTANCE,Отброс Боссов,Boss Pushback Distance
+KEY_ENEMIES,враги,enemies
+KEY_BOSSES,Боссы,Bosses
+KEY_SHOCKWAVE_RADIUS,Радиус волны,Shockwave Radius
+KEY_BONUS_BATTLE_GOLD_PER_KILL,Бонус боевого золота за врага,Bonus Battle Gold per Kill
+KEY_BONUS_GOLD_PER_BOSS,Бонус золота за Босса,Bonus Gold per Boss
+KEY_BONUS_ENERGY_PER_KILL,Приток энергии за добивание,Bonus Energy per Kill
+KEY_MARK_DURATION,Длительность метки,Mark Duration
+KEY_ZONE_RADIUS,Радиус зоны,Zone Radius
+KEY_TOWER_ATTACK_SPEED_BONUS,Бонус скорости атаки башен,Tower Attack Speed Bonus
+KEY_OVERDRIVE_DURATION,Длительность перегрузки,Overdrive Duration
+KEY_VORTEX_PULL_SPEED,Сила стяжки к воронке,Vortex Pull Speed
+KEY_SLOW_INSIDE_VORTEX,Замедление в вихре,Slow Inside Vortex
+KEY_PULL_EFFECT_VS_BOSSES,Стяжка Боссов,Pull Effect vs Bosses
+KEY_VORTEX_DURATION,Длительность воронки,Vortex Duration
+KEY_CAPTURE_RADIUS,Радиус захвата,Capture Radius
+KEY_TOWER_RELOCATION,Перемещение башни,Tower Relocation
+KEY_TO_ANY_EMPTY_BUILDABLE_TILE,На любую свободную клетку,To any empty buildable tile
+KEY_POST_LANDING_DAMAGE_BONUS,Бонус урона после посадки,Post-Landing Damage Bonus
+KEY_TOWER_DAMAGE_VULNERABILITY,Уязвимость к урону башен,Tower Damage Vulnerability
+KEY_BOSS_VULNERABILITY,Уязвимость Боссов,Boss Vulnerability
+KEY_HEALING_BLOCK_MIRE_SLOW,Блокировка лечения / Замедл.,Healing Block / Mire Slow
+KEY_DOWNPOUR_DURATION,Длительность ливня,Downpour Duration
+KEY_PRIMARY_HIT_BASE_DAMAGE,Базовый урон 1-й цели,Primary Hit Base Damage
+KEY_WAVE_GROWTH_VS_BOSSES,Рост от волны / Боссы,Wave Growth / vs Bosses
+KEY_CHAIN_TARGETS_FAST_RUNNERS,Целей в цепи / Быстрые враги,Chain Targets / Fast Runners
+KEY_TGT,+%d цел.,+%d tgt
+KEY_LOCK_RADIUS_CHAIN_JUMP,Радиус захвата / Прыжок,Lock Radius / Chain Jump
+KEY_STASIS_NET_DURATION,Длительность стазис-сети,Stasis Net Duration
+KEY_EFFECT_ON_BOSSES,Эффект по Боссам,Effect on Bosses
+KEY_NET_RADIUS,Радиус сети,Net Radius
+KEY_AURA_TOWER_ATTACK_SPEED,Скорость атаки башен в ауре,Aura Tower Attack Speed
+KEY_CORE_ENERGY_GENERATION,Генерация Энергии Ядра,Core Energy Generation
+KEY_PYLON_DURATION,Время работы пилона,Pylon Duration
+KEY_AURA_RADIUS,Радиус ауры,Aura Radius
+KEY_ALL_SOURCE_DAMAGE_AMP,Увеличение всего урона,All-Source Damage Amp
+KEY_TOWER_CRIT_BONUS_KILL_GOLD,Шанс крита башен / Золото,Tower Crit Bonus / Kill Gold
+KEY_MARK_RADIUS,Радиус наложения,Mark Radius
+KEY_BASE_BARRIER_SHIELD_HP,Базовая прочность щита,Base Barrier Shield HP
+KEY_WAVE_SHIELD_SCALING,Рост прочности от волны,Wave Shield Scaling
+KEY_MAX_BARRIER_LIFETIME,Время удержания барьера,Max Barrier Lifetime
+KEY_BOSS_HOLD_BEHAVIOR,Удержание Боссов,Boss Hold Behavior
+KEY_HALTS_BOSSES_UNTIL_SHIELD_BREAKS,Полная остановка до пробоя щита,Halts Bosses until shield breaks
+KEY_TRUE_RUPTURE_RIFT_DPS,Чистый урон взрыва / разлома,True Rupture / Rift DPS
+KEY_ION_SLOW_PENETRATION,Замедление / Пробитие,Ion Slow / Penetration
+KEY_RIFT_DURATION,Длительность разлома,Rift Duration
+KEY_ROAD_CORRIDOR_LENGTH,Длина коридора вдоль тропы,Road Corridor Length
+KEY_CLONE_POWER_RATIO,Мощность клона от оригинала,Clone Power Ratio
+KEY_HOLOGRAM_DURATION,Время работы голограммы,Hologram Duration
+KEY_MIRRORED_SOURCE,Копируемая цель,Mirrored Source
+KEY_STRONGEST_BUILT_COMBAT_TOWER,Сильнейшая боевая башня,Strongest built combat tower
+KEY_INSTANT_EXECUTE_THRESHOLD,Порог мгновенной казни,Instant Execute Threshold
+KEY_BASE_DARK_HARVEST_DAMAGE,Базовый тёмный урон,Base Dark Harvest Damage
+KEY_WOUNDED_BOSS_FINISHER,Добивание раненых Боссов,Wounded Boss Finisher
+KEY_HARVEST_RADIUS,Радиус жатвы,Harvest Radius
+KEY_BOSS_ABILITY_PROTECTION,Защита от способностей Боссов,Boss Ability Protection
+KEY_100_CLEANSE_FULL_IMMUNITY,100% иммунитет и очищение,100% cleanse & full immunity
+KEY_TOWER_CRIT_CHANCE_BONUS,Бонус к шансу крита башен,Tower Crit Chance Bonus
+KEY_DOME_DURATION,Длительность купола,Dome Duration
+KEY_DOME_RADIUS,Радиус купола,Dome Radius
+KEY_METEORS_PER_BARRAGE,Число метеоритов в залпе,Meteors per Barrage
+KEY_IMPACT_DMG_CRATER_BURN,Урон удара / Горение кратера,Impact Dmg / Crater Burn
+KEY_BOMBARDMENT_ZONE_RADIUS,Радиус зоны обстрела,Bombardment Zone Radius
+KEY_ORBITAL_BOLT_DAMAGE,Урон орбитальной молнии,Orbital Bolt Damage
+KEY_STORM_VOLLEYS_TARGETS,Залпы бури / Целей в залпе,Storm Volleys / Targets
+KEY_MICRO_STUN_BOSS_DAMAGE,Электрошок / Урон Боссам,Micro-Stun / Boss Damage
+KEY_TARGET_COVERAGE,Зона поражения,Target Coverage
+KEY_ENTIRE_MAP_TOP_5_LEADERS,Вся карта (5 лидеров волны),Entire Map (top 5 leaders)
+KEY_ENEMY_ROUTE_REWIND,Отмотка врагов назад,Enemy Route Rewind
+KEY_BOSS_ROUTE_REWIND,Отмотка Боссов назад,Boss Route Rewind
+KEY_TEMPORAL_SLOW,Хроно-замедление,Temporal Slow
+KEY_SECTOR_RADIUS,Радиус сектора,Sector Radius
+KEY_SUPERNOVA_COLLAPSE_DAMAGE,Урон сверхнового коллапса,Supernova Collapse Damage
+KEY_ESCALATING_GRAVITY_DPS,Гравитационный урон воронки,Escalating Gravity DPS
+KEY_PULL_DURATION_COLLAPSE_STUN,Длительность стяжки / Оглушение,Pull Duration / Collapse Stun
+KEY_EVENT_HORIZON_BOSS_DAMAGE,Радиус горизонта / Урон Боссам,Event Horizon / Boss Damage
+KEY_CONCENTRATED_BEAM_DPS,Концентрированный урон луча,Concentrated Beam DPS
+KEY_TARGET_VULNERABILITY,Уязвимость цели,Target Vulnerability
+KEY_BOSS_EFFECTIVENESS,Эффективность по Боссам,Boss Effectiveness
+KEY_100_AUTO_CHASING,100% (авто-преследование),100% (auto-chasing)
+KEY_BEAM_DURATION_RADIUS,Длительность / Радиус луча,Beam Duration / Radius
+KEY_GLOBAL_ASSAULT_DURATION,Длительность всеобщего штурма,Global Assault Duration
+KEY_GLOBAL_TOWER_ATTACK_SPEED,Ускорение атаки всех башен,Global Tower Attack Speed
+KEY_GLOBAL_TOWER_CRIT_BONUS,Бонус к шансу крита башен,Global Tower Crit Bonus
+KEY_BOSS_CONTROL_PROTECTION,Защита от контроля Боссов,Boss Control Protection
+KEY_CLEANSE_100_CC_IMMUNITY,Очищение + 100% иммунитет,Cleanse + 100% CC Immunity
+KEY_THE_5TH_SPELL_SLOT_AND_SPELL,5-й слот Заклинания и система заклинаний откроются автоматически после прохождения 3-го уровня Кампании.,The 5th Spell slot and spell system unlock automatically after completing Campaign Level 3.
+KEY_EQUIPPED_5TH_SLOT,В 5-М СЛОТЕ КОЛОДЫ,EQUIPPED (5TH SLOT)
+KEY_EQUIP,ЭКИПИРОВАТЬ,EQUIP
+KEY_FPS_HEADER,Частота кадров (экран %d Гц),Frame Rate (Display %d Hz)
+KEY_FPS_COUNTER_ON,📊 Счётчик FPS на экране: ВКЛ,📊 On-Screen FPS Counter: ON
+KEY_FPS_COUNTER_OFF,📊 Счётчик FPS на экране: ВЫКЛ,📊 On-Screen FPS Counter: OFF
+KEY_SOUND_VIBRATION_HEADER,Звук и вибрация,Sound & Haptics
+KEY_SOUND_ON,🔊 Звук: ВКЛ,🔊 Sound: ON
+KEY_SOUND_OFF,🔇 Звук: ВЫКЛ,🔇 Sound: OFF
+KEY_VIBRATION_ON,📳 Вибро: ВКЛ,📳 Haptics: ON
+KEY_VIBRATION_OFF,📳 Вибро: ВЫКЛ,📳 Haptics: OFF
+KEY_MY_ACCOUNT_NICK,👤 Мой аккаунт (%s),👤 My Account (%s)
+KEY_MY_ACCOUNT,👤 Мой аккаунт,👤 My Account
+KEY_ACCOUNT_SIGN_IN,🔑 Аккаунт / Вход,🔑 Account / Sign In
+KEY_SPELL_WAVE_RULE,С каждой новой волной урон заклинания растёт на %d%% от прироста здоровья врагов.,"With each new wave, spell damage grows at %d%% of enemy HP growth."
+KEY_NOT_ENOUGH_DIAMONDS,Не хватает ещё %s алмазов,Need %s more diamonds
+KEY_CHEST_RARITY_0,Обычные,Common
+KEY_CHEST_RARITY_1,Редкие,Rare
+KEY_CHEST_RARITY_2,Эпические,Epic
+KEY_CHEST_RARITY_3,Легендарные,Legendary
+KEY_ABOUT,О приложении,About the app
+
+
+
+

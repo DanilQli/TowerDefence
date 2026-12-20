@@ -21,6 +21,7 @@ config/icon="res://Assets/Icons/app_icon.png"
 
 [autoload]
 
+AutoTranslate="*res://Systems/AutoTranslate.gd"
 Logger="*res://Systems/Logger.gd"
 GameConstants="*res://Systems/GameConstants.gd"
 MathUtils="*res://Systems/MathUtils.gd"

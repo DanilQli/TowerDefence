@@ -12,6 +12,10 @@ android/
 google-services.json
 export_presets.cfg
 
+# Приватные серверные и Firebase-конфиги остаются только локально
+addons/godot-firebase/.env
+Server/env.alwaysdata.txt
+
 # Локальная SQLite-база сервера и кеши Python (в репозиторий не нужны)
 *.db
 __pycache__/

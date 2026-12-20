@@ -1,4 +1,4 @@
-"""Durable, transactional promo rewards (not yet exposed to game clients).
+"""Durable, transactional reward receipts for authenticated promo redemption.
 
 Runs on the same DB/connection as chat_store. Never populate from a client save.
 Redemption, currency and exclusive ownership commit together; retries return the

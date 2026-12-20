@@ -281,6 +281,9 @@ async def announce_match(room_id: str) -> None:
             lobby["guest"] = p2 if lobby.get("host") == p1 else p1
             lobby["last_seen"] = now()
         await broadcast_room(room, {"type": "lobby_state", "code": code, "waiting": False, "guest_present": True})
+    if mode == "draft":
+        from pvp_lobby import send_draft_state
+        await send_draft_state(room)
     log("match_created", room=room_id, mode=mode, p1=p1, p2=p2,
         arena=PVP_ARENA_SCENES.get(int(room.get("arena", 0)), "map_battle_0.tscn"))
 
@@ -325,6 +328,13 @@ async def grace_expired(room_id: str, player_id: str) -> None:
     if not room or player_id not in room["disconnected"]:
         return
     survivor = room["p2"] if player_id == room["p1"] else room["p1"]
+    if room.get("mode") == "draft" and not room.get("started"):
+        from pvp_core import GRACE_TASKS, ROOMS, log, send_to
+        ROOMS.pop(room_id, None)
+        GRACE_TASKS.pop(room_id, None)
+        await send_to(survivor, {"type": "game_finished", "winner_id": survivor, "reason": "opponent_left_draft"})
+        log("draft_closed_after_disconnect", room=room_id, player=player_id)
+        return
     await finish_room(room_id, survivor, "opponent_lost")
 
 
@@ -376,6 +386,27 @@ def sanitize_state(room: dict, player_id: str, data: dict) -> tuple:
         return False, "bad_payload", {}
     if len(towers) > AC_MAX_TOWERS:
         return False, "too_many_towers", {}
+    if room.get("mode") == "draft":
+        draft = room.get("draft", {})
+        if not draft.get("complete"):
+            return False, "draft_incomplete", {}
+        picked = set(int(t) for t in draft.get("picks", {}).get(player_id, []))
+        for tower in towers:
+            if not isinstance(tower, dict):
+                return False, "draft_tower_invalid", {}
+            # The Godot clients serialize built towers with a `type` field such
+            # as "Turret_7T1" (not `type_id`). Validate that exact wire format
+            # and translate the one-based scene number to the Draft's zero-based
+            # tower ID before checking the server-authoritative pick list.
+            tower_type = tower.get("type")
+            if not isinstance(tower_type, str) or not tower_type.startswith("Turret_") or not tower_type.endswith("T1"):
+                return False, "draft_tower_invalid", {}
+            tower_number = tower_type[len("Turret_"):-len("T1")]
+            if not tower_number.isdigit():
+                return False, "draft_tower_invalid", {}
+            tower_id = int(tower_number) - 1
+            if tower_id not in picked:
+                return False, "draft_tower_not_picked", {}
     if len(enemies) > AC_MAX_ENEMIES:
         return False, "too_many_enemies", {}
     if hp < 0 or hp > AC_MAX_HP:
@@ -451,6 +482,10 @@ async def handle_ready(player_id: str, data: dict) -> None:
     room = ROOMS.get(room_id)
     if not room:
         await send_to(player_id, {"type": "rejoin_failed", "room_id": room_id, "reason": "no_room"})
+        return
+    if room.get("mode") == "draft" and not room.get("draft", {}).get("complete"):
+        from pvp_lobby import send_draft_state
+        await send_draft_state(room, [player_id])
         return
     if player_id == room["p1"]:
         room["p1_ready"] = True
@@ -582,6 +617,9 @@ async def handle_rejoin(ws, session_id: str, route_id: str, data: dict) -> str:
         "opponent_state": room["last_state"].get(opponent_id, {}),
     })
     await send_to(opponent_id, {"type": "opponent_reconnected", "room_id": room_id})
+    if room.get("mode") == "draft" and not room.get("started"):
+        from pvp_lobby import send_draft_state
+        await send_draft_state(room, [old_id])
     log("rejoined", player=old_id, room=room_id)
     return old_id
 

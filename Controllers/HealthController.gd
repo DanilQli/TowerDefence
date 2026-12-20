@@ -62,7 +62,7 @@ func on_base_damage(damage: int):
 			if ai_hp < 0: ai_hp = 0
 
 			container.set_meta("ai_hp", ai_hp)
-			emit_signal("ai_health_changed", ai_hp)
+			ai_health_changed.emit( ai_hp)
 
 			# Обновляем лейбл HP
 			update_health(ai_hp)

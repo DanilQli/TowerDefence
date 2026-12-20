@@ -232,7 +232,8 @@ func spawn_enemies(wave: Array, enemy_progress = null):
 	if not has_custom_progress and _is_primary_player_controller():
 		AudioManager.play_combat_sfx("wave_complete", main_scene)
 	if not has_custom_progress and (local_wave < wave_data_all.size() or _is_endless_wave_mode()):
-		await get_tree().create_timer(5.0, false).timeout
+		# Перерыв между волнами: окно спавна WAVE_DURATION + WAVE_BREAK.
+		await get_tree().create_timer(WaveGenerator.WAVE_BREAK, false).timeout
 		while is_instance_valid(self) and is_inside_tree() and get_tree().paused:
 			await get_tree().create_timer(0.1, false).timeout
 		if is_instance_valid(self) and is_inside_tree() and is_instance_valid(main_scene):

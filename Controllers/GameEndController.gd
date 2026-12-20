@@ -124,9 +124,7 @@ func end_game_company():
 		var sp_lbl := Label.new()
 		sp_lbl.name = "SpellUnlockReward"
 		sp_lbl.text = (
-			"ОТКРЫТ 5-Й СЛОТ: ЗАКЛИНАНИЯ!\nПолучено: Кинетический Удар"
-			if is_ru else
-			"5TH SLOT UNLOCKED: SPELLS!\nUnlocked: Kinetic Strike"
+			tr("KEY_5TH_SLOT_UNLOCKED_SPELLS_NUNLOCKED_KINETIC_STRIKE")
 		)
 		sp_lbl.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 		sp_lbl.add_theme_font_size_override("font_size", Typography.D_BODY_SM)
@@ -208,8 +206,6 @@ func end_game_modifiers(win_by_waves: bool = true):
 func tasks():
 	_service.tasks()
 
-func _count_built_player_towers() -> int:
-	return _service.count_built_player_towers()
 
 func _execute_restart() -> void:
 	_service.prepare_restart()
@@ -218,8 +214,6 @@ func _execute_restart() -> void:
 func _flush_cloud_progress() -> void:
 	_service.flush_cloud_progress()
 
-func _next_campaign_level(from_level: int) -> int:
-	return _service.next_campaign_level(from_level)
 
 func continue_next_level() -> void:
 	var next_level: int = _service.next_campaign_level(int(GameSession.current_level))

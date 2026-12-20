@@ -161,7 +161,7 @@ func _request_ai_decision() -> void:
 		return
 
 	_execute_action(action)
-	emit_signal("action_decided", action)
+	action_decided.emit( action)
 
 func _get_local_road_coords() -> Array:
 	if not is_instance_valid(container):

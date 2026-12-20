@@ -181,7 +181,7 @@ MATCH_MAX_WINDOW = int(os.environ.get("PVP_MATCH_MAX_WINDOW", "1500"))         #
 MATCH_FORCE_AFTER = float(os.environ.get("PVP_MATCH_FORCE_AFTER", "30"))       # «лучше кто угодно»
 MATCH_TICK = float(os.environ.get("PVP_MATCH_TICK", "2"))                      # как часто пересматриваем очередь
 
-PUBLIC_MODES = ("classic", "mirror", "modifiers")
+PUBLIC_MODES = ("classic", "mirror", "modifiers", "draft")
 DUEL_PREFIX = "duel:"
 
 STARTED_AT = time.time()

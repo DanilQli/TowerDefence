@@ -46,8 +46,8 @@ def make_chat_id(uid_a: str, uid_b: str) -> str:
 # --------------------------------------------------------------- профиль ----
 # Публичная витрина игрока: ник, аватар, рамка. Единственный источник правды
 # о нике — player_profiles; клановые таблицы хранят ник как кэш и перекрывают
-# его при чтении. Никакой экономики и прогресса на сервере НЕТ и не будет:
-# трофеи клана берутся из PvP ratings.json, не из профиля.
+# его при чтении. В таблице профиля нет кошелька и экономики; account-progress
+# хранится отдельно в player_progress и проходит отдельную серверную проверку.
 
 ## Код друга: восемь цифр с решёткой в начале. Единственный формат, который
 ## понимают клиенты (Firebase-коллекция friend_codes и ручной ввод в игре).
@@ -3267,14 +3267,127 @@ def daily_claim(uid: str, expect_day: int = -1,
     raise ValueError(NOT_MIGRATED)
 
 
-# --- прогресс ----------------------------------------------------------------
+# --- account progression ------------------------------------------------------
+def _ensure_player_progress() -> None:
+    """Versioned account snapshot storage; no reward ledger, tasks, or VIP."""
+    if _schema_ready("player_progress"):
+        return
+    _init_db()
+    if _MODE == "postgres":
+        assert _PG_CONN is not None
+        with _PG_CONN.cursor() as cur:
+            cur.execute(
+                "CREATE TABLE IF NOT EXISTS player_progress ("
+                "uid VARCHAR(80) PRIMARY KEY, payload TEXT NOT NULL, "
+                "revision BIGINT NOT NULL DEFAULT 0, "
+                "updated_at BIGINT NOT NULL DEFAULT 0, "
+                "device_id VARCHAR(96) NOT NULL DEFAULT '')"
+            )
+        _PG_CONN.commit()
+    else:
+        assert _SQLITE_CONN is not None
+        _SQLITE_CONN.execute(
+            "CREATE TABLE IF NOT EXISTS player_progress ("
+            "uid TEXT PRIMARY KEY, payload TEXT NOT NULL, "
+            "revision INTEGER NOT NULL DEFAULT 0, "
+            "updated_at INTEGER NOT NULL DEFAULT 0, "
+            "device_id TEXT NOT NULL DEFAULT '')"
+        )
+        _SQLITE_CONN.commit()
+    _mark_schema_ready("player_progress")
+
+
 def progress_put(uid: str, payload: str, device_id: str = "",
-                 revision: int = -1) -> dict[str, Any]:
-    return {"ok": False, "error": NOT_MIGRATED}
+                 revision: int = 0) -> dict[str, Any]:
+    """Validate and store an account snapshot with optimistic revisions.
+
+    Older clients do not know Resources/Skins/Cosmetics are cloud-synced. If
+    such a client writes against the current revision, preserve those three
+    domains when omitted rather than silently deleting newer-client data. The
+    final write remains a compare-and-swap, so a competing device cannot be
+    overwritten by this read/merge step.
+    """
+    uid = str(uid or "").strip()
+    if not uid or len(uid) > 80:
+        return {"ok": False, "error": "invalid_uid"}
+    if isinstance(revision, bool) or not isinstance(revision, int) or revision < 0:
+        return {"ok": False, "error": "invalid_revision"}
+    try:
+        from progress_validation import normalize_progress_payload
+    except ImportError:
+        from .progress_validation import normalize_progress_payload
+    clean, reason = normalize_progress_payload(payload)
+    if clean is None:
+        return {"ok": False, "error": reason or "invalid_progress"}
+    device = str(device_id or "").strip()[:96]
+    stamp = int(time.time())
+    _ensure_player_progress()
+    with _LOCK:
+        current_row = _exec(
+            "SELECT payload,revision FROM player_progress WHERE uid=%s", (uid,), "one"
+        )
+        if current_row and int(current_row[1]) == revision:
+            try:
+                previous = json.loads(str(current_row[0] or "{}"))
+            except (TypeError, ValueError, RecursionError):
+                previous = {}
+            if isinstance(previous, dict):
+                merged_candidate = dict(clean)
+                for key in ("Resources", "Skins", "Cosmetics"):
+                    if key not in merged_candidate and key in previous:
+                        merged_candidate[key] = previous[key]
+                # Re-validate copied data too: a legacy/corrupt row must not
+                # bypass the same whitelist and bounds applied to client input.
+                try:
+                    merged_encoded = json.dumps(
+                        merged_candidate, ensure_ascii=False, separators=(",", ":"), allow_nan=False
+                    )
+                    preserved, preserve_error = normalize_progress_payload(merged_encoded)
+                except (TypeError, ValueError, RecursionError):
+                    preserved = None
+                if preserved is not None:
+                    clean = preserved
+        encoded = json.dumps(clean, ensure_ascii=False, separators=(",", ":"), allow_nan=False)
+        # One atomic compare-and-swap works across workers/processes as well as
+        # within this process. The write is allowed only at the requested
+        # revision (or as the first revision-zero save). If another device wins
+        # after the read above, this statement returns no row and does not write.
+        row = _exec(
+            "INSERT INTO player_progress(uid,payload,revision,updated_at,device_id) "
+            "SELECT %s,%s,1,%s,%s WHERE %s=0 OR EXISTS "
+            "(SELECT 1 FROM player_progress WHERE uid=%s) "
+            "ON CONFLICT(uid) DO UPDATE SET payload=excluded.payload, "
+            "revision=player_progress.revision+1, updated_at=excluded.updated_at, "
+            "device_id=excluded.device_id WHERE player_progress.revision=%s "
+            "RETURNING revision",
+            (uid, encoded, stamp, device, revision, uid, revision),
+            "one",
+        )
+        if not row:
+            current_row = _exec("SELECT revision FROM player_progress WHERE uid=%s", (uid,), "one")
+            current = int(current_row[0]) if current_row else 0
+            _commit()
+            return {"ok": False, "error": "revision_conflict", "conflict": True,
+                    "current_revision": current}
+        next_revision = int(row[0])
+        _commit()
+    return {"ok": True, "revision": next_revision, "updated_at": stamp,
+            "stored_keys": sorted(clean.keys()), "filtered_local_only": True}
 
 
 def progress_get(uid: str) -> dict[str, Any]:
-    return {"payload": "", "revision": 0, "updated_at": 0, NOT_MIGRATED: True}
+    """Return one authenticated player's validated snapshot and revision."""
+    uid = str(uid or "").strip()
+    if not uid or len(uid) > 80:
+        return {"payload": "", "revision": 0, "updated_at": 0}
+    _ensure_player_progress()
+    with _LOCK:
+        row = _exec("SELECT payload,revision,updated_at FROM player_progress WHERE uid=%s",
+                    (uid,), "one")
+    if not row:
+        return {"payload": "", "revision": 0, "updated_at": 0}
+    return {"payload": str(row[0] or ""), "revision": int(row[1] or 0),
+            "updated_at": int(row[2] or 0)}
 
 
 # --- аналитика ---------------------------------------------------------------

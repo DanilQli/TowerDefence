@@ -75,17 +75,6 @@ service cloud.firestore {
 
       allow delete: if false;
 
-      // НОВОЕ: облачный прогресс users/{uid}/progress/save.
-      // Правила Firestore не наследуются в подколлекции — нужен отдельный блок.
-      match /progress/{docId} {
-        allow get, list: if signedIn()
-                         && request.auth.uid == uid;
-
-        allow create, update: if signedIn()
-                              && request.auth.uid == uid;
-
-        allow delete: if false;
-      }
     }
 
     // Общий рейтинг: публичная карточка игрока (ник, аватар, рейтинг, уровень).

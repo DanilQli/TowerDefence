@@ -252,9 +252,6 @@ func grant_chest_cards(box_card: Array, chest_item_id: int) -> void:
 	DataManager.TYPE_ITEMS[chest_item_id][0].call(box_card)
 	DataManager.write_file()
 
-func reset_pending() -> void:
-	pending_card_counts = []
-	pending_chest_item_id = GameConstants.BATTLE_CHEST_ITEM_ID
 
 # ---------------------------------------------------------------- переходы (без смены сцены)
 
@@ -302,19 +299,19 @@ func configure_end_buttons(modal: Node, is_win: bool, level_num: int, exit_cb: C
 	var action_btn := modal.get_node_or_null(row + "/TextureButton_2") as BaseButton
 	if exit_btn != null:
 		exit_btn.pressed.connect(exit_cb)
-		set_end_button_text(exit_btn, "Выйти" if is_ru else "Exit")
+		set_end_button_text(exit_btn, tr("KEY_EXIT_2"))
 	if action_btn == null:
 		return
 	if is_win and next_campaign_level(level_num) > 0:
 		action_btn.pressed.connect(continue_cb)
-		set_end_button_text(action_btn, "Продолжить" if is_ru else "Continue")
+		set_end_button_text(action_btn, tr("KEY_CONTINUE"))
 	elif is_win:
 		# Кампания пройдена до конца — «продолжать» некуда, ведём на карту.
 		action_btn.pressed.connect(exit_cb)
-		set_end_button_text(action_btn, "Продолжить" if is_ru else "Continue")
+		set_end_button_text(action_btn, tr("KEY_CONTINUE"))
 	else:
 		action_btn.pressed.connect(retry_cb)
-		set_end_button_text(action_btn, "Повторить" if is_ru else "Retry")
+		set_end_button_text(action_btn, tr("KEY_RETRY"))
 
 func set_end_button_text(btn: BaseButton, text: String) -> void:
 	var label := btn.get_node_or_null("Label") as Label
