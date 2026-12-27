@@ -203,7 +203,6 @@ func generate_gift(box_gift: Node, is_mobile: bool = false) -> void:
 	list_sprite_box = []
 	list_random = []
 
-	var is_ru: bool = TranslationServer.get_locale().begins_with("ru")
 	var variants: Array[int] = CHEST_POOL.duplicate()
 	variants.shuffle()
 	var towers: Array[int] = _pick_buffable_towers()

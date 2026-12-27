@@ -294,7 +294,7 @@ func get_tree_compat() -> SceneTree:
 ## Победа: «Продолжить» (следующий уровень). Проигрыш: «Повторить» (этот же).
 func configure_end_buttons(modal: Node, is_win: bool, level_num: int, exit_cb: Callable, continue_cb: Callable, retry_cb: Callable) -> void:
 	var row: String = "Panel/MarginContainer/VBoxContainer/HBoxContainer"
-	var is_ru: bool = TranslationServer.get_locale().begins_with("ru")
+	var _is_ru: bool = TranslationServer.get_locale().begins_with("ru")
 	var exit_btn := modal.get_node_or_null(row + "/TextureButton_1") as BaseButton
 	var action_btn := modal.get_node_or_null(row + "/TextureButton_2") as BaseButton
 	if exit_btn != null:

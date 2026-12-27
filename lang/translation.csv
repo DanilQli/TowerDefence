@@ -108,6 +108,17 @@ KEY_PROGRESS_SOURCE_EMPTY,пусто (нет прогресса),empty (no progr
 KEY_PROGRESS_SOURCE_LEVELS,Уровни:,Levels:
 KEY_PROGRESS_SOURCE_GLORY,Слава:,Glory:
 KEY_CLOUD_SAVE_ERROR_TITLE,Ошибка сохранения в облаке,Cloud save error
+KEY_CLOUD_UPLOAD,Отправить данные в облако,Send data to cloud
+KEY_CLOUD_UPLOADING,Отправка данных…,Sending data…
+KEY_CLOUD_UPLOAD_COOLDOWN,Облако: ещё %s,Cloud: %s left
+KEY_CLOUD_UPLOAD_SUCCESS_TITLE,Данные отправлены,Data sent
+KEY_CLOUD_UPLOAD_SUCCESS,Локальный снимок сохранён в облаке.,The local snapshot was saved to the cloud.
+KEY_CLOUD_UPLOAD_ERROR_TITLE,Не удалось отправить данные,Could not send data
+KEY_CLOUD_UPLOAD_FAILED,Данные остались на устройстве. Попробуйте ещё раз.,Data remains on this device. Try again.
+KEY_CLOUD_UPLOAD_NEED_ACCOUNT,"Войдите в аккаунт, чтобы отправить данные.",Sign in to an account to send data.
+KEY_CLOUD_UPLOAD_BUSY,Сейчас выполняется другая синхронизация. Попробуйте немного позже.,Another sync is running. Try again shortly.
+KEY_CLOUD_UPLOAD_CONFLICT,В облаке появились новые данные. Сначала выполните вход в аккаунт.,New data appeared in the cloud. Sign in to the account first.
+KEY_CLOUD_UPLOAD_PARTIAL,Сервер принял данные; Firebase ещё не подтверждён. Попробуйте ещё раз.,The server accepted the data; Firebase is not confirmed yet. Try again.
 KEY_AWARDS_DETAILS,Детали награды,Award Details
 KEY_PROMOTION_LEVEL,Уровень достижения,Achievement level
 KEY_BOX,Сундук,Chest
@@ -1574,6 +1585,15 @@ KEY_DG_DETAIL_CHEST_LEGENDARY,Легендарный сундук (1–3 лег�
 KEY_DG_DETAIL_DIAMONDS,+%d 💎 алмазов,+%d 💎 diamonds
 KEY_ARSENAL,Арсенал,Arsenal
 KEY_SKIN_STAR_BUNNY,Звёздный зайчик,Star Bunny
+KEY_SKIN_PEARL_GARDEN,Жемчужный сад,Pearl Garden
+KEY_SKIN_AZTEC_IDOL,Идол ацтеков,Aztec Idol
+KEY_SKIN_RUST_TANK,Ржавый танк,Rust Tank
+KEY_SKIN_ORIGAMI_STAR,Бумажная звезда,Paper Star
+KEY_SKIN_STEAM_GUARD,Паровой страж,Steam Guardian
+KEY_SKIN_PROMO_SUN,Солнечный залп,Solar Volley
+KEY_SKIN_PROMO_STARFORGE,Звёздная кузница,Star Forge
+KEY_SKIN_PROMO_ARCHIVE,Архивный орган,Archive Organ
+KEY_SKIN_T17_04,Око бездны,Eye of the Abyss
 KEY_CLAN,Клан,Clan
 KEY_COLLECTION,Коллекция,Collection
 KEY_MARKET_SUBTITLE,Витрина дня · Сундуки · Наборы · Оформление · Казна,Daily Showcase · Chests · Packs · Cosmetics · Treasury
@@ -2203,3 +2223,20 @@ KEY_ABOUT,О приложении,About the app
 
 
 
+KEY_SKIN_PROMO_FROSTSTAR,Морозная звезда,Frost Star
+KEY_SKIN_PROMO_CORALPEARL,Коралловая жемчужина,Coral Pearl
+KEY_SKIN_PROMO_VOIDGLASS,Часы пустоты,Void Hourglass
+KEY_SKIN_PROMO_GILDEDWINGS,Золотые крылья,Gilded Wings
+KEY_SKIN_PROMO_AMETHYST,Аметистовый клевер,Amethyst Clover
+KEY_SKIN_PROMO_GOLDMASK,Золотая маска,Golden Mask
+KEY_SKIN_PROMO_FROSTFANG,Морозный клык,Frost Fang
+KEY_SKIN_PROMO_GILDEDHORN,Золотой рог,Gilded Horn
+KEY_SKIN_PROMO_VOIDCORE,Ядро бездны,Void Core
+KEY_SKIN_PROMO_JADEDRAGON,Нефритовый дракон,Jade Dragon
+KEY_SKIN_PROMO_SERAPH,Серафим,Seraph
+KEY_SKIN_PROMO_RAZORWHEEL,Лезвие-колесо,Razor Wheel
+KEY_SKIN_PROMO_ROYALSTAR,Королевская звезда,Royal Star
+KEY_SKIN_PROMO_CRIMSONCORE,Багровое ядро,Crimson Core
+KEY_SKIN_PROMO_GILDEDROTOR,Золотой ротор,Gilded Rotor
+KEY_SKIN_PROMO_SKYWING,Небесное крыло,Sky Wing
+KEY_SKIN_PROMO_SERAPHLYRE,Лира серафима,Seraph Lyre

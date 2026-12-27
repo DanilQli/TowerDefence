@@ -101,13 +101,30 @@ func _run() -> void:
 		fails.append("base health not zero after fatal hit (hp=%d)" % gs.base_health)
 	print("PLAY_PROBE: towers=%d waves_run=%d spawned=%d alive=%d money=%.0f base_hp=%d"
 			% [built, WAVES_TO_RUN, spawned_total, alive_with_hp, money_now, gs.base_health])
+	var exit_code := 0 if fails.is_empty() else 1
+	# Stop the scene before quitting. Active enemies and projectile effects own
+	# scenes/resources; leaving them alive makes Godot report shutdown leaks.
+	paused = false
+	if is_instance_valid(main):
+		# Let already created tower cooldowns finish before freeing the scene;
+		# otherwise their pending coroutines retain nodes and resources.
+		Engine.time_scale = 50.0
+		await create_timer(0.5, true, false, true).timeout
+		Engine.time_scale = 1.0
+	if is_instance_valid(main):
+		main.queue_free()
+	elif is_instance_valid(current_scene):
+		current_scene.queue_free()
+	await process_frame
+	await process_frame
+	# Let queued deletion and short effect timers finish before engine teardown.
+	await create_timer(2.0).timeout
 	if fails.is_empty():
 		print("PLAY_PROBE OK")
-		quit(0)
 	else:
 		for f in fails:
 			print("PROBE FAIL: " + f)
-		quit(1)
+	quit(exit_code)
 
 func _setup() -> void:
 	var game_session: Node = root.get_node("GameSession")

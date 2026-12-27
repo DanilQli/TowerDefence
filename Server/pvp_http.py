@@ -1714,9 +1714,6 @@ async def _api_dispatch(route: str, uid: str, params: dict):
             ok, reason = chat_store.referral_claim(uid, str(arg("invitee_uid")),
                                                    str(arg("milestone_id")))
             return (200, {"ok": True}) if ok else (400, {"ok": False, "error": reason})
-    if route == "/api/promo/redeem":
-        ok, reason, reward = chat_store.redeem_promo_code(uid, str(arg("code", "")).strip().upper())
-        return (200, {"ok": True, "reward": reward}) if ok else (400, {"ok": False, "error": reason})
     if route.startswith("/api/clan/"):
         # Кланы обслуживает общий модуль (он же использует http_gateway).
         return _api_dispatch_clans(route, uid, params, chat_store, arg, as_int)

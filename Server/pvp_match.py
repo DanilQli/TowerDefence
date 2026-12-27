@@ -83,9 +83,12 @@ except ImportError:  # pragma: no cover - подсказка для пользо
 # ---------------------------------- Настройки ---------------------------------
 
 # ------------------------------- Генерация волн -------------------------------
-# Правила одинаковые с клиентом (Systems/WaveGenerator.gd): каждая сессия
-# получает свой набор волн по сиду комнаты, «Каменный голем» (BOSS_1) не
-# появляется раньше 8-й волны, а после 25-й с шансом 30% выходят два босса.
+# Правила зеркалят клиент (Systems/WaveGenerator.gd): в окне WAVE_DURATION
+# рандомно распределяются min(28 + wave_number, 30) врагов (первый выходит
+# сразу), последний враг добирает задержку до конца окна, босс появляется
+# строго в конце окна (задержка 0) ПОСЛЕ КАЖДОЙ волны. «Каменный голем»
+# (BOSS_1) не появляется раньше 8-й волны, с 20-й волны с шансом 30% в конце
+# выходит второй босс. Перерыв между волнами у клиента: WAVE_BREAK = 3 с.
 WAVE_DURATION = 20.0
 WAVE_COUNT = 40
 MAX_BOSS_ID = 13
@@ -112,12 +115,6 @@ ENEMY_POOL = _enemy_weights()
 
 
 
-def _spawn_delay(remaining: float, min_delay: float, rng: random.Random) -> float:
-    if remaining < min_delay:
-        return remaining
-    return round(rng.uniform(min_delay, min(1.0, remaining)), 1)
-
-
 
 def pick_wave_boss(wave_number: int, rng: random.Random) -> int:
     pool = [b for b in range(1, MAX_BOSS_ID + 1)
@@ -134,23 +131,31 @@ def pick_second_boss(rng: random.Random, first_boss: int) -> int:
 
 
 def generate_wave(wave_number: int, rng: random.Random) -> list:
+    """Как в клиенте: min(28 + wave_number, 30) врагов, случайные моменты
+    спавна в окне [0; WAVE_DURATION), босс — в конце окна после каждой волны."""
     wave = []
-    remaining = WAVE_DURATION
-    min_delay = 0.1
-    guard = 0
-    while remaining > 0.0 and guard < 400:
-        guard += 1
+    enemy_count = min(28 + wave_number, 30)
+    # Случайные моменты спавна (первому врагу точка не нужна — он выходит сразу).
+    spawn_times = [round(rng.uniform(0.0, WAVE_DURATION), 1)
+                   for _ in range(max(0, enemy_count - 1))]
+    spawn_times.sort()
+    # Не позже WAVE_DURATION - 0.1: босс строго в конце окна.
+    spawn_times = [min(t, WAVE_DURATION - 0.1) for t in spawn_times]
+    prev_time = 0.0
+    for i in range(enemy_count):
         enemy_id = rng.choice(ENEMY_POOL)
-        delay = _spawn_delay(remaining, min_delay, rng)
+        next_time = spawn_times[i] if i < len(spawn_times) else WAVE_DURATION
+        delay = round(next_time - prev_time, 1)
         wave.append(["Enemy_%d" % (enemy_id + 1), delay])
-        remaining -= delay
+        prev_time = next_time
+    # Босс после КАЖДОЙ волны — в конце окна, задержка 0.
     boss = pick_wave_boss(wave_number, rng)
     if boss > 0:
-        wave.append(["BOSS_%d" % boss, 2.0])
+        wave.append(["BOSS_%d" % boss, 0.0])
     if wave_number >= DOUBLE_BOSS_FROM_WAVE and rng.random() < DOUBLE_BOSS_CHANCE:
         second = pick_second_boss(rng, boss)
         if second > 0:
-            wave.append(["BOSS_%d" % second, 3.0])
+            wave.append(["BOSS_%d" % second, 0.0])
     return wave
 
 

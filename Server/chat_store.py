@@ -18,6 +18,13 @@ import secrets
 from typing import Any
 
 MAX_MESSAGE_LEN = 400
+
+
+def _safe_text(value: Any, limit: int | None = None) -> str:
+    """Строка без суррогатов: бинд sqlite/psycopg2 падает UnicodeEncodeError."""
+    text = str(value or "")
+    text = text.encode("utf-8", "replace").decode("utf-8", "replace")
+    return text[:limit] if limit else text
 DEFAULT_MESSAGES_LIMIT = 50
 DEFAULT_CONVERSATIONS_LIMIT = 20
 
@@ -170,7 +177,7 @@ def _ensure_profile_columns() -> None:
 
 def _ensure_profile_row(uid: str, nick: str = "", now: int | None = None) -> None:
     """Гарантирует строку профиля: на неё опирается чтение ника/аватара."""
-    uid = str(uid or "").strip()
+    uid = _safe_text(uid).strip()
     if not uid:
         return
     _init_db()
@@ -180,7 +187,7 @@ def _ensure_profile_row(uid: str, nick: str = "", now: int | None = None) -> Non
         "INSERT INTO player_profiles(uid, nick, avatar_id, cosmetic_frame, cosmetic_title, "
         "cosmetic_banner, friend_code, created_at, last_online) "
         "VALUES (%s,%s,%s,%s,%s,%s,%s,%s,%s) ON CONFLICT (uid) DO NOTHING",
-        (uid, str(nick or "")[:64], 1, "frame_default", "", "banner_default", "", ts, ts),
+        (uid, _safe_text(nick)[:64], 1, "frame_default", "", "banner_default", "", ts, ts),
     )
     _commit()
 
@@ -215,7 +222,7 @@ def profile_touch(uid: str, nick: str = "", avatar_id: Any = None, frame_id: str
     _ensure_profile_row(uid, nick)
     sets = ["last_online = %s"]
     args: list[Any] = [now]
-    nick_n = str(nick or "").strip()[:64]
+    nick_n = _safe_text(nick).strip()[:64]
     if nick_n:
         sets.append("nick = %s")
         args.append(nick_n)
@@ -327,7 +334,7 @@ def _profile_rows(uids) -> dict[str, dict[str, Any]]:
 
 def profile_get(uid: str) -> dict[str, Any]:
     """Один профиль для карточки игрока/друга. Нет строки — пустой словарь."""
-    uid = str(uid or "").strip()
+    uid = _safe_text(uid).strip()
     if not uid:
         return {}
     row = _profile_rows([uid]).get(uid)
@@ -358,7 +365,7 @@ def profile_get(uid: str) -> dict[str, Any]:
 
 def profile_batch(uids) -> list[dict[str, Any]]:
     """Профили пачкой (друзья, участники клана) — в порядке запроса."""
-    order = [str(u).strip() for u in uids if str(u or "").strip()]
+    order = [_safe_text(u).strip() for u in uids if str(u or "").strip()]
     rows = _profile_rows(order)
     return [rows[u] for u in order if u in rows]
 
@@ -577,7 +584,7 @@ def profile_upsert(uid: str, nick: str = "", avatar_id: int = 0,
     rating принимается, но НЕ хранится: рейтинг PvP живёт в ratings.json
     PvP-сервера, а не в профиле (см. комментарий в шапке раздела).
     """
-    uid = str(uid or "").strip()
+    uid = _safe_text(uid).strip()
     if not uid:
         raise ValueError("invalid_uid")
     _init_db()
@@ -585,7 +592,7 @@ def profile_upsert(uid: str, nick: str = "", avatar_id: int = 0,
     _ensure_profile_row(uid, nick)
     sets = ["last_online = %s"]
     args: list[Any] = [int(time.time())]
-    nick_n = str(nick or "").strip()[:64]
+    nick_n = _safe_text(nick).strip()[:64]
     if nick_n:
         sets.append("nick = %s")
         args.append(nick_n)
@@ -599,7 +606,7 @@ def profile_upsert(uid: str, nick: str = "", avatar_id: int = 0,
     for column, value in (("cosmetic_frame", cosmetic_frame),
                           ("cosmetic_title", cosmetic_title),
                           ("cosmetic_banner", cosmetic_banner)):
-        clean = str(value or "").strip()[:64]
+        clean = _safe_text(value).strip()[:64]
         if clean and all(c.isalnum() or c in "_-" for c in clean):
             sets.append(f"{column} = %s")
             args.append(clean)
@@ -772,10 +779,10 @@ def _init_db() -> None:
 
 
 def send_message(from_uid: str, to_uid: str, text: str, from_nick: str = "") -> dict[str, Any]:
-    from_uid = str(from_uid or "").strip()
-    to_uid = str(to_uid or "").strip()
-    clean_text = str(text or "").strip()[:MAX_MESSAGE_LEN]
-    clean_nick = str(from_nick or "").strip()[:64]
+    from_uid = _safe_text(from_uid).strip()
+    to_uid = _safe_text(to_uid).strip()
+    clean_text = _safe_text(text).strip()[:MAX_MESSAGE_LEN]
+    clean_nick = _safe_text(from_nick).strip()[:64]
     if not from_uid or not to_uid or from_uid == to_uid:
         raise ValueError("invalid_participants")
     if not clean_text:
@@ -1033,6 +1040,7 @@ def _ensure_promo_tables() -> None:
                 reward_gold INTEGER NOT NULL DEFAULT 0,
                 reward_diamonds INTEGER NOT NULL DEFAULT 0,
                 reward_cards TEXT NOT NULL DEFAULT '{}',
+                reward_cosmetics TEXT NOT NULL DEFAULT '[]',
                 expires_at INTEGER NOT NULL DEFAULT 0,
                 max_uses INTEGER NOT NULL DEFAULT 0,
                 uses_count INTEGER NOT NULL DEFAULT 0,
@@ -1047,98 +1055,13 @@ def _ensure_promo_tables() -> None:
             """
         )
         _SQLITE_CONN.commit()
-
-
-def redeem_promo_code(uid: str, code: str) -> tuple[bool, str, dict[str, Any]]:
-    import json
-    uid = str(uid or "").strip()
-    code = str(code or "").strip().upper()
-    if not uid or not code:
-        return False, "invalid_request", {}
-    now = int(time.time())
-    with _LOCK:
-        _ensure_promo_tables()
-        if _MODE == "postgres":
-            with _PG_CONN.cursor() as cur:
-                cur.execute(
-                    "SELECT reward_gold, reward_diamonds, reward_cards, COALESCE(reward_cosmetics, '[]'), expires_at, max_uses, uses_count, active FROM promo_codes WHERE code = %s",
-                    (code,),
-                )
-                row = cur.fetchone()
-                if not row:
-                    return False, "not_found", {}
-                gold, diamonds, cards_raw, cosmetics_raw, expires_at, max_uses, uses_count, active = row
-                if not active:
-                    return False, "inactive", {}
-                if int(expires_at or 0) > 0 and now > int(expires_at):
-                    return False, "expired", {}
-                if int(max_uses or 0) > 0 and int(uses_count or 0) >= int(max_uses):
-                    return False, "limit_reached", {}
-                cur.execute(
-                    "SELECT 1 FROM promo_redemptions WHERE code = %s AND uid = %s",
-                    (code, uid),
-                )
-                if cur.fetchone():
-                    return False, "already_redeemed", {}
-                cur.execute(
-                    "INSERT INTO promo_redemptions (code, uid, redeemed_at) VALUES (%s, %s, %s)",
-                    (code, uid, now),
-                )
-                cur.execute(
-                    "UPDATE promo_codes SET uses_count = uses_count + 1 WHERE code = %s",
-                    (code,),
-                )
-            _PG_CONN.commit()
-        else:
-            assert _SQLITE_CONN is not None
-            cur = _SQLITE_CONN.execute(
-                "SELECT reward_gold, reward_diamonds, reward_cards, expires_at, max_uses, uses_count, active FROM promo_codes WHERE code = ?",
-                (code,),
-            )
-            row = cur.fetchone()
-            if not row:
-                return False, "not_found", {}
-            gold, diamonds, cards_raw, expires_at, max_uses, uses_count, active = row
-            if not int(active or 0):
-                return False, "inactive", {}
-            if int(expires_at or 0) > 0 and now > int(expires_at):
-                return False, "expired", {}
-            if int(max_uses or 0) > 0 and int(uses_count or 0) >= int(max_uses):
-                return False, "limit_reached", {}
-            dup = _SQLITE_CONN.execute(
-                "SELECT 1 FROM promo_redemptions WHERE code = ? AND uid = ?",
-                (code, uid),
-            ).fetchone()
-            if dup:
-                return False, "already_redeemed", {}
+        _promo_cols = {str(r[1]) for r in _SQLITE_CONN.execute(
+            "PRAGMA table_info(promo_codes)").fetchall()}
+        if "reward_cosmetics" not in _promo_cols:
             _SQLITE_CONN.execute(
-                "INSERT INTO promo_redemptions (code, uid, redeemed_at) VALUES (?, ?, ?)",
-                (code, uid, now),
-            )
-            _SQLITE_CONN.execute(
-                "UPDATE promo_codes SET uses_count = uses_count + 1 WHERE code = ?",
-                (code,),
-            )
+                "ALTER TABLE promo_codes ADD COLUMN "
+                "reward_cosmetics TEXT NOT NULL DEFAULT '[]'")
             _SQLITE_CONN.commit()
-        try:
-            cards = json.loads(str(cards_raw or "{}"))
-            if not isinstance(cards, dict):
-                cards = {}
-        except Exception:
-            cards = {}
-        try:
-            cosmetics = json.loads(str(cosmetics_raw or "[]"))
-            if not isinstance(cosmetics, list):
-                cosmetics = []
-        except Exception:
-            cosmetics = []
-        return True, "ok", {
-            "code": code,
-            "reward_gold": int(gold or 0),
-            "reward_diamonds": int(diamonds or 0),
-            "reward_cards": cards,
-            "reward_cosmetics": cosmetics,
-        }
 
 
 def _ensure_referral_tables() -> None:
@@ -1272,23 +1195,6 @@ def referral_register_bind(uid: str, inviter_uid: str = "") -> bool:
     )
     _SQLITE_CONN.commit()
     return cur.rowcount > 0
-
-
-def referral_bind_reward_granted(uid: str) -> bool:
-    """Выдавалась ли уже награда за код друга этому игроку."""
-    uid = str(uid or "").strip()
-    if not uid:
-        return True
-    _ensure_referral_reward_table()
-    if _MODE == "postgres":
-        assert _PG_CONN is not None
-        with _PG_CONN.cursor() as cur:
-            cur.execute("SELECT 1 FROM referral_bind_rewards WHERE uid = %s", (uid,))
-            return cur.fetchone() is not None
-    assert _SQLITE_CONN is not None
-    return _SQLITE_CONN.execute(
-        "SELECT 1 FROM referral_bind_rewards WHERE uid = ?", (uid,)
-    ).fetchone() is not None
 
 
 def referral_bind(invitee_uid: str, inviter_uid: str,
@@ -3307,7 +3213,7 @@ def progress_put(uid: str, payload: str, device_id: str = "",
     final write remains a compare-and-swap, so a competing device cannot be
     overwritten by this read/merge step.
     """
-    uid = str(uid or "").strip()
+    uid = _safe_text(uid).strip()
     if not uid or len(uid) > 80:
         return {"ok": False, "error": "invalid_uid"}
     if isinstance(revision, bool) or not isinstance(revision, int) or revision < 0:
@@ -3319,10 +3225,10 @@ def progress_put(uid: str, payload: str, device_id: str = "",
     clean, reason = normalize_progress_payload(payload)
     if clean is None:
         return {"ok": False, "error": reason or "invalid_progress"}
-    device = str(device_id or "").strip()[:96]
+    device = _safe_text(device_id).strip()[:96]
     stamp = int(time.time())
-    _ensure_player_progress()
     with _LOCK:
+        _ensure_player_progress()
         current_row = _exec(
             "SELECT payload,revision FROM player_progress WHERE uid=%s", (uid,), "one"
         )
@@ -3377,11 +3283,11 @@ def progress_put(uid: str, payload: str, device_id: str = "",
 
 def progress_get(uid: str) -> dict[str, Any]:
     """Return one authenticated player's validated snapshot and revision."""
-    uid = str(uid or "").strip()
+    uid = _safe_text(uid).strip()
     if not uid or len(uid) > 80:
         return {"payload": "", "revision": 0, "updated_at": 0}
-    _ensure_player_progress()
     with _LOCK:
+        _ensure_player_progress()
         row = _exec("SELECT payload,revision,updated_at FROM player_progress WHERE uid=%s",
                     (uid,), "one")
     if not row:

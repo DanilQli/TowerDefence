@@ -274,7 +274,7 @@ async def dispatch_post(path, headers, body, verify, store):
                 target = str(data.get('uid', '') or '').strip() or uid
                 if data.get('code'):
                     return 200, {'ok': True, 'data': store.profile_find_by_code(str(data['code']))}
-                if data.get('uids') is list:
+                if isinstance(data.get('uids'), list):
                     return 200, {'ok': True, 'items': store.profile_batch(data['uids'])}
                 return 200, {'ok': True, 'data': store.profile_get(target)}
             if path == '/api/profile/deck':
@@ -474,7 +474,7 @@ async def dispatch_post(path, headers, body, verify, store):
             return 200, {'ok': True, 'items': store.get_conversations(uid, limit)}
         # Аналитика: пакет из локальной очереди клиента. Порог 100 —
         # защита от раздувания: очередь клиента режет батчи по 25.
-        # Логика (валидация, обрезка props) перенесена из store_leaders.
+        # Логика (валидация, обрезка props) — серверная, клиентским данным не доверяем.
         if path == '/api/analytics/event':
             raw_events = data.get('events')
             if not isinstance(raw_events, list) or not raw_events:

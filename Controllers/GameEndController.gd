@@ -120,7 +120,7 @@ func end_game_company():
 		end.get_node(panel_root).move_child(gem_label, 3)
 
 	if bool(ctx["is_first_clear_win"]) and level_num == SpellCatalog.UNLOCK_AFTER_CAMPAIGN_LEVEL:
-		var is_ru: bool = TranslationServer.get_locale().begins_with("ru")
+		var _is_ru: bool = TranslationServer.get_locale().begins_with("ru")
 		var sp_lbl := Label.new()
 		sp_lbl.name = "SpellUnlockReward"
 		sp_lbl.text = (
