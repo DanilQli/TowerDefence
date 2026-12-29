@@ -20,7 +20,7 @@ MAX_TEXT_LENGTH = 512
 
 PROGRESS_KEYS = (
     "Turrets", "Spells", "LevelOption", "Promotion", "Mastery", "PathOfGlory",
-    "Resources", "Skins", "Cosmetics",
+    "Resources", "Skins", "Cosmetics", "wheel",
 )
 LOCAL_ONLY_TOP_LEVEL = frozenset({
     "Tasks", "DailyGifts", "DiamondRewards", "Shop", "Settings", "SettingsGame",
@@ -280,6 +280,26 @@ def _validate_cosmetics(raw: Any) -> dict[str, Any]:
     return out
 
 
+
+_WHEEL_DATE = re.compile(r"^\d{4}-\d{2}-\d{2}$")
+
+
+def _validate_wheel(raw: Any) -> dict[str, Any]:
+    """Fortune Wheel daily state: free-spin date + paid spins today (0..10)."""
+    if not isinstance(raw, dict):
+        raise ProgressValidationError("invalid_wheel")
+    clean: dict[str, Any] = {}
+    for field in ("free_date", "paid_date"):
+        if field in raw:
+            value = raw[field]
+            if not isinstance(value, str) or (value and not _WHEEL_DATE.fullmatch(value)):
+                raise ProgressValidationError(f"invalid_wheel_{field}")
+            clean[field] = value
+    if "paid_today" in raw:
+        clean["paid_today"] = _integer(raw["paid_today"], "wheel_paid_today", 0, 10)
+    return clean
+
+
 def normalize_progress_payload(payload: str) -> tuple[dict[str, Any] | None, str]:
     """Parse, whitelist and validate account progress before persistence."""
     if not isinstance(payload, str) or not payload.strip():
@@ -306,6 +326,7 @@ def normalize_progress_payload(payload: str) -> tuple[dict[str, Any] | None, str
         "Resources": _validate_resources,
         "Skins": _validate_skins,
         "Cosmetics": _validate_cosmetics,
+        "wheel": _validate_wheel,
     }
     try:
         clean: dict[str, Any] = {key: validators[key](raw[key]) for key in validators if key in raw}

@@ -16,6 +16,11 @@ CODE_RE = re.compile(r'^[A-Z0-9_-]{3,15}$')
 # Награда «карты» — словарь card_id -> количество. card_id это `Turret_NT1`
 # (башня) или `spell_N` (заклинание) — те же ключи, что в сейве клиента.
 CARD_KEY_RE = re.compile(r'^(Turret_([1-9]|1[0-9]|20)T1|spell_([1-9]|1[0-9]|2[0-5]))$')
+# Промо-скины: `skin:Turret_NT1:promo_<имя>` — ключи каталога клиента.
+# Валидация по формату (как CARD_KEY_RE выше): новый промо-скин не требует
+# правок сервера, достаточно строки в promo_codes. SKIN — лишь тестовый
+# пример для provision_promo.py, а не единственно допустимый id.
+SKIN_KEY_RE = re.compile(r'^skin:Turret_([1-9]|1[0-9]|20)T1:promo_[a-z0-9_]+$')
 MAX_CARD_KINDS = 120
 MAX_CARD_AMOUNT = 1000
 
@@ -100,7 +105,7 @@ def redeem(uid, code, now=None):
                     if int(amount) > 0:
                         clean_cards[str(card_id)] = int(amount)
                 cards = clean_cards
-                if not isinstance(cosmetics,list) or any(x != SKIN for x in cosmetics) or len(cosmetics)!=len(set(cosmetics)):
+                if not isinstance(cosmetics,list) or any(not isinstance(x,str) or not SKIN_KEY_RE.match(x) for x in cosmetics) or len(cosmetics)!=len(set(cosmetics)):
                     raise ValueError('unsupported_reward')
                 gold=int(gold); diamonds=int(diamonds)
                 if not 0 <= gold <= 1000000 or not 0 <= diamonds <= 1000000: raise ValueError('invalid_reward')

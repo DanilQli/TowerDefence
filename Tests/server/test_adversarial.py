@@ -342,6 +342,23 @@ def test_promo_code_and_uid_attacks(fresh_db):
     assert rewards.redeem("atk_user", "GOOD1")[0] is True
 
 
+def test_promo_cosmetic_format_validation(fresh_db):
+    # Любой промо-скин в формате skin:Turret_NT1:promo_<имя> допустим без
+    # правок сервера; прочие косметики отклоняются (invalid_reward).
+    _seed_promo("LYRE2027", cosmetics=json.dumps(["skin:Turret_19T1:promo_lyre"]))
+    ok, _r, receipt = rewards.redeem("user_lyre", "LYRE2027")
+    assert ok is True
+    assert receipt["skins"] == ["skin:Turret_19T1:promo_lyre"]
+    assert rewards.snapshot("user_lyre")["skins"] == ["skin:Turret_19T1:promo_lyre"]
+    _seed_promo("BADSKIN1", cosmetics=json.dumps(["skin:Turret_19T1:xp1"]))
+    ok, reason, _ = rewards.redeem("user_bad", "BADSKIN1")
+    assert ok is False and reason == "invalid_reward"
+    _seed_promo("DUPESKIN", cosmetics=json.dumps(
+        ["skin:Turret_2T1:promo_star_bunny", "skin:Turret_2T1:promo_star_bunny"]))
+    ok, reason, _ = rewards.redeem("user_dup", "DUPESKIN")
+    assert ok is False and reason == "invalid_reward"
+
+
 OP1 = "op-" + "a" * 20
 OP2 = "op-" + "b" * 20
 OP3 = "op-" + "c" * 20

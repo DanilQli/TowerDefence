@@ -12,7 +12,7 @@ import server_rewards
 
 CODE='BUNNYHUG2027'
 EXPIRY=int(datetime(2028,1,1,tzinfo=timezone(timedelta(hours=7))).timestamp())
-COSMETICS='["'+server_rewards.SKIN+'"]'
+COSMETICS=json.dumps([server_rewards.SKIN,'skin:Turret_17T1:promo_abyss_eye','skin:Turret_19T1:promo_lyre'],separators=(',',':'))
 # Тестовый код для новых игроков: скин, 5000 монет, 999 алмазов,
 # 20 копий каждой из 20 башен и каждого из 25 заклинаний.
 GOLD=5000
@@ -30,7 +30,7 @@ def provision():
         try:
             row=db._exec('SELECT reward_gold,reward_diamonds,reward_cards,reward_cosmetics,expires_at,max_uses,active,uses_count FROM promo_codes WHERE code=%s'+(' FOR UPDATE' if pg else ''),(CODE,),'one')
             if row:
-                if int(row[0])!=GOLD or int(row[1])!=DIAMONDS or json.loads(row[2])!=json.loads(CARDS) or json.loads(row[3])!=[server_rewards.SKIN] or int(row[4])!=EXPIRY or int(row[5])!=MAX_USES or not row[6]:
+                if int(row[0])!=GOLD or int(row[1])!=DIAMONDS or json.loads(row[2])!=json.loads(CARDS) or json.loads(row[3])!=json.loads(COSMETICS) or int(row[4])!=EXPIRY or int(row[5])!=MAX_USES or not row[6]:
                     raise RuntimeError('existing_code_configuration_conflict')
                 conn.commit()
                 return {'created':False,'uses_count':int(row[7])}
@@ -47,7 +47,7 @@ if __name__=='__main__':
     parser.add_argument('--apply',action='store_true')
     args=parser.parse_args()
     if not args.apply:
-        print('Dry-run only:',CODE,'500 gold, 20 diamonds, exclusive skin, max 100, expires 2028-01-01 00:00 UTC+07')
+        print('Dry-run only:',CODE,GOLD,'gold,',DIAMONDS,'diamonds, cosmetics:',COSMETICS,', max_uses:',MAX_USES,', expires 2028-01-01 00:00 UTC+07')
     elif not db._pg_dsn():
         raise SystemExit('Refusing to provision without an explicitly configured PostgreSQL DSN')
     else:
