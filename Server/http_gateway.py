@@ -164,6 +164,14 @@ async def dispatch_post(path, headers, body, verify, store):
                 # второй списанный взнос (повтор с другим id отсекает сама
                 # economy по фингерпринту «action+name+ник»).
                 operation_id = 'clan-create-' + uuid.uuid4().hex
+            if path in ('/api/clan/cards/request', '/api/clan/cards/donate') and not isinstance(operation_id, str):
+                # Старый клиент op_id не шлёт — генерируем серверный на вызов:
+                # повтор после обрыва у request отсекает кулдаун 8 часов, у
+                # donate — лимит с одной заявки. Новый клиент шлёт свой op_id
+                # и получает идемпотентность по economy_receipts. Без этого
+                # clan_transactions._begin отвечал invalid_operation и запрос
+                # карты из игры вообще не работал.
+                operation_id = 'clan-op-' + uuid.uuid4().hex
             if path == '/api/economy/tower': result=econ.tower_main(uid,data.get('card_id'),operation_id)
             elif path == '/api/economy/battle/start': result=econ.battle_start(uid,data.get('level'),data.get('started_at'),operation_id)
             elif path == '/api/economy/battle/finish': result=econ.battle_finish(uid,data.get('level'),data.get('stars'),data.get('score'),data.get('waves'),operation_id)

@@ -316,12 +316,19 @@ def publish_rating(uid: str) -> None:
     entry = RATINGS.get(uid)
     if not entry:
         return
+    # Ключ RATINGS у авторизованных — «u_<uid>» (так его хранит ratings.json),
+    # а строка в player_leaderboard адресована чистым Firebase uid. Без
+    # среза префикса в таблицу писались фантомные «u_...» строки, которых
+    # не было в общем рейтинге (отсюда чужие 23 очка вместо 287 у лидера).
+    raw_uid = str(uid)[2:] if str(uid).startswith("u_") else str(uid)
+    if not raw_uid:
+        return
     try:
         import chat_store as store
         if store._pg_dsn():
             store._init_db()
         store.leaderboard_upsert(
-            uid,
+            raw_uid,
             rating=int(entry.get("r", 0)),
             pvp_wins=int(entry.get("w", 0)),
             pvp_games=int(entry.get("g", 0)),

@@ -1,10 +1,13 @@
 """Whitelist and validate account data synchronized between devices.
 
 The versioned snapshot includes campaign/tower/spell progression, ordinary
-resource balances, tower skins, and profile cosmetics. It is a client snapshot,
-not an authoritative economy: reward ledgers, daily gifts, shop state, tasks,
-VIP, and device settings remain outside this API. Mutable balances are never
-summed or max-merged here; optimistic revisions protect the stored snapshot.
+resource balances, tower skins, profile cosmetics, the Fortune Wheel state,
+Path of Glory (including VIP + claimed rewards), the day shop purchases and
+free gift, campaign diamond rewards, daily-gift streak, task progress +
+claimed flags, and redeemed promo codes. It is a client snapshot, not an
+authoritative economy; device settings remain outside this API. Mutable
+balances are never summed or max-merged here; optimistic revisions protect
+the stored snapshot.
 """
 from __future__ import annotations
 
@@ -20,13 +23,14 @@ MAX_TEXT_LENGTH = 512
 
 PROGRESS_KEYS = (
     "Turrets", "Spells", "LevelOption", "Promotion", "Mastery", "PathOfGlory",
-    "Resources", "Skins", "Cosmetics", "wheel",
+    "Resources", "Skins", "Cosmetics", "wheel", "Shop", "DiamondRewards",
+    "DailyGifts", "Tasks", "redeemed_promos",
 )
 LOCAL_ONLY_TOP_LEVEL = frozenset({
-    "Tasks", "DailyGifts", "DiamondRewards", "Shop", "Settings", "SettingsGame",
+    "Settings", "SettingsGame",
 })
 
-_TOWER_KEY = re.compile(r"^Turret_([1-9]|1[0-9]|20)T1$")
+_TOWER_KEY = re.compile(r"^Turret_([1-9]|1[0-9]|2[0-9])T1$")
 _SPELL_KEY = re.compile(r"^spell_([1-9]|1[0-9]|2[0-5])$")
 _RESOURCE_KEY = re.compile(r"^[a-z][a-z0-9_]{0,63}$")
 _INVENTORY_ID = re.compile(r"^[A-Za-z0-9][A-Za-z0-9_-]{0,63}$")
@@ -195,13 +199,166 @@ def _validate_mastery(raw: Any) -> dict[str, Any]:
     return out
 
 
-def _validate_glory_progress(raw: Any) -> dict[str, int]:
+def _validate_glory_progress(raw: Any) -> dict[str, Any]:
     if not isinstance(raw, dict):
         raise ProgressValidationError("invalid_glory_progress")
-    return {
+    out: dict[str, Any] = {
         "level": _integer(raw.get("level", 0), "glory_level", 0, 50),
         "progress": _integer(raw.get("progress", 0), "glory_progress", 0, 1_000_000),
     }
+    if "vip" in raw:
+        out["vip"] = _bool(raw["vip"], "glory_vip")
+    if "rewards_level_get" in raw:
+        rewards = raw["rewards_level_get"]
+        if not isinstance(rewards, list) or len(rewards) > 100:
+            raise ProgressValidationError("invalid_glory_rewards")
+        clean_rewards: list[list[int]] = []
+        for pair in rewards:
+            if not isinstance(pair, list) or len(pair) > 4:
+                raise ProgressValidationError("invalid_glory_reward_pair")
+            clean_rewards.append([_integer(v, "glory_reward", 0, 1_000_000) for v in pair])
+        out["rewards_level_get"] = clean_rewards
+    return out
+
+
+def _validate_shop(raw: Any) -> dict[str, Any]:
+    """Day-shop ledger: daily lots with purchased flags, free-gift claim day,
+    reroll counter, pity counters and per-period purchase counts."""
+    if not isinstance(raw, dict):
+        raise ProgressValidationError("invalid_shop")
+    out: dict[str, Any] = {}
+    for field in ("daily_utc_day", "weekly_utc_week", "free_gift_claimed_day",
+                  "refresh_count_today", "pity_legendary_chest", "pity_spell_chest",
+                  "pricing_version"):
+        if field in raw:
+            out[field] = _integer(raw[field], f"shop_{field}", -2, 10**9)
+    lots = raw.get("daily_lots")
+    if lots is not None:
+        if not isinstance(lots, list) or len(lots) > 12:
+            raise ProgressValidationError("invalid_shop_lots")
+        clean_lots: list[dict[str, Any]] = []
+        for lot in lots:
+            if not isinstance(lot, dict):
+                raise ProgressValidationError("invalid_shop_lot")
+            clean_lot: dict[str, Any] = {}
+            for field in ("slot", "card_id", "quantity", "price", "rarity"):
+                if field in lot:
+                    clean_lot[field] = _integer(lot[field], f"shop_lot_{field}", 0, 10**9)
+            for field in ("is_spell", "purchased"):
+                if field in lot:
+                    clean_lot[field] = _bool(lot[field], f"shop_lot_{field}")
+            for field in ("kind", "currency"):
+                if field in lot:
+                    value = lot[field]
+                    if not isinstance(value, str) or len(value) > 32:
+                        raise ProgressValidationError(f"invalid_shop_lot_{field}")
+                    clean_lot[field] = value
+            clean_lots.append(clean_lot)
+        out["daily_lots"] = clean_lots
+    gift = raw.get("free_gift")
+    if gift is not None:
+        if not isinstance(gift, dict):
+            raise ProgressValidationError("invalid_shop_free_gift")
+        clean_gift: dict[str, Any] = {}
+        for field in ("card_id", "quantity"):
+            if field in gift:
+                clean_gift[field] = _integer(gift[field], f"shop_gift_{field}", 0, 10**9)
+        if "kind" in gift:
+            value = gift["kind"]
+            if not isinstance(value, str) or len(value) > 32:
+                raise ProgressValidationError("invalid_shop_gift_kind")
+            clean_gift["kind"] = value
+        out["free_gift"] = clean_gift
+    skin_lot = raw.get("daily_skin_lot")
+    if skin_lot is not None:
+        if not isinstance(skin_lot, dict):
+            raise ProgressValidationError("invalid_shop_skin_lot")
+        out["daily_skin_lot"] = _bounded_copy(skin_lot)
+    for field in ("chest_daily_buys", "pack_daily_buys", "chest_buys_day",
+                  "pack_buys_period", "pack_weekly_buys", "exchange_weekly_buys",
+                  "exchange_buys_week"):
+        if field in raw:
+            counts = raw[field]
+            if not isinstance(counts, dict) or len(counts) > 64:
+                raise ProgressValidationError(f"invalid_shop_{field}")
+            clean_counts: dict[str, int] = {}
+            for key, value in counts.items():
+                if not isinstance(key, str) or len(key) > 128:
+                    raise ProgressValidationError(f"invalid_shop_{field}_key")
+                clean_counts[key] = _integer(value, f"shop_{field}_count", 0, 1_000_000)
+            out[field] = clean_counts
+    return out
+
+
+def _validate_diamond_rewards(raw: Any) -> dict[str, Any]:
+    """Campaign-level diamond reward ledger: level key -> amount already granted."""
+    if not isinstance(raw, dict):
+        raise ProgressValidationError("invalid_diamond_rewards")
+    out: dict[str, Any] = {}
+    levels = raw.get("campaign_levels")
+    if levels is not None:
+        if not isinstance(levels, dict) or len(levels) > 200:
+            raise ProgressValidationError("invalid_diamond_rewards_levels")
+        clean_levels: dict[str, int] = {}
+        for key, value in levels.items():
+            if not isinstance(key, str) or len(key) > 16:
+                raise ProgressValidationError("invalid_diamond_rewards_key")
+            try:
+                int(key)
+            except ValueError:
+                raise ProgressValidationError("invalid_diamond_rewards_key") from None
+            clean_levels[key] = _integer(value, "diamond_reward", 0, 1_000_000)
+        out["campaign_levels"] = clean_levels
+    return out
+
+
+def _validate_daily_gifts(raw: Any) -> dict[str, Any]:
+    """Daily-gift streak ledger (claimed days and last claim day)."""
+    if not isinstance(raw, dict):
+        raise ProgressValidationError("invalid_daily_gifts")
+    out: dict[str, Any] = {}
+    for field, low, high in (("claimed_count", 0, 100),
+                             ("last_claim_utc_day", -2, 10**9),
+                             ("total_claims", 0, 10**9),
+                             ("cycles_completed", 0, 10**9),
+                             ("streak_lost_from", 0, 100)):
+        if field in raw:
+            out[field] = _integer(raw[field], f"daily_gifts_{field}", low, high)
+    return out
+
+
+def _validate_tasks(raw: Any) -> dict[str, Any]:
+    """Task counters plus the daily/career task rows with claimed flags."""
+    if not isinstance(raw, dict) or len(raw) > 64:
+        raise ProgressValidationError("invalid_tasks")
+    out: dict[str, Any] = {}
+    for field, values in raw.items():
+        if not isinstance(field, str) or len(field) > 128:
+            raise ProgressValidationError("invalid_task_field")
+        if field in ("list_tasks_you", "daily_task_career_you"):
+            if not isinstance(values, list) or len(values) > 64:
+                raise ProgressValidationError(f"invalid_{field}")
+            clean_rows: list[Any] = []
+            for row in values:
+                if not isinstance(row, list) or len(row) > 8:
+                    raise ProgressValidationError(f"invalid_{field}_row")
+                clean_rows.append(_bounded_copy(row))
+            out[field] = clean_rows
+        else:
+            out[field] = _bounded_copy(values)
+    return out
+
+
+def _validate_redeemed_promos(raw: Any) -> list[str]:
+    """Promo codes already redeemed by this account (cannot redeem twice)."""
+    if not isinstance(raw, list) or len(raw) > 512:
+        raise ProgressValidationError("invalid_redeemed_promos")
+    out: list[str] = []
+    for item in raw:
+        if not isinstance(item, str) or len(item) > 256:
+            raise ProgressValidationError("invalid_redeemed_promo")
+        out.append(item)
+    return out
 
 
 def _validate_resources(raw: Any) -> dict[str, int]:
@@ -327,6 +484,11 @@ def normalize_progress_payload(payload: str) -> tuple[dict[str, Any] | None, str
         "Skins": _validate_skins,
         "Cosmetics": _validate_cosmetics,
         "wheel": _validate_wheel,
+        "Shop": _validate_shop,
+        "DiamondRewards": _validate_diamond_rewards,
+        "DailyGifts": _validate_daily_gifts,
+        "Tasks": _validate_tasks,
+        "redeemed_promos": _validate_redeemed_promos,
     }
     try:
         clean: dict[str, Any] = {key: validators[key](raw[key]) for key in validators if key in raw}

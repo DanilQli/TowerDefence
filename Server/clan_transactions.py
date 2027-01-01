@@ -20,8 +20,9 @@ from server_log import slog
 # `Tests/server/test_tower_catalog.py` fails the build if the two drift apart.
 RARITIES = {f'Turret_{n}T1': 'common' for n in (1,3,4,5,6,16,17,18)}
 RARITIES.update({f'Turret_{n}T1': 'rare' for n in (2,7,8,14,19)})
-RARITIES.update({f'Turret_{n}T1': 'epic' for n in (9,12,13,15)})
+RARITIES.update({f'Turret_{n}T1': 'epic' for n in (9,12,13,15,22)})  # 22 = Жрица Синтеза
 RARITIES.update({f'Turret_{n}T1': 'legendary' for n in (10,11,20)})  # 20 = Эхоархив
+RARITIES['Turret_21T1'] = 'rare'  # 21 = Заточник (редкая, как в клиенте)
 OP_RE = re.compile(r'^[A-Za-z0-9_-]{16,80}$')
 
 class EconomyError(Exception): pass

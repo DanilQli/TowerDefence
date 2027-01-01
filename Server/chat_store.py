@@ -1004,6 +1004,125 @@ def get_conversations(uid: str, limit: int = DEFAULT_CONVERSATIONS_LIMIT) -> lis
             ]
 
 
+def redeem_promo_code(uid: str, code: str) -> tuple[bool, str, dict[str, Any]]:
+    import json
+    uid = str(uid or "").strip()
+    code = str(code or "").strip().upper()
+    if not uid or not code:
+        return False, "invalid_request", {}
+    now = int(time.time())
+    with _LOCK:
+        _ensure_promo_tables()
+        if _MODE == "postgres":
+            with _PG_CONN.cursor() as cur:
+                cur.execute(
+                    "SELECT reward_gold, reward_diamonds, reward_cards, COALESCE(reward_cosmetics, '[]'), expires_at, max_uses, uses_count, active FROM promo_codes WHERE code = %s",
+                    (code,),
+                )
+                row = cur.fetchone()
+                if not row:
+                    return False, "not_found", {}
+                gold, diamonds, cards_raw, cosmetics_raw, expires_at, max_uses, uses_count, active = row
+                if not active:
+                    return False, "inactive", {}
+                if int(expires_at or 0) > 0 and now > int(expires_at):
+                    return False, "expired", {}
+                if int(max_uses or 0) > 0 and int(uses_count or 0) >= int(max_uses):
+                    return False, "limit_reached", {}
+                cur.execute(
+                    "SELECT 1 FROM promo_redemptions WHERE code = %s AND uid = %s",
+                    (code, uid),
+                )
+                if cur.fetchone():
+                    return False, "already_redeemed", {}
+                cur.execute(
+                    "INSERT INTO promo_redemptions (code, uid, redeemed_at) VALUES (%s, %s, %s)",
+                    (code, uid, now),
+                )
+                cur.execute(
+                    "UPDATE promo_codes SET uses_count = uses_count + 1 WHERE code = %s",
+                    (code,),
+                )
+            _PG_CONN.commit()
+        else:
+            assert _SQLITE_CONN is not None
+            cur = _SQLITE_CONN.execute(
+                "SELECT reward_gold, reward_diamonds, reward_cards, expires_at, max_uses, uses_count, active FROM promo_codes WHERE code = ?",
+                (code,),
+            )
+            row = cur.fetchone()
+            if not row:
+                return False, "not_found", {}
+            gold, diamonds, cards_raw, expires_at, max_uses, uses_count, active = row
+            if not int(active or 0):
+                return False, "inactive", {}
+            if int(expires_at or 0) > 0 and now > int(expires_at):
+                return False, "expired", {}
+            if int(max_uses or 0) > 0 and int(uses_count or 0) >= int(max_uses):
+                return False, "limit_reached", {}
+            dup = _SQLITE_CONN.execute(
+                "SELECT 1 FROM promo_redemptions WHERE code = ? AND uid = ?",
+                (code, uid),
+            ).fetchone()
+            if dup:
+                return False, "already_redeemed", {}
+            _SQLITE_CONN.execute(
+                "INSERT INTO promo_redemptions (code, uid, redeemed_at) VALUES (?, ?, ?)",
+                (code, uid, now),
+            )
+            _SQLITE_CONN.execute(
+                "UPDATE promo_codes SET uses_count = uses_count + 1 WHERE code = ?",
+                (code,),
+            )
+            _SQLITE_CONN.commit()
+        try:
+            cards = json.loads(str(cards_raw or "{}"))
+            if isinstance(cards, list):
+                merged_cards: dict[str, Any] = {}
+                for item in cards:
+                    if isinstance(item, str):
+                        merged_cards[item] = merged_cards.get(item, 0) + 1
+                    elif isinstance(item, (list, tuple)) and len(item) == 2 and isinstance(item[0], str) and isinstance(item[1], int) and not isinstance(item[1], bool):
+                        merged_cards[item[0]] = merged_cards.get(item[0], 0) + item[1]
+                cards = merged_cards
+            elif not isinstance(cards, dict):
+                cards = {}
+        except Exception:
+            cards = {}
+        try:
+            cosmetics = json.loads(str(cosmetics_raw or "[]"))
+            if isinstance(cosmetics, str):
+                cosmetics = [cosmetics]
+            elif not isinstance(cosmetics, list):
+                cosmetics = []
+        except Exception:
+            cosmetics = []
+        return True, "ok", {
+            "code": code,
+            "reward_gold": int(gold or 0),
+            "reward_diamonds": int(diamonds or 0),
+            "reward_cards": cards,
+            "reward_cosmetics": cosmetics,
+        }
+
+
+def referral_bind_reward_granted(uid: str) -> bool:
+    """Выдавалась ли уже награда за код друга этому игроку."""
+    uid = str(uid or "").strip()
+    if not uid:
+        return True
+    _ensure_referral_reward_table()
+    if _MODE == "postgres":
+        assert _PG_CONN is not None
+        with _PG_CONN.cursor() as cur:
+            cur.execute("SELECT 1 FROM referral_bind_rewards WHERE uid = %s", (uid,))
+            return cur.fetchone() is not None
+    assert _SQLITE_CONN is not None
+    return _SQLITE_CONN.execute(
+        "SELECT 1 FROM referral_bind_rewards WHERE uid = ?", (uid,)
+    ).fetchone() is not None
+
+
 def _ensure_promo_tables() -> None:
     _init_db()
     if _MODE == "postgres":
@@ -2100,6 +2219,20 @@ def clan_my(uid: str) -> dict[str, Any]:
             (cid,),
             "all",
         )
+        # Самоисцеляемся от заявок уже вышедших игроков: строки могли остаться
+        # от версий без чистки при выходе/исключении.
+        _exec(
+            "DELETE FROM clan_card_donations WHERE request_id IN "
+            "(SELECT id FROM clan_card_requests WHERE clan_id = %s AND uid NOT IN "
+            "(SELECT uid FROM clan_members WHERE clan_id = %s))",
+            (cid, cid),
+        )
+        _exec(
+            "DELETE FROM clan_card_requests WHERE clan_id = %s AND uid NOT IN "
+            "(SELECT uid FROM clan_members WHERE clan_id = %s)",
+            (cid, cid),
+        )
+        _commit()
         req_rows = _exec(
             "SELECT id, uid, nick, card_id, rarity, amount_got, amount_max, created_at FROM clan_card_requests "
             "WHERE clan_id = %s ORDER BY id DESC LIMIT 50",
@@ -2457,6 +2590,17 @@ def clan_join(uid: str, nick: str, clan_id: int) -> tuple[bool, str]:
         return ok, reason
 
 
+def _clan_purge_card_requests(cid: int, uid: str) -> None:
+    """Заявки карт участника удаляются вместе с ним: иначе в клане висят
+    «призраки» вышедших/исключённых игроков (как заявка A2 на скриншоте)."""
+    _exec(
+        "DELETE FROM clan_card_donations WHERE request_id IN "
+        "(SELECT id FROM clan_card_requests WHERE clan_id = %s AND uid = %s)",
+        (int(cid), str(uid)),
+    )
+    _exec("DELETE FROM clan_card_requests WHERE clan_id = %s AND uid = %s", (int(cid), str(uid)))
+
+
 def clan_kick(actor_uid: str, target_uid: str) -> tuple[bool, str]:
     with _LOCK:
         _ensure_clan_tables()
@@ -2470,6 +2614,7 @@ def clan_kick(actor_uid: str, target_uid: str) -> tuple[bool, str]:
         _exec("DELETE FROM clan_members WHERE uid = %s", (target_uid,))
         _exec("DELETE FROM clan_invites WHERE clan_id = %s AND uid = %s", (int(a[0]), target_uid))
         _exec("DELETE FROM clan_requests WHERE clan_id = %s AND uid = %s", (int(a[0]), target_uid))
+        _clan_purge_card_requests(int(a[0]), target_uid)
         _clan_event(int(a[0]), "kick", kicked_nick, "", target_uid, actor_uid)
         _commit()
     return True, "ok"
@@ -2696,6 +2841,7 @@ def clan_leave(uid: str) -> tuple[bool, str]:
                 # Последний участник: сначала снимаем строку участника, иначе
                 # PostgreSQL не даст удалить клан (clan_members.clan_id → clans.id).
                 _exec("DELETE FROM clan_members WHERE uid = %s", (uid,))
+                _exec("DELETE FROM clan_card_donations WHERE request_id IN (SELECT id FROM clan_card_requests WHERE clan_id = %s)", (cid,))
                 _exec("DELETE FROM clan_card_requests WHERE clan_id = %s", (cid,))
                 _exec("DELETE FROM clan_messages WHERE clan_id = %s", (cid,))
                 _exec("DELETE FROM clan_requests WHERE clan_id = %s", (cid,))
@@ -2704,6 +2850,7 @@ def clan_leave(uid: str) -> tuple[bool, str]:
         _exec("DELETE FROM clan_members WHERE uid = %s", (uid,))
         _exec("DELETE FROM clan_invites WHERE uid = %s", (uid,))
         _exec("DELETE FROM clan_requests WHERE uid = %s", (uid,))
+        _clan_purge_card_requests(cid, uid)
         if _exec("SELECT 1 FROM clans WHERE id = %s", (cid,), "one"):
             _clan_event(cid, "leave", leaver_nick, "", uid)
         _commit()

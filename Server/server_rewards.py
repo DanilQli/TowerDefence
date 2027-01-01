@@ -15,12 +15,12 @@ SKIN = 'skin:Turret_2T1:promo_star_bunny'
 CODE_RE = re.compile(r'^[A-Z0-9_-]{3,15}$')
 # Награда «карты» — словарь card_id -> количество. card_id это `Turret_NT1`
 # (башня) или `spell_N` (заклинание) — те же ключи, что в сейве клиента.
-CARD_KEY_RE = re.compile(r'^(Turret_([1-9]|1[0-9]|20)T1|spell_([1-9]|1[0-9]|2[0-5]))$')
+CARD_KEY_RE = re.compile(r'^(Turret_([1-9]|1[0-9]|2[0-9])T1|spell_([1-9]|1[0-9]|2[0-5]))$')
 # Промо-скины: `skin:Turret_NT1:promo_<имя>` — ключи каталога клиента.
 # Валидация по формату (как CARD_KEY_RE выше): новый промо-скин не требует
 # правок сервера, достаточно строки в promo_codes. SKIN — лишь тестовый
 # пример для provision_promo.py, а не единственно допустимый id.
-SKIN_KEY_RE = re.compile(r'^skin:Turret_([1-9]|1[0-9]|20)T1:promo_[a-z0-9_]+$')
+SKIN_KEY_RE = re.compile(r'^skin:Turret_([1-9]|1[0-9]|2[0-9])T1:promo_[a-z0-9_]+$')
 MAX_CARD_KINDS = 120
 MAX_CARD_AMOUNT = 1000
 
@@ -49,6 +49,29 @@ def _ensure():
     # транзакции и чтобы она существовала и в SQLite-режиме.
     db._exec('CREATE TABLE IF NOT EXISTS economy_cards (uid TEXT NOT NULL, card_id TEXT NOT NULL, unlocked INTEGER NOT NULL DEFAULT 0, amount BIGINT NOT NULL DEFAULT 0, level INTEGER NOT NULL DEFAULT 0, PRIMARY KEY (uid,card_id))')
     db._commit()
+
+def _normalize_reward_cards(raw):
+    """reward_cards в promo_codes могли писать объектом {"Turret_1T1": 5}
+    или списком ["Turret_1T1"] / [["Turret_1T1", 5]]. Список без количества —
+    по одной карте на элемент, пустой список — карт нет. Дальше ключи и
+    количества всё равно проходят строгую проверку CARD_KEY_RE/диапазона."""
+    if isinstance(raw, dict):
+        return raw
+    if isinstance(raw, list):
+        out = {}
+        for item in raw:
+            if isinstance(item, str):
+                out[item] = out.get(item, 0) + 1
+            elif isinstance(item, (list, tuple)) and len(item) == 2 and isinstance(item[0], str):
+                amount = item[1]
+                if isinstance(amount, bool) or not isinstance(amount, int):
+                    raise ValueError('unsupported_reward')
+                out[item[0]] = out.get(item[0], 0) + amount
+            else:
+                raise ValueError('unsupported_reward')
+        return out
+    raise ValueError('unsupported_reward')
+
 
 def redeem(uid, code, now=None):
     uid = str(uid or '').strip()
@@ -91,8 +114,10 @@ def redeem(uid, code, now=None):
             if int(limit or 0)>0 and int(count)>=int(limit):
                 conn.rollback(); return False,'limit_reached',{}
             try:
-                cards = json.loads(cards or '{}'); cosmetics = json.loads(cosmetics or '[]')
-                if not isinstance(cards,dict) or len(cards) > MAX_CARD_KINDS:
+                cards = _normalize_reward_cards(json.loads(cards or '{}')); cosmetics = json.loads(cosmetics or '[]')
+                if isinstance(cosmetics,str):
+                    cosmetics = [cosmetics]
+                if len(cards) > MAX_CARD_KINDS:
                     raise ValueError('unsupported_reward')
                 clean_cards = {}
                 for card_id, amount in cards.items():

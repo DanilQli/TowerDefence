@@ -1452,7 +1452,7 @@ KEY_MIMIC_SWITCH_TO,↻ %s (%s %d),↻ %s (%s %d)
 KEY_DECK_SPELLS_HEADER,Заклинание,Spell
 KEY_GUIDE_TAB_TOWERS,Башни и колода,Towers & Deck
 KEY_GUIDE_TOWERS_TITLE,Башни и сборка колоды,Towers & Deck Building
-KEY_GUIDE_TOWERS_INTRO,"В игре 20 уникальных башен четырёх уровней редкости (Обычная, Редкая, Эпическая, Легендарная). Перед боем вы формируете колоду из 4 башен и 1 активного заклинания.","The game features 20 unique towers across four rarities (Common, Rare, Epic, Legendary). Before battle, you assemble a combat deck of 4 towers and 1 active spell."
+KEY_GUIDE_TOWERS_INTRO,"В игре 22 уникальные башни четырёх уровней редкости (Обычная, Редкая, Эпическая, Легендарная). Перед боем вы формируете колоду из 4 башен и 1 активного заклинания.","The game features 22 unique towers across four rarities (Common, Rare, Epic, Legendary). Before battle, you assemble a combat deck of 4 towers and 1 active spell."
 KEY_GUIDE_TOWERS_RARITIES,Улучшение карт (1 → 10 ур.): для повышения уровня башни нужны дубликаты её карт из сундуков и золото. Каждая покупка или улучшение карты также даёт +1% к критическому урону.,Card Upgrades (Lv 1 → 10): leveling up a tower requires duplicate cards from chests and gold. Every tower unlock or upgrade also grants +1% Critical Damage.
 KEY_GUIDE_TOWERS_ABILITIES,"Способности на 3, 7 и 10 ур.: на 3-м и 7-м уровнях карты открываются тактические ветки выбора способности, а на 10-м уровне — ультимативное улучшение башни.","Abilities at Lv 3, 7 & 10: card levels 3 and 7 unlock branching tactical ability choices, and level 10 unlocks the tower's ultimate upgrade."
 KEY_GUIDE_TOWERS_BATTLE,"В бою: постройка и повышение уровня башни на карте оплачиваются боевым золотом, а цвет рамки в Магазине и Колоде показывает редкость каждой башни.","In Battle: building and upgrading towers on the map spend in-match battle gold, while card frames in Shop and Deck indicate each tower's rarity."
@@ -1839,7 +1839,6 @@ KEY_WHEEL_GET_TOWER_RARITY,Карты башни (%s) ×%d,Tower cards (%s) ×%d
 KEY_WHEEL_GET_UNIQUE_SKIN,Уникальный скин: %s,Unique skin: %s
 KEY_WHEEL_UNIQUE_FALLBACK,Все уникальные скины собраны — +%d алмазов,All unique skins collected — +%d diamonds
 KEY_WHEEL_BUTTON,Рулетка,Wheel
-KEY_WHEEL_FREE_READY,Доступно бесплатное вращение!,Free rotation available!
 KEY_WHEEL_SPIN_FREE,БЕСПЛАТНО,FREE
 KEY_WHEEL_SPIN_COST,Крутить · %d алмазов,Spin · %d diamonds
 KEY_WHEEL_YOU_WON,Вы выиграли!,You won!
@@ -2306,5 +2305,48 @@ KEY_SKIN_T21_02,Алхимический реактор,Alchemy Reactor
 KEY_SKIN_T21_03,Золотой механизм,Golden Mechanism
 KEY_SKIN_T21_XP1,Тёмные клинки,Dark Blades
 KEY_SKIN_T21_XP2,Электрокатушки,Volt Coils
+KEY_SKIN_T22_01,Алхимия,Alchemy
+KEY_SKIN_T22_02,Солнечный лотос,Solar Lotus
+KEY_SKIN_T22_03,Лунный фонтан,Lunar Fountain
+KEY_SKIN_T22_XP1,Алый ритуал,Crimson Ritual
+KEY_SKIN_T22_XP2,Заводной механизм,Clockwork
+KEY_SKIN_PROMO_SAKURA_PAGODA,Храм сакуры,Sakura Shrine
+KEY_SKIN_PROMO_COSMIC_DRAGON,Космический дракон,Cosmic Dragon
 KEY_SKIN_PROMO_TORII_GATE,Храмовые врата,Shrine Gate
 KEY_SKIN_PROMO_STAR_CRYSTAL,Звёздный кристалл,Star Crystal
+KEY_GUIDE_TAB_WHEEL,Рулетка фортуны,Fortune Roulette
+KEY_GUIDE_WHEEL_TITLE,Рулетка фортуны,Fortune Roulette
+KEY_GUIDE_WHEEL_INTRO,"Первый спин каждого дня бесплатный. Дальше — 10 алмазов за спин, не более 10 платных спинов в день. Шанс каждого приза:","The first spin each day is free. Further spins cost 10 diamonds, up to 10 paid spins per day. Chance of each prize:"
+KEY_GUIDE_WHEEL_GOLD_50,50 золота — 15%,50 gold — 15%
+KEY_GUIDE_WHEEL_GOLD_75,75 золота — 15%,75 gold — 15%
+KEY_GUIDE_WHEEL_GOLD_100,100 золота — 12%,100 gold — 12%
+KEY_GUIDE_WHEEL_GOLD_150,150 золота — 9%,150 gold — 9%
+KEY_GUIDE_WHEEL_GOLD_200,200 золота — 4%,200 gold — 4%
+KEY_GUIDE_WHEEL_DIAMONDS_5,5 алмазов — 5%,5 diamonds — 5%
+KEY_GUIDE_WHEEL_DIAMONDS_10,10 алмазов — 3%,10 diamonds — 3%
+KEY_GUIDE_WHEEL_DIAMONDS_25,25 алмазов — 2%,25 diamonds — 2%
+KEY_GUIDE_WHEEL_TOWER_COMMON,3 карты обычной башни — 12%,3 common tower cards — 12%
+KEY_GUIDE_WHEEL_TOWER_RARE,3 карты редкой башни — 6%,3 rare tower cards — 6%
+KEY_GUIDE_WHEEL_TOWER_EPIC,2 карты эпической башни — 4%,2 epic tower cards — 4%
+KEY_GUIDE_WHEEL_TOWER_LEGENDARY,"1 карта легендарной башни — 0,1%",1 legendary tower card — 0.1%
+KEY_GUIDE_WHEEL_SPELL_3,3 карты заклинаний — 8%,3 spell cards — 8%
+KEY_GUIDE_WHEEL_SPELL_5,"5 карт заклинаний — 4,8%",5 spell cards — 4.8%
+KEY_GUIDE_WHEEL_UNIQUE_SKIN,"Уникальный скин башни — 0,1%",Unique tower skin — 0.1%
+KEY_GUIDE_WHEEL_UNIQUE_FALLBACK,"Если все уникальные скины уже открыты, вместо скина даётся 100 алмазов.","If all unique skins are already owned, 100 diamonds are awarded instead of a skin."
+KEY_NAME_TURRET_22,Жрица Синтеза,Priestess of Synthesis
+KEY_TURRET22_DESC,"Улучшение или синтез в радиусе [color='blue']2[/color] клеток возвращают [color='blue']20%[/color] цены золотом и сокращают перезарядку заклинания на [color='blue']5 с[/color] (один раз за событие). Урон [color='blue']22–66[/color], перезарядка [color='blue']1.45–1.13 с[/color], радиус [color='blue']240–290[/color].","Upgrades or fusions within [color='blue']2[/color] cells refund [color='blue']20%[/color] of the cost in gold and reduce spell cooldown by [color='blue']5 s[/color] (once per event). Damage [color='blue']22–66[/color], reload [color='blue']1.45–1.13 s[/color], range [color='blue']240–290[/color]."
+KEY_PRIESTESS_REFUND,Возврат при улучшении/синтезе: ,Refund on upgrade/fusion: 
+KEY_TURRET22_UP0_DESC,Поток: улучшение башни в радиусе сделает следующее улучшение этой башни на [color='blue']10%[/color] дешевле.,Flow: an upgrade within range makes that tower's next upgrade [color='blue']10%[/color] cheaper.
+KEY_TURRET22_UP1_DESC,Священный пьедестал: кристальный синтез в радиусе даёт [color='blue']+100%[/color] прироста вместо +50%.,Sacred Pedestal: a Crystal fusion within range grants [color='blue']+100%[/color] growth instead of +50%.
+KEY_CHOICE_T22_L3_O1_NAME,Поток,Flow
+KEY_CHOICE_T22_L3_O1_DESC,Улучшение башни в радиусе делает следующее улучшение этой башни на 10% дешевле.,An upgrade within range makes that tower's next upgrade 10% cheaper.
+KEY_CHOICE_T22_L3_O2_NAME,Щедрая жертва,Generous Sacrifice
+KEY_CHOICE_T22_L3_O2_DESC,Возврат при синтезе усиливается: 20% → 35% цены жертвы.,Fusion refund increases: 20% → 35% of the sacrifice's value.
+KEY_CHOICE_T22_L7_O1_NAME,Священный пьедестал,Sacred Pedestal
+KEY_CHOICE_T22_L7_O1_DESC,Кристальный синтез в радиусе Жрицы даёт +100% прироста статов вместо +50% (пьедестал сохраняется).,A Crystal fusion within the Priestess's range grants +100% stat growth instead of +50% (the pedestal remains).
+KEY_CHOICE_T22_L7_O2_NAME,Перерождение,Rebirth
+KEY_CHOICE_T22_L7_O2_DESC,После синтеза в радиусе все башни игрока получают +10% урона на 5 с.,"After a fusion within range, all your towers gain +10% damage for 5 s."
+KEY_CHOICE_T22_L10_O1_NAME,Великое благословение,Great Blessing
+KEY_CHOICE_T22_L10_O1_DESC,"При синтезе в радиусе с шансом 5% жертва не уничтожается, а остаётся на поле.","When a fusion happens within range, there is a 5% chance the sacrificed tower survives and stays on the field."
+KEY_SYNTH_BADGE_SACRED,Священный синтез · +100% · Пьедестал,Sacred Fusion · +100% · Pedestal
+KEY_NO_REQUESTABLE_CARDS,Нет карт для запроса: сначала откройте обычную или редкую башню,No cards to request yet: open a common or rare tower first

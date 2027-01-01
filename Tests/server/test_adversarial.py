@@ -136,7 +136,9 @@ def test_turret_fields_bounds():
 
 
 def test_tower_id_spoofing():
-    for tid in ("Turret_21T1", "Turret_0T1", "Turret_1T1 ", " Turret_1T1",
+    # Turret_21T1/Turret_22T1 — настоящие башни (test_tower_ranges_progress.py);
+    # спуфингом остаются несуществующие и битые id.
+    for tid in ("Turret_99T1", "Turret_0T1", "Turret_1T1 ", " Turret_1T1",
                 "turret_1t1", "Turret_1T1';DROP TABLE player_progress;--"):
         payload = json.dumps({"Turrets": {tid: {"have": True}}})
         clean, _ = normalize_progress_payload(payload)
@@ -184,7 +186,7 @@ def test_lone_surrogate_in_payload_rejected_not_raised():
 
 
 def test_only_local_keys_rejected():
-    clean, reason = normalize_progress_payload('{"Tasks":{"a":1}}')
+    clean, reason = normalize_progress_payload('{"Settings":{"a":1}}')
     assert clean is None and reason == "no_syncable_progress"
 
 
