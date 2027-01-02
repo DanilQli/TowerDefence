@@ -1249,7 +1249,7 @@ code{background:#16203a;padding:1px 6px;border-radius:6px;font-size:12px}
   <span class="dot" id="dot"></span>
   <h1>Tower Defense <span>PvP</span> — админ-панель</h1>
  </div>
- <div class="meta">протокол <b id="proto">__VERSION__</b> · вход: <b id="auth">—</b> ·
+ <div class="meta">вход: <b id="auth">—</b> ·
   обновлено <b id="stamp">—</b></div>
  <div style="display:flex;gap:8px">
   <button id="restart">Перезапустить</button>
@@ -1390,7 +1390,6 @@ async function tick(){
     $('t-uptime').textContent = fmtUptime(d.uptime_s);
     $('t-rejected').textContent = (d.metrics && d.metrics.connections_rejected) || 0;
     $('warn').style.display = d.restart_enabled ? 'none' : 'block';
-    $('proto').textContent = d.protocol_version;
     $('auth').textContent = d.require_auth ? 'только с аккаунтом' : 'гости разрешены';
     $('stamp').textContent = new Date().toLocaleTimeString();
 
@@ -1838,8 +1837,7 @@ def token_ok(query: str) -> bool:
 
 
 def admin_page() -> str:
-    from pvp_core import PROTOCOL_VERSION
-    return ADMIN_HTML.replace("__VERSION__", str(PROTOCOL_VERSION))
+    return ADMIN_HTML
 
 
 

@@ -2348,5 +2348,26 @@ KEY_CHOICE_T22_L7_O2_NAME,Перерождение,Rebirth
 KEY_CHOICE_T22_L7_O2_DESC,После синтеза в радиусе все башни игрока получают +10% урона на 5 с.,"After a fusion within range, all your towers gain +10% damage for 5 s."
 KEY_CHOICE_T22_L10_O1_NAME,Великое благословение,Great Blessing
 KEY_CHOICE_T22_L10_O1_DESC,"При синтезе в радиусе с шансом 5% жертва не уничтожается, а остаётся на поле.","When a fusion happens within range, there is a 5% chance the sacrificed tower survives and stays on the field."
+KEY_NAME_TURRET_23,Инженер,Engineer
+KEY_TURRET23_DESC,"Каждые [color='blue']8 с[/color] строит авто-турельку на свободной клетке рядом (максимум [color='blue']3[/color]). Турелька наносит [color='blue']40%[/color] урона Инженера, её радиус равен радиусу Инженера, и живёт она [color='blue']10–19[/color] выстрелов или [color='blue']30 с[/color]. Урон [color='blue']45–135[/color], перезарядка [color='blue']1.35–1.02 с[/color], радиус [color='blue']245–290[/color].","Every [color='blue']8 s[/color] builds an auto-turret on a free cell nearby (up to [color='blue']3[/color] at once). The turret deals [color='blue']40%[/color] of the Engineer's damage, its range equals the Engineer's range, and it lasts for [color='blue']10–19[/color] shots or [color='blue']30 s[/color]. Damage [color='blue']45–135[/color], reload [color='blue']1.35–1.02 s[/color], range [color='blue']245–290[/color]."
+KEY_TURRET23_UP0_DESC,Вторая рука: максимум авто-турелек [color='blue']3 → 4[/color].,Second Hand: max auto-turrets [color='blue']3 → 4[/color].
+KEY_TURRET23_UP1_DESC,Укрепление: радиус авто-турелек [color='blue']+20%[/color] от радиуса Инженера.,Fortification: auto-turret range [color='blue']+20%[/color] of the Engineer's range.
+KEY_CHOICE_T23_L3_O1_NAME,Вторая рука,Second Hand
+KEY_CHOICE_T23_L3_O1_DESC,Максимум авто-турелек: 3 → 4.,Maximum auto-turrets: 3 → 4.
+KEY_CHOICE_T23_L3_O2_NAME,Быстрая сборка,Rapid Assembly
+KEY_CHOICE_T23_L3_O2_DESC,Интервал постройки авто-турелек: 8 → 6 с.,Auto-turret build interval: 8 → 6 s.
+KEY_CHOICE_T23_L7_O1_NAME,Укрепление,Fortification
+KEY_CHOICE_T23_L7_O1_DESC,Радиус авто-турелек +20% (от радиуса Инженера).,Auto-turret range +20% (of the Engineer's range).
+KEY_CHOICE_T23_L7_O2_NAME,Прочный ресурс,Durable Resource
+KEY_CHOICE_T23_L7_O2_DESC,Ресурс авто-турелек +20% выстрелов от текущего уровня.,Auto-turret shots +20% of the current level.
+KEY_CHOICE_T23_L10_O1_NAME,Осадная платформа,Siege Platform
+KEY_CHOICE_T23_L10_O1_DESC,Одна авто-турелька становится осадной и наносит ×2 урона.,One auto-turret becomes a siege turret and deals ×2 damage.
+KEY_SKIN_T23_01,Огненный цех,Fire Workshop
+KEY_SKIN_T23_02,Латунный мастер,Brass Master
+KEY_SKIN_T23_03,Зелёный форпост,Green Outpost
+KEY_SKIN_T23_XP1,Ледяной цех,Frost Workshop
+KEY_SKIN_T23_XP2,Алый механизм,Crimson Mechanism
+KEY_SKIN_PROMO_SAKURA_WORKSHOP,Кузница сакуры,Sakura Forge
+KEY_SKIN_PROMO_COSMIC_CRYSTAL,Космическая кузница,Cosmic Forge
 KEY_SYNTH_BADGE_SACRED,Священный синтез · +100% · Пьедестал,Sacred Fusion · +100% · Pedestal
 KEY_NO_REQUESTABLE_CARDS,Нет карт для запроса: сначала откройте обычную или редкую башню,No cards to request yet: open a common or rare tower first

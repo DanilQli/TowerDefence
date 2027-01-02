@@ -581,8 +581,7 @@ async def dispatch_post(path, headers, body, verify, store):
                 raise ValueError('invalid_input')
             result = store.clan_join_by_code(uid, text('nick', 32), code_q)
         else:
-            # Раньше любой необработанный маршрут молча уходил в «чат клана» и
-            # возвращал 400 — так тихо ломались рейтинг и колода. Теперь честный 404.
+            # Необработанный маршрут возвращает 404.
             return 404, {'ok': False, 'error': 'not_found'}
         ok, reason = result
         # «Заявка отправлена» — не ошибка: игрок ждёт решения лидера.

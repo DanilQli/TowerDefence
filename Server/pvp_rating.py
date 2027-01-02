@@ -307,10 +307,8 @@ def apply_rating_result(room: dict, winner_id: str, reason: str = "game_over") -
 def publish_rating(uid: str) -> None:
     """Зеркалит рейтинг и счётчики игрока в общий рейтинг PostgreSQL.
 
-    Раньше лидерборд жил в Firestore и обновлялся клиентом: экран показывал
-    то, что клиент успел записать, а не то, что посчитал сервер. Теперь строка
-    в player_leaderboard — единственный источник, и пишет её сам PvP-сервер.
-    Ошибка базы не должна ронять бой, поэтому всё завёрнуто в try.
+    Строка в player_leaderboard — единственный источник, и пишет её сам
+    PvP-сервер. Ошибка базы не должна ронять бой, поэтому всё завёрнуто в try.
     """
     from pvp_core import RATINGS, log
     entry = RATINGS.get(uid)

@@ -26,7 +26,7 @@ func _run() -> void:
 	valid = valid and (response.get("error", {}) as Dictionary).is_empty()
 	var legacy: Variant = await collection.get_doc("existing_uid")
 	valid = valid and legacy != null and str(legacy.get_value("uid")) == "existing_uid"
-	# Теперь имитируем отсутствующий документ и проверяем сохранение 404.
+	# Имитируем отсутствующий документ и проверяем сохранение 404.
 	collection.response_document = null
 	collection.response_error = {"code": 404, "status": "NOT_FOUND", "message": "missing"}
 	var missing: Dictionary = await collection.get_doc_with_error("missing_uid")
